@@ -1,5 +1,5 @@
 {
- "date": "2026-11-30",
+ "date": "2026-12-01",
  "strategy": "v2",
  "regime": "out",
  "next": "out",
@@ -15,24 +15,24 @@
   1,
   1
  ],
- "down20": 0.4832,
- "up20": 0.4364,
- "r10": -0.0314,
+ "down20": 0.4781,
+ "up20": 0.441,
+ "r10": 0.0079,
  "rsiw": 43.2,
- "expand": 1.72,
+ "expand": 1.67,
  "macro": 0.231,
  "macroOnset": false,
  "reentryOK": false,
- "rv20": 0.4713,
- "ndx": 27065.43,
- "ma20": 27207.14,
+ "rv20": 0.4718,
+ "ndx": 27410.98,
+ "ma20": 27178.2,
  "monthWin": false,
  "inflBlock": true,
  "inflNow": {
   "z": [
-   1.56,
-   2.36,
-   -0.61
+   1.62,
+   2.35,
+   -0.81
   ],
   "on": true,
   "keys": [
@@ -63,35 +63,35 @@
  "macroNow": {
   "baa": -0.47,
   "baa3m": -0.13,
-  "dflt": -1.63,
-  "curve": -0.93,
+  "dflt": -1.64,
+  "curve": -0.92,
   "cut": -1.43,
-  "stl": 2.43,
+  "stl": 2.42,
   "nfcir": 0.24,
   "ted": null,
-  "vterm": 1.52,
-  "claims": -1.76,
-  "sahm": -1.68,
-  "dxy": 1.54,
-  "small": 0.15,
-  "cugold": -0.81
+  "vterm": 1.1,
+  "claims": -1.75,
+  "sahm": -1.67,
+  "dxy": 1.56,
+  "small": 0.13,
+  "cugold": -0.37
  },
  "macro_ok": true,
- "built": "2026-12-01 20:01 KST",
+ "built": "2026-12-02 01:30 KST",
  "sources": [
   "yahoo(5/5)"
  ],
- "added_rows": 31,
+ "added_rows": 32,
  "fresh": {
-  "data_last": "2026-11-30",
+  "data_last": "2026-12-01",
   "expected_last": "2026-11-30",
   "stale": false,
   "missing_sessions": [],
   "series_last": {
-   "ndx": "2026-11-30",
-   "qqq": "2026-11-30",
+   "ndx": "2026-12-01",
+   "qqq": "2026-12-01",
    "fx": "2026-12-01",
-   "tb": "2026-11-30",
+   "tb": "2026-12-01",
    "vix": "2026-12-01"
   },
   "series_source": {
@@ -108,18 +108,18 @@
    "DFF": "2026-11-27",
    "STLFSI4": "2026-11-20",
    "NFCIRISK": "2026-11-20",
-   "VIXCLS": "2026-11-27",
-   "VXVCLS": "2026-11-27",
+   "VIXCLS": "2026-11-30",
+   "VXVCLS": "2026-11-30",
    "ICSA": "2026-11-21",
    "SAHMREALTIME": "2026-10-01",
    "Y_DXY": "2026-12-01",
-   "Y_RUT": "2026-11-30",
-   "Y_SPX": "2026-11-30",
+   "Y_RUT": "2026-12-01",
+   "Y_SPX": "2026-12-01",
    "Y_COPPER": "2026-12-01",
    "Y_GOLD": "2026-12-01"
   },
-  "checked": "2026-12-01T11:01Z"
+  "checked": "2026-12-01T16:30Z"
  },
  "stale": false,
- "title": "[QLD] 2026-11-30 이탈 중 (SGOV)"
+ "title": "[QLD] 2026-12-01 이탈 중 (SGOV)"
 }
