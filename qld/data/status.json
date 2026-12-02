@@ -15,24 +15,24 @@
   1,
   1
  ],
- "down20": 0.4783,
+ "down20": 0.479,
  "up20": 0.4432,
- "r10": 0.0171,
+ "r10": 0.0135,
  "rsiw": 43.2,
- "expand": 1.67,
+ "expand": 1.68,
  "macro": 0.154,
  "macroOnset": false,
  "reentryOK": false,
- "rv20": 0.4729,
- "ndx": 27462.8,
- "ma20": 27147.97,
+ "rv20": 0.4732,
+ "ndx": 27367.55,
+ "ma20": 27143.21,
  "monthWin": false,
  "inflBlock": true,
  "inflNow": {
   "z": [
-   1.59,
+   1.58,
    2.34,
-   -0.87
+   -0.66
   ],
   "on": true,
   "keys": [
@@ -77,14 +77,14 @@
   "cugold": -0.38
  },
  "macro_ok": true,
- "built": "2026-12-03 02:40 KST",
+ "built": "2026-12-03 06:55 KST",
  "sources": [
   "yahoo(5/5)"
  ],
  "added_rows": 33,
  "fresh": {
   "data_last": "2026-12-02",
-  "expected_last": "2026-12-01",
+  "expected_last": "2026-12-02",
   "stale": false,
   "missing_sessions": [],
   "series_last": {
@@ -105,8 +105,8 @@
    "BAA10Y": "2026-11-27",
    "AAA10Y": "2026-11-27",
    "T10Y3M": "2026-11-30",
-   "DFF": "2026-11-30",
-   "STLFSI4": "2026-11-20",
+   "DFF": "2026-12-01",
+   "STLFSI4": "2026-11-27",
    "NFCIRISK": "2026-11-27",
    "VIXCLS": "2026-12-01",
    "VXVCLS": "2026-12-01",
@@ -118,7 +118,7 @@
    "Y_COPPER": "2026-12-02",
    "Y_GOLD": "2026-12-02"
   },
-  "checked": "2026-12-02T17:40Z"
+  "checked": "2026-12-02T21:55Z"
  },
  "stale": false,
  "title": "[QLD] 2026-12-02 이탈 중 (SGOV)"
