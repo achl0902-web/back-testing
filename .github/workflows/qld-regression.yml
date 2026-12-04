@@ -18,3 +18,18 @@ jobs:
           node-version: '20'
       - run: python3 -m py_compile qld/scripts/build.py
       - run: node --test qld/src/*.test.js
+
+  equivalence:
+    if: github.event_name == 'pull_request' && github.head_ref == 'audit/phase-3-ponytail'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: acf0e39dfe0f851c1ee7d4805ca51a7f9c4cfd79
+          path: .phase3-baseline
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: node qld/scripts/phase3_compare.js .phase3-baseline
