@@ -1,4 +1,4 @@
-fetched 2026-12-04 07:23 UTC
+fetched 2026-12-04 11:08 UTC
 FRED BAA10Y: skipped after 3 consecutive failures
 FRED AAA10Y: skipped after 3 consecutive failures
 FRED BAMLH0A0HYM2: skipped after 3 consecutive failures
@@ -74,11 +74,11 @@ FRED-API FEDFUNDS: ok 869 rows 1954-07-01..2026-11-01
 FRED-API M2SL: ok 814 rows 1959-01-01..2026-10-01
 FRED-API WALCL: ok 1251 rows 2002-12-18..2026-12-02
 YAHOO N225 ^N225: ok 11537 rows 1980-01-04..2026-12-04 (Adj Close)
-YAHOO GDAXI ^GDAXI: ok 9846 rows 1987-12-30..2026-12-03 (Adj Close)
+YAHOO GDAXI ^GDAXI: ok 9847 rows 1987-12-30..2026-12-04 (Adj Close)
 YAHOO KS11 ^KS11: ok 7380 rows 1996-12-11..2026-12-04 (Adj Close)
-YAHOO FTSE ^FTSE: ok 10844 rows 1984-01-03..2026-12-03 (Adj Close)
+YAHOO FTSE ^FTSE: ok 10845 rows 1984-01-03..2026-12-04 (Adj Close)
 YAHOO HSI ^HSI: ok 9855 rows 1986-12-31..2026-12-04 (Adj Close)
-YAHOO STOXX50E ^STOXX50E: ok 4935 rows 2007-03-30..2026-12-03 (Adj Close)
+YAHOO STOXX50E ^STOXX50E: ok 4936 rows 2007-03-30..2026-12-04 (Adj Close)
 YAHOO MOVE ^MOVE: ok 5949 rows 2002-11-12..2026-12-03 (Adj Close)
 YAHOO TNX ^TNX: ok 11763 rows 1980-01-02..2026-12-03 (Adj Close)
 YAHOO TLT TLT: ok 6127 rows 2002-07-30..2026-12-03 (Adj Close)
