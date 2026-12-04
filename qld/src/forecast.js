@@ -107,14 +107,25 @@ function predictAt(raw, t, st, o = {}) {
   return { date: ISO(cut), s, items: out, D, fut, zs };
 }
 
-// 실제 국면(신호일 기준, 그날 신호를 처리한 뒤)과 마지막 복귀 신호일: 엔진 runBT 기록에서. 체결일 하루 앞이 신호일
-function regimeSeries(D) {
-  let i0 = 0; while (isNaN(D.rv[i0])) i0++;
-  const R = E.runBT(D, i0, D.n - 1, V2P, true), reg = new Uint8Array(D.n).fill(1), lastEntry = new Float64Array(D.n).fill(-1e9);
-  const ev = R.log.filter(e => e.type === 'exit' || e.type === 'reentry').map(e => [E.idxOfDay(D, e.d) - 1, e.type]);
+// 실제 국면(신호일 기준, 그날 신호를 처리한 뒤)과 마지막 복귀 신호일: 엔진 runBT 기록에서. 체결일 하루 앞이 신호일.
+// raw를 주면 마지막 날 신호도 반영한다: 엔진은 다음 거래일에 체결하므로 마지막 날 신호는 기록에 없어서, 빌드(scripts/build.py)처럼
+// 마지막 날을 하루 복사해 붙여 한 번 더 돌린다. 반환
+//   reg[j]      신호일 j를 처리한 뒤의 국면(1 보유, 0 이탈) = 다음 거래일 국면. 마지막 날도 오늘 종가 신호 반영
+//   hold        마지막 날 지금 실제 보유 국면(체결 기준) · confirmed 오늘 종가로 다음 거래일 매매가 확정됐으면 'exit'|'reentry'
+function replayRaw(raw) {
+  const j = raw.px.length - 1, c = a => a ? a.concat([a[j]]) : a;
+  return Object.assign({}, raw, { dd: raw.dd.concat([raw.weekDone === false ? 1 : 7]), weekDone: true, px: c(raw.px), rq: raw.rq.concat([0]),
+    tb: c(raw.tb), fx: c(raw.fx), vix: c(raw.vix), ms: c(raw.ms), ib: c(raw.ib) });
+}
+function regimeSeries(D, raw) {
+  const X = raw ? E.prepData(replayRaw(raw)) : D;
+  let i0 = 0; while (isNaN(X.rv[i0])) i0++;
+  const R = E.runBT(X, i0, X.n - 1, V2P, true), n = D.n, reg = new Uint8Array(n).fill(1), lastEntry = new Float64Array(n).fill(-1e9);
+  const ev = R.log.filter(e => e.type === 'exit' || e.type === 'reentry').map(e => [E.idxOfDay(X, e.d) - 1, e.type]);
   let k = 0, r = 1, le = -1e9;
-  for (let j = 0; j < D.n; j++) { while (k < ev.length && ev[k][0] <= j) { r = ev[k][1] === 'exit' ? 0 : 1; if (ev[k][1] === 'reentry') le = ev[k][0]; k++; } reg[j] = r; lastEntry[j] = le; }
-  return { reg, lastEntry, last: R.regime };
+  for (let j = 0; j < n; j++) { while (k < ev.length && ev[k][0] <= j) { r = ev[k][1] === 'exit' ? 0 : 1; if (ev[k][1] === 'reentry') le = ev[k][0]; k++; } reg[j] = r; lastEntry[j] = le; }
+  const hold = n > 1 ? reg[n - 2] : reg[n - 1], last = ev.length && ev[ev.length - 1][0] === n - 1 ? ev[ev.length - 1][1] : null;
+  return { reg, lastEntry, last: R.regime, hold, confirmed: raw && reg[n - 1] !== hold ? last : null };
 }
 
 // 이번 주 마지막 거래일 종가가 몇이면 ③ 추세(주봉 RSI < 45)가 바뀌는지. 주가 이미 끝났으면 null
@@ -186,4 +197,4 @@ function adjusted(pred, S) {
 }
 const compact = p => ({ date: p.date, s: Math.round(p.s * 1e5) / 1e5, items: Object.fromEntries(Object.entries(p.items).map(([k, v]) => [k, { now: v.now, at: v.at, date: v.date }])) });
 
-module.exports = { levelAsOf, readCsv, INFL, MU, H, ITEMS, predictAt, regimeSeries, trendThreshold, actualStates, score, summarize, adjusted, compact, inflZ, blockOf, sessionsAfter, isSession, ISO, DAY };
+module.exports = { replayRaw, levelAsOf, readCsv, INFL, MU, H, ITEMS, predictAt, regimeSeries, trendThreshold, actualStates, score, summarize, adjusted, compact, inflZ, blockOf, sessionsAfter, isSession, ISO, DAY };

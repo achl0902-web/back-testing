@@ -3,7 +3,7 @@
 import json, os, time, urllib.request
 OUT = os.path.join('qld', 'research', 'data', 'vintage'); os.makedirs(OUT, exist_ok=True)
 KEY = os.environ.get('FRED_API_KEY'); log = []
-for s in ['ICSA', 'NFCIRISK', 'STLFSI4', 'CPIAUCSL']:  # CPIAUCSL: 첫 발표일(realtime_start)을 앞날 예측의 CPI 발표일 이벤트로 씀(src/fsim.js)
+for s in ['ICSA', 'NFCIRISK', 'STLFSI4', 'CPIAUCSL', 'PPIACO']:  # PPIACO: 첫 발표치로 인플레 과열·앞날 예측 개정값 영향 재검증(2단계)  # CPIAUCSL: 첫 발표일(realtime_start)을 앞날 예측의 CPI 발표일 이벤트로 씀(src/fsim.js)
   if os.path.exists(os.path.join(OUT, f'{s}_first.csv')): log.append(f'{s}: kept'); continue
   for attempt in range(3):
     try:

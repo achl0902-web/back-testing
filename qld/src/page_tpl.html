@@ -462,16 +462,19 @@ __UI_JS__
     const prob = x => `<span class="num">${pc(at(x, 20))}</span><small class="hint fc-x"> 5일 ${pc(at(x, 5))} · 60일 ${pc(at(x, 60))}</small>`;
     const skill = x => x.skill == null ? '<small class="hint">표본 부족</small>' : `<span class="num">${x.skill >= 0 ? '+' : ''}${Math.round(x.skill * 100)}%</span>`;
     $('fcBasis').textContent = `${FC.date} 종가 기준 · 나스닥100 내재 변동성 ${FC.vxn ?? '–'}`;
-    const rg = I.regime, verb = rg.now ? '이탈' : '복귀';
-    $('fcHead').innerHTML = rg.date ? `<b>${verb} 예상 ${md(rg.date)} 전후 (${mdS(rg.q1)}~${rg.q3 ? mdS(rg.q3) : '60거래일 뒤'})</b>1주(5거래일) 안 ${pc(at(rg, 5))}, 4주(20거래일) 안 ${pc(at(rg, 20))}, ${FC.H}거래일 안 ${pc(at(rg, 60))}. 날짜는 신호일 기준이고, 다음 날 아침 알림이 오면 그날 종가에 매매합니다.`
-      : `<b>${FC.H}거래일 안 ${verb} 확률 ${pc(at(rg, 60))}</b>4주 안 ${pc(at(rg, 20))}. ${rg.now ? '이탈은 대개 급락으로 생겨서 날짜를 짚기 어렵습니다.' : ''}`;
+    const rg = I.regime, verb = (rg.start ?? rg.now) ? '이탈' : '복귀';
+    const tech = rg.scope === 'technical-exit-only' ? ' (기술적 이탈만: 매크로 경보 신규 돌파는 아직 반영 안 함)' : '';
+    const rel = rg.reliability ? ` 과거에 이 모델이 4주 안 확률을 ${Math.round(rg.reliability.lo * 100)}~${Math.round(rg.reliability.hi * 100)}%로 냈을 때 실제로 바뀐 비율은 ${pc(rg.reliability.obs)}(${rg.reliability.n}건)였습니다.` : '';
+    if (rg.confirmed) $('fcHead').innerHTML = `<b>오늘 종가로 ${rg.confirmed.type === 'reentry' ? '복귀' : '이탈'} 확정</b>다음 거래일(${md(rg.confirmed.tradeDate)}) 종가에 ${rg.confirmed.type === 'reentry' ? 'SGOV → QLD' : 'QLD → SGOV'}. 그 전에 낸 예측은 원장에 그대로 남아 채점됩니다.`;
+    else $('fcHead').innerHTML = rg.date ? `<b>${verb} 예상 ${md(rg.date)} 전후 (${mdS(rg.q1)}~${rg.q3 ? mdS(rg.q3) : '60거래일 뒤'})</b>1주(5거래일) 안 ${pc(at(rg, 5))}, 4주(20거래일) 안 ${pc(at(rg, 20))}, ${FC.H}거래일 안 ${pc(at(rg, 60))}. 날짜는 신호일 기준이고, 다음 날 아침 알림이 오면 그날 종가에 매매합니다.${tech}${rel}`
+      : `<b>${FC.H}거래일 안 ${verb} 확률 ${pc(at(rg, 60))}${tech ? ' · 기술적 이탈' : ''}</b>4주 안 ${pc(at(rg, 20))}. ${(rg.start ?? rg.now) ? '이탈은 대개 급락으로 생겨서 날짜를 짚기 어렵습니다.' : ''}${tech}${rel}`;
     $('fcTable').querySelector('tbody').innerHTML = FC.items.map(x => `<tr><th scope="row">${x.label}</th><td>${nowTxt(x)}</td><td>${when(x)}</td><td>${prob(x)}</td></tr>`).join('');
     const ev = FC.events.slice(0, 6).map(e => `${mdS(e.date)} ${e.name}`).join(' · ');
     $('fcNote').innerHTML = (FC.trend ? `③ 추세: ${md(FC.trend.date)} 나스닥100 종가 <b class="num">${FC.trend.close.toLocaleString('en-US')}</b>(${(FC.trend.pct * 100).toFixed(1)}%) ${I.trend.now ? '이상이면 꺼지고, 아래면 다음 주 마감까지 켜져 있습니다' : '아래면 켜집니다'}. ` : '')
       + (ev ? `앞으로의 일정: ${ev}. ` : '') + `'20일 안'은 20거래일 안에 바뀔 확률(작은 글씨 5·60일)입니다. 아래 '검증'은 2010년 이후 같은 상황 예측이 과거 실제 빈도보다 나았던 정도입니다.`;
     $('fcHow').innerHTML = `후보 모델: 나스닥100 하루 변동을 지난 1년 실현 변동성, 옵션 시장 내재 변동성(VXN)×0.6·0.8·1.0, 지금 변동성에서 내재 변동성으로 줄어드는 경로로 두고, FOMC 결정일(과 CPI 발표일 자료가 있으면 CPI 날)에 변동을 키운 모델까지 13개입니다. 한 경로로 그린 것과 과거 실제 충격(지난 10년)을 뽑아 100개 경로를 만든 것이 있습니다. 달러·유가·PPI는 마지막 값 유지 또는 확률 경로이고, PPI 컨센서스를 넣으면${FC.cons ? '(지금 입력됨)' : ''} 그 달 변화로 씁니다. `
-      + `항목마다, 그리고 지금 켜져 있는지 꺼져 있는지에 따라 따로, <b>지난 5년 동안 결과가 다 나온 같은 상황 예측의 확률 점수(브라이어)가 가장 좋은 모델</b>을 날마다 다시 고릅니다. 이것이 보정이고, 새 결과가 쌓이면 고르는 모델도 바뀝니다. 날짜는 확률이 50%를 넘는 날, 범위는 25~75%입니다. `
-      + `2026-12-04 검증: 이 방식은 모든 항목에서 과거 실제 빈도보다 나았고(복귀 +23%, ③ 추세 꺼짐 +38%, 인플레 +50%), 한 경로 예측(이전 방식)은 오히려 못했습니다. 다만 표본이 적은 상황(켜진 ②·④·인플레가 꺼지는 때)은 검증이 안 되어 기본 모델을 씁니다. 매매 규칙에는 쓰지 않는 참고용입니다.`;
+      + `항목마다, 그리고 지금 켜져 있는지 꺼져 있는지에 따라 따로, <b>지난 5년 동안 결과가 다 나온 같은 상황 예측의 확률 점수(브라이어)가 가장 좋은 모델</b>을 날마다 다시 고릅니다. 이것이 보정이고, 새 결과가 쌓이면 고르는 모델도 바뀝니다. 날짜는 누적확률이 처음 50% 이상이 되는 날, 범위는 처음 25%·75% 이상이 되는 날입니다. 오늘 확률은 경로 ${(FC.nmc || 0).toLocaleString('en-US')}개로 내며, 경로 수 때문에 생기는 오차(95%)는 ±${FC.items.length && FC.items[0].mcse ? (Math.max(...FC.items.flatMap(x => x.mcse || [0])) * 196).toFixed(1) : '–'}%p 이내입니다. 이것과 별개로 모델 자체가 틀릴 수 있어서, 과거에 비슷한 확률을 냈을 때의 실제 비율을 함께 보여 줍니다. `
+      + `2026-12-04 재검증(실전과 같은 규칙: 매일 다시 고르고 기본 모델을 쓴 때도 포함): 과거 실제 빈도 대비 개선율은 복귀 +14%, ① 꺼짐 +26%, ③ 꺼짐 +31%, ④ 꺼짐 +56%, 인플레 꺼짐 +35%·켜짐 +50%, 보유 중 기술적 이탈 +2%이고, ② 급락 꺼짐은 기본 모델이 오히려 크게 못했습니다(−145%, 44건). 신뢰구간은 아직 내지 않았고, 매매 규칙에는 쓰지 않는 참고용입니다.`;
     $('fcModel').querySelector('tbody').innerHTML = FC.items.map(x => `<tr><th scope="row">${x.label}</th><td style="text-align:left;white-space:normal">${x.candLabel}${x.fallback ? ' <small class="hint">(기본값)</small>' : ''}</td><td>${skill(x)}</td><td class="num">${x.skillN || '–'}</td><td class="num">${x.mae == null ? '–' : x.mae + '일'}</td></tr>`).join('');
     const res = r => !r ? '–' : r.st === 'wait' ? '<span class="hint">대기</span>' : r.st === 'late' ? S('warn', `+${r.seen}일↑`)
       : Math.abs(r.err) <= 1 ? S('good', '맞음') : S('warn', `${r.err > 0 ? '+' : ''}${r.err}일`);
