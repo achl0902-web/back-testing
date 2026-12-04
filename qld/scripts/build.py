@@ -259,13 +259,19 @@ while k <= exp:
     if is_session(k) and k.isoformat() not in observed: missing.append(k.isoformat())
     k += dt.timedelta(days=1)
 STALE = len(missing) > 0 and '--offline' not in sys.argv
-series_last = {nm: (max(s) if s else None) for nm, s in [('ndx', ndx), ('qqq', qqq), ('fx', fx), ('tb', tb), ('vix', vix)]}
+series_last = {nm: max((d for d in s if d <= cutoff), default=None) for nm, s in [('ndx', ndx), ('qqq', qqq), ('fx', fx), ('tb', tb), ('vix', vix)]}
+missing_series = [nm for nm in ('ndx', 'qqq') if last > base_last and series_last[nm] != last]
+if missing_series and '--offline' not in sys.argv: STALE = True
 def file_last(name):
     try:
         with open(P('data', 'macro', f'{name}.csv')) as fh: return fh.read().strip().rsplit('\n', 1)[-1].split(',')[0][:10]
     except Exception: return None
 macro_last = {k: file_last(k) for k in ['BAA10Y', 'AAA10Y', 'T10Y3M', 'DFF', 'STLFSI4', 'NFCIRISK', 'VIXCLS', 'VXVCLS', 'ICSA', 'SAHMREALTIME', 'Y_DXY', 'Y_RUT', 'Y_SPX', 'Y_COPPER', 'Y_GOLD']}
-fresh = dict(data_last=last, expected_last=exp.isoformat(), stale=STALE, missing_sessions=missing[:10], series_last=series_last,
+# Consumer-side expiry: the next completed trading session invalidates this snapshot,
+# even when the producer job did not run. Use the same cutoff as expected_session().
+from zoneinfo import ZoneInfo
+valid_until = dt.datetime.combine(nxt, dt.time(16, 30), tzinfo=ZoneInfo('America/New_York')).isoformat()
+fresh = dict(data_last=last, expected_last=exp.isoformat(), stale=STALE, missing_sessions=missing[:10], missing_series=missing_series, valid_until=valid_until, series_last=series_last,
              series_source=SRC, macro_last=macro_last, checked=now_utc.strftime('%Y-%m-%dT%H:%MZ'))
 if STALE: print(f'STALE: data ends {last}, last NYSE session {exp} (missing {len(missing)})', file=sys.stderr)
 RESEARCH_ONLY = '--research' in sys.argv  # research/refresh_data.py: rebuild data only, never touch status.json or alert.md
@@ -278,7 +284,7 @@ if not RESEARCH_ONLY:
     if prev.get('date') and prev['date'] > last:
         raise RuntimeError(f'refusing older build: saved {prev["date"]}, input {last}')
     subprocess.run(['node', '-e', 'require(process.argv[1]).readLedger(process.argv[2])', P('src', 'fledger.js'), P('data', 'forecast_log.json')], check=True)
-    if not infl_ok or not macro_ok:
+    if not infl_ok or not macro_ok or ms_l[-1] is None or not infl_now or any(z is None for z in infl_now['z']):
         raise RuntimeError('required macro/inflation data unavailable; preserving previous published data')
 
 # ---------- 앞날 예측 (src/forecast.js): 전일 종가 기준으로 각 축·인플레 과열·복귀가 언제 바뀔지, 예측 기록 채점·보정 ----------
@@ -418,11 +424,11 @@ msgs = []
 if STALE:
     status['title'] = f"[QLD] 데이터 지연: 마지막 종가 {last} (정상이면 {fresh['expected_last']})"
     if not (prev.get('stale') and (prev.get('fresh') or {}).get('data_last') == last):
-        msgs.append(f"**데이터가 오래됐습니다.** 마지막 종가 {last}, 정상이라면 {fresh['expected_last']}까지 있어야 합니다(빠진 거래일 {len(missing)}일: {', '.join(missing[:5])}). "
+        msgs.append(f"**데이터가 오래됐거나 일부 누락됐습니다.** 마지막 종가 {last}, 정상이라면 {fresh['expected_last']}까지 있어야 합니다(빠진 거래일 {len(missing)}일: {', '.join(missing[:5])}; 누락 시리즈: {', '.join(missing_series) or '없음'}). "
                     f"이 상태로는 매수·매도 알림을 보내지 않습니다. 데이터가 복구되면 다음 실행에서 정상 신호를 다시 계산합니다.")
         msgs.append('시리즈별 최신 날짜: ' + ' · '.join(f"{k} {v or '–'}({SRC.get(k, '저장값')})" for k, v in series_last.items()))
 else:
-    if prev.get('date') != last and action:
+    if action and (prev.get('date') != last or prev.get('stale') or (prev.get('action') or {}).get('type') != action['type']):
         msgs.append(('**다음 거래일 종가에 QLD를 모두 팔아 SGOV로 옮깁니다.**' if action['type'] == 'exit' else '**다음 거래일 종가에 SGOV를 모두 QLD로 옮깁니다.**')
                     + f" 사유: {action['msg'].split(' → ')[0]}")
     if prev.get('strategy') != 'v2':

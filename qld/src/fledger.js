@@ -9,6 +9,12 @@ function readLedger(path) {
     if (r.v !== 2) continue;
     const rev = r.rev ?? 0, key = r.date + ':' + rev;
     if (!Number.isInteger(rev) || rev < 0 || seen.has(key) || !r.items || typeof r.items !== 'object' || Array.isArray(r.items)) throw new Error('invalid or duplicate forecast ledger revision: ' + key);
+    const keys = ['vol','crash','trend','expand','infl','regime'];
+    const validItem = it => it && [0,1].includes(it.now) && (it.start === undefined || [0,1].includes(it.start))
+      && Number.isInteger(it.p) && it.p >= 0 && it.p <= 61
+      && Array.isArray(it.cdf) && it.cdf.length === 5
+      && it.cdf.every((p,i) => Number.isFinite(p) && p >= 0 && p <= 1 && (!i || p >= it.cdf[i-1]));
+    if (!keys.every(k => validItem(r.items[k]))) throw new Error('invalid forecast ledger item: ' + key);
     seen.add(key);
   }
   return rows;
