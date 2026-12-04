@@ -51,7 +51,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add qld/data/status.json qld/data/macro qld/research/data/ndx_ms.json
+          git add qld/data/status.json qld/data/forecast_log.json qld/data/forecast_calib.json qld/data/macro qld/research/data/ndx_ms.json
           git diff --cached --quiet || git commit -m "qld status: $(python3 -c 'import json;print(json.load(open("qld/data/status.json"))["date"])')"
           git pull --rebase -q origin main || true
           git push || echo "push skipped"
