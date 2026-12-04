@@ -55,6 +55,6 @@ const live = Object.fromEntries(F.ITEMS.map(([k]) => { const d = scored.map(x =>
 const recent = log.slice(-10).reverse().map(r => { const sc = liveScore(r), tt = day.indexOf(F.DAY(r.date));
   return { date: r.date, items: Object.fromEntries(F.ITEMS.map(([k]) => [k, { now: r.items[k]?.now, date: dateAfter(tt, r.items[k]?.p), res: sc && sc[k] }])) }; });
 
-const forecast = { v: 2, date: fc.date, H, ck: X.CK, vxn: isFinite(S.vxn[t]) ? +S.vxn[t].toFixed(1) : null, items, trend: thr, events: ev,
+const forecast = { v: 2, date: fc.date, H, ck: X.CK, nmc: X.NMC, vxn: isFinite(S.vxn[t]) ? +S.vxn[t].toFixed(1) : null, items, trend: thr, events: ev,
   cons: Object.keys(cons).length ? S.EV.ppi_consensus : null, cpiDates: S.cpiOK, recent, live, logN: log.length, scoredFrom: calib.scoredFrom };
 console.log(JSON.stringify({ forecast, log, calib }));
