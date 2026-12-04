@@ -77,7 +77,7 @@
   "cugold": -0.49
  },
  "macro_ok": true,
- "built": "2026-12-04 15:58 KST",
+ "built": "2026-12-04 16:06 KST",
  "sources": [
   "yahoo(5/5)"
  ],
@@ -118,7 +118,7 @@
    "Y_COPPER": "2026-12-04",
    "Y_GOLD": "2026-12-04"
   },
-  "checked": "2026-12-04T06:57Z"
+  "checked": "2026-12-04T07:04Z"
  },
  "stale": false,
  "forecast": {
@@ -133,6 +133,96 @@
    60
   ],
   "nmc": 100,
+  "bottleneck": {
+   "method": "single-gate-waiver-v1",
+   "before": {
+    "h": 4,
+    "n": 100,
+    "count": 44,
+    "gain": {
+     "votes": 1,
+     "ma20": 10,
+     "calm": 13,
+     "infl": 30
+    },
+    "leaders": [
+     "infl"
+    ],
+    "date": "2026-12-09"
+   },
+   "horizons": [
+    {
+     "h": 5,
+     "n": 100,
+     "count": 51,
+     "gain": {
+      "votes": 3,
+      "ma20": 6,
+      "calm": 13,
+      "infl": 30
+     },
+     "leaders": [
+      "infl"
+     ]
+    },
+    {
+     "h": 10,
+     "n": 100,
+     "count": 59,
+     "gain": {
+      "votes": 3,
+      "ma20": 6,
+      "calm": 11,
+      "infl": 24
+     },
+     "leaders": [
+      "infl"
+     ]
+    },
+    {
+     "h": 20,
+     "n": 100,
+     "count": 82,
+     "gain": {
+      "votes": 2,
+      "ma20": 6,
+      "calm": 8,
+      "infl": 14
+     },
+     "leaders": [
+      "infl"
+     ]
+    },
+    {
+     "h": 40,
+     "n": 100,
+     "count": 93,
+     "gain": {
+      "votes": 1,
+      "ma20": 3,
+      "calm": 3,
+      "infl": 6
+     },
+     "leaders": [
+      "infl"
+     ]
+    },
+    {
+     "h": 60,
+     "n": 100,
+     "count": 96,
+     "gain": {
+      "votes": 0,
+      "ma20": 2,
+      "calm": 2,
+      "infl": 4
+     },
+     "leaders": [
+      "infl"
+     ]
+    }
+   ]
+  },
   "vxn": 26.5,
   "trend": {
    "date": "2026-12-04",
