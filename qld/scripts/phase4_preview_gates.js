@@ -1,0 +1,20 @@
+const assert=require('node:assert/strict');
+const E=require('../src/engine'), F=require('../src/forecast'), X=require('../src/fsim'), V=require('../research/lib/v2');
+const raw=require('../research/data/ndx_ms.json'), status=require('../data/status.json');
+let D=E.prepData(raw); D.name='PAGE'; raw.ib=Array.from(V.inflBlock(D));
+const t=D.n-1, d=D.day[t]; raw.weekDone=Math.floor((d+5)/7)!==Math.floor((F.sessionsAfter(d,1)[0]+5)/7);
+const S=X.prepare(raw), f=status.forecast, reg=f.items.find(i=>i.k==='regime'), [price,mode]=reg.cand.split(':');
+assert.equal(F.ISO(d),status.date);
+const cons={}; for(const [m,v] of Object.entries(S.EV.ppi_consensus||{}))if(v&&isFinite(v.mom))cons[m]=v.mom;
+const fc=X.forecastAll(S,t,{nmc:f.nmc,cons,keepPaths:[price],full:true});
+const rr=fc.res[price]['regime:'+mode]; assert.deepEqual(rr.cdf,reg.cdf);
+const paths=fc.res[price].paths, infl=mode==='flat'?[fc.inflF.ib]:fc.inflM.map(x=>x.ib);
+const bn=X.reentryBottleneck(paths,infl,rr.p);
+assert.deepEqual(bn.horizons,status.forecast.bottleneck.horizons);
+const threshold=E.DEFAULTS.reMaxVotes;
+function first(test){return paths.map((p,i)=>{for(let h=0;h<X.H;h++)if(test(p,h,i))return h+1;return X.H+1;});}
+const vote=(p,h)=>{const s=p.st[h];return (s&1)+((s>>1)&1)+((s>>2)&1)+((s>>3)&1)};
+const gates={votes:first((p,h)=>vote(p,h)<=threshold),ma20:first((p,h)=>p.ma[h]===1),calm:first((p,h)=>p.calm[h]===1)};
+const dates=F.sessionsAfter(d,X.H);const iso=h=>h<=X.H?F.ISO(dates[h-1]):null;
+const out=Object.fromEntries(Object.entries(gates).map(([k,a])=>{const z=X.summarizeFlips(a,true);return [k,{p:z.p,date:iso(z.p),q1:iso(z.q1),q3:iso(z.q3),cdf:z.cdf}]}));
+console.log('PHASE4_GATE_RESULT '+JSON.stringify({date:status.date,model:f.model,cand:reg.cand,n:paths.length,threshold,matched:true,gates:out}));
