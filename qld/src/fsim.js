@@ -254,6 +254,7 @@ function forecastAll(S, t, opt = {}) {
   const infl = { flat: summ([firstFlip(inflF.ib, now.infl)]), mc: summ(inflM.map(x => firstFlip(x.ib, now.infl))) };
   if (inflJ) infl.blk = summ(inflJ.map(x => firstFlip(x.ib, now.infl)));
   for (const spec of opt.extra ? PRICE.concat(PRICE_X) : PRICE) {
+    if (opt.only && !opt.only.includes(spec[0])) continue;                       // 필요한 후보만(병목 검증 등)
     const [id, shock, , mu] = spec, sg = sigmas(S, t, spec, fut), paths = [];
     if (shock === 'alt') { const r = new Float64Array(H); for (let h = 0; h < H; h++) r[h] = mu + (h % 2 === 0 ? sg[h] : -sg[h]); paths.push(pricePath(S, t, fut, wkF, r)); }
     else { const E0 = shock === 'mcj' ? epsJ : eps; for (let p = 0; p < N; p++) { const r = new Float64Array(H); for (let h = 0; h < H; h++) r[h] = mu + sg[h] * E0[p][h]; paths.push(pricePath(S, t, fut, wkF, r)); } }
