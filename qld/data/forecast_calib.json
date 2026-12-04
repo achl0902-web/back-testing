@@ -1,0 +1,87 @@
+{
+ "built": "2026-12-04",
+ "from": "2010-01-04",
+ "to": "2026-12-02",
+ "step": 1,
+ "scale": 1,
+ "summary": {
+  "vol": {
+   "label": "① 변동성",
+   "n": 573,
+   "hit": 236,
+   "hit5": 319,
+   "late": 9,
+   "none": 3663,
+   "miss": 1079,
+   "wait": 19,
+   "median": 4,
+   "mae": 10.4,
+   "adj": 4
+  },
+  "crash": {
+   "label": "② 급락",
+   "n": 117,
+   "hit": 77,
+   "hit5": 104,
+   "late": 3,
+   "none": 4134,
+   "miss": 1143,
+   "wait": 4,
+   "median": 0,
+   "mae": 2.9,
+   "adj": 0
+  },
+  "trend": {
+   "label": "③ 추세",
+   "n": 343,
+   "hit": 116,
+   "hit5": 158,
+   "late": 18,
+   "none": 3904,
+   "miss": 1014,
+   "wait": 8,
+   "median": 0,
+   "mae": 14.6,
+   "adj": 0
+  },
+  "expand": {
+   "label": "④ 급팽창",
+   "n": 237,
+   "hit": 174,
+   "hit5": 207,
+   "late": 0,
+   "none": 4011,
+   "miss": 1642,
+   "wait": 7,
+   "median": 0,
+   "mae": 2.1,
+   "adj": 0
+  },
+  "infl": {
+   "label": "인플레 과열",
+   "n": 225,
+   "hit": 91,
+   "hit5": 144,
+   "late": 2,
+   "none": 4027,
+   "miss": 409,
+   "wait": 3,
+   "median": -1,
+   "mae": 7.1,
+   "adj": -1
+  },
+  "regime": {
+   "label": "복귀·이탈",
+   "n": 475,
+   "hit": 120,
+   "hit5": 198,
+   "late": 6,
+   "none": 3766,
+   "miss": 945,
+   "wait": 14,
+   "median": 5,
+   "mae": 11.1,
+   "adj": 5
+  }
+ }
+}

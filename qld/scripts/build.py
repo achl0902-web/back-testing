@@ -268,6 +268,20 @@ fresh = dict(data_last=last, expected_last=exp.isoformat(), stale=STALE, missing
              series_source=SRC, macro_last=macro_last, checked=now_utc.strftime('%Y-%m-%dT%H:%MZ'))
 if STALE: print(f'STALE: data ends {last}, last NYSE session {exp} (missing {len(missing)})', file=sys.stderr)
 RESEARCH_ONLY = '--research' in sys.argv  # research/refresh_data.py: rebuild data only, never touch status.json or alert.md
+
+# ---------- 앞날 예측 (src/forecast.js): 전일 종가 기준으로 각 축·인플레 과열·복귀가 언제 바뀔지, 예측 기록 채점·보정 ----------
+fc_out = None
+if infl_ok and not RESEARCH_ONLY:
+    try:
+        tmpf = os.path.join(tempfile.mkdtemp(), 'fc_raw.json')
+        json.dump({k: data[k] for k in ('d0', 'dd', 'px', 'rq', 'tb', 'fx', 'ms', 'ib', 'weekDone')}, open(tmpf, 'w'))
+        fr = subprocess.run(['node', P('scripts', 'forecast_daily.js'), tmpf, P('data', 'forecast_log.json')], capture_output=True, text=True, timeout=600)
+        if fr.returncode != 0: raise RuntimeError(fr.stderr[-800:])
+        fc_out = json.loads(fr.stdout.strip().splitlines()[-1])
+    except Exception as e:
+        print('forecast unavailable:', type(e).__name__, e, file=sys.stderr)
+fc_js = json.dumps(fc_out['forecast'] if fc_out else None, ensure_ascii=False, separators=(',', ':'))
+assert '</script' not in fc_js
 built = dt.datetime.now(KST).strftime('%Y-%m-%d %H:%M KST')
 eng = open(P('src', 'engine.js')).read()
 ui_js, ui_css = open(P('src', 'ui.js')).read(), open(P('src', 'ui.css')).read()  # 두 페이지 공통 화면 코드
@@ -277,7 +291,7 @@ assert '</script' not in data_js and '</script' not in eng and '</script' not in
 def fill(tpl, data):
     return (tpl.replace('__UI_CSS__', ui_css).replace('__DATA__', data).replace('__ENGINE__', eng).replace('__UI_JS__', ui_js)
                .replace('__LASTDATE__', f'{int(y)}년 {int(m)}월 {int(d_)}일').replace('__BUILT__', built)
-               .replace('__FRESH__', json.dumps(dict(stale=fresh['stale'], last=last, expected=fresh['expected_last'], missing=len(missing), builtUtc=fresh['checked']))))
+               .replace('__FORECAST__', fc_js).replace('__FRESH__', json.dumps(dict(stale=fresh['stale'], last=last, expected=fresh['expected_last'], missing=len(missing), builtUtc=fresh['checked']))))
 
 
 page = fill(open(P('src', 'page_tpl.html')).read(), data_js)
@@ -341,6 +355,11 @@ status = dict(date=last, strategy='v2', regime=s['regime'], next=s['next'],
               macroNow={m['k']: m['z'] for m in macro_now}, macro_ok=macro_ok,
               built=built, sources=used, added_rows=added)
 status.update(fresh=fresh, stale=fresh['stale'])
+if fc_out:  # 웹 '오늘' 화면용 요약 (전체 기록·채점표는 페이지와 data/forecast_log.json)
+    f = fc_out['forecast']
+    status['forecast'] = dict(date=f['date'], s=f['s'], H=f['H'], trend=f['trend'],
+                              items=[{k: x[k] for k in ('k', 'label', 'now', 'date', 'adjDate', 'adj', 'src')} | dict(hit=(x['live'] if x['src'] == 'live' else x['retro']))
+                                     for x in f['items']])
 status['title'] = (f"[QLD] {last} 다음 거래일 " + ('이탈: QLD 전량 매도 → SGOV' if action and action['type'] == 'exit' else '복귀: SGOV 전량 → QLD')
                    if action else f"[QLD] {last} {NAME[status['regime']]}")
 
@@ -389,6 +408,10 @@ else:
         if not action: status['title'] = f"[QLD] {last} 알림 기준 변경: 최종 전략 v2 · {NAME[status['regime']]}"
 json.dump(status, open(P('data', 'status.json'), 'w'), ensure_ascii=False, indent=1)
 json.dump(status, open(P('site', 'status.json'), 'w'), ensure_ascii=False, indent=1)
+if fc_out and not STALE:  # 오래된 자료로 낸 예측은 기록하지 않는다
+    with open(P('data', 'forecast_log.json'), 'w') as fh:
+        fh.write('[\n' + ',\n'.join(json.dumps(r, ensure_ascii=False, separators=(',', ':')) for r in fc_out['log']) + '\n]\n')
+    json.dump(fc_out['calib'], open(P('data', 'forecast_calib.json'), 'w'), ensure_ascii=False, indent=1)
 if msgs:
     lines = [f"- {m}" for m in msgs]
     lines.append(f"\n신호: 기술 {status['votes']}/4축" + (f" ({'·'.join(a for a, on in zip(AX, status['axes']) if on)})" if status['votes'] else '')

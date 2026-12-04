@@ -40,6 +40,8 @@ __UI_CSS__
 details.adv { border-top: 1px solid var(--line); padding-top: 10px; }
 details.adv > div { display: grid; gap: 10px; margin-top: 10px; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+#fcTable td:nth-child(3), #fcTable td:nth-child(4) { text-align: left; }
+@media (max-width: 430px) { #fcTable .fc-x { display: none; } #fcTable { font-size: 12px; } #fcTable th, #fcTable td { padding: 6px 3px; } #fcLog td { font-size: 11px; } }
 </style>
 
 
@@ -50,7 +52,7 @@ details.adv > div { display: grid; gap: 10px; margin-top: 10px; }
     <p class="sub">평소에는 매주 QLD를 사고, 위험 신호가 겹치면 전량 SGOV로 피했다가 진정되면 돌아오는 <b>최종 전략 v2</b>를 이전 버전(v1), 단순 적립과 비교합니다.</p>
     <p class="sub hint-line">세후 원화 기준이며 해외주식 양도세(선입선출, 연 250만원 공제, 22%), 환율, 수수료, 연말 하베스팅을 반영합니다.<br><a href="hold.html">TQQQ·QQQ 반반 적립과 비교하기</a></p>
   </header>
-  <nav class="jump" aria-label="바로 가기"><a href="#sNow">지금</a><a href="#sRules">규칙</a><a href="#sVal">검증</a><a href="#ctl">설정</a><a href="#sRes">결과</a><a href="#sCmp">전략 비교</a><a href="#sChart">차트</a><a href="#sLog">매매 기록</a></nav>
+  <nav class="jump" aria-label="바로 가기"><a href="#sNow">지금</a><a href="#sFc">예측</a><a href="#sRules">규칙</a><a href="#sVal">검증</a><a href="#ctl">설정</a><a href="#sRes">결과</a><a href="#sCmp">전략 비교</a><a href="#sChart">차트</a><a href="#sLog">매매 기록</a></nav>
 
   <section class="panel now" id="sNow" aria-live="polite">
     <div class="chart-head"><h2>지금</h2><span class="hint">데이터 __LASTDATE__ 종가까지, 페이지 갱신 __BUILT__</span></div>
@@ -85,6 +87,23 @@ details.adv > div { display: grid; gap: 10px; margin-top: 10px; }
       </div>
       <div class="cv spark" id="cvSpark"><canvas aria-label="최근 6개월 일별 신호 차트" role="img"></canvas></div>
     </div>
+  </section>
+
+  <section class="panel" id="sFc">
+    <div class="chart-head"><h2>앞날 예측</h2><span class="hint" id="fcBasis"></span></div>
+    <p class="next" id="fcHead"></p>
+    <div class="tablewrap"><table id="fcTable">
+      <thead><tr><th scope="col">항목</th><th scope="col">지금</th><th scope="col">바뀌는 날</th><th scope="col">보정</th><th scope="col">적중</th></tr></thead>
+      <tbody></tbody></table></div>
+    <p class="hint" id="fcNote"></p>
+    <details style="margin-top:10px">
+      <summary>예측 기록과 채점</summary>
+      <div class="tablewrap" style="margin-top:8px"><table id="fcLog">
+        <thead><tr><th scope="col">예측일</th><th scope="col">①</th><th scope="col">②</th><th scope="col">③</th><th scope="col">④</th><th scope="col">인플레</th><th scope="col">복귀·이탈</th></tr></thead>
+        <tbody></tbody></table></div>
+      <p class="hint" id="fcLogNote"></p>
+      <p class="hint" id="fcHow" style="margin-top:6px"></p>
+    </details>
   </section>
 
   <section class="panel" id="sRules">
@@ -299,6 +318,7 @@ details.adv > div { display: grid; gap: 10px; margin-top: 10px; }
 <script>
 const RAW = __DATA__;
 const FRESH = __FRESH__;
+const FC = __FORECAST__;  // scripts/forecast_daily.js: 전일 종가 기준 앞날 예측·채점 (없으면 null)
 __ENGINE__
 __UI_JS__
 </script>
@@ -425,6 +445,36 @@ __UI_JS__
   document.addEventListener('click', e => { const a = e.target.closest('a[data-fn]'); if (!a) return; e.preventDefault(); $('fnBox').open = true;
     const el = $(a.dataset.fn); if (el) { el.scrollIntoView({ behavior: smooth(), block: 'center' }); history.replaceState(null, '', '#' + a.dataset.fn);
       document.querySelectorAll('.fn li.on').forEach(x => x.classList.remove('on')); el.classList.add('on'); } });
+
+
+  // ---------- 앞날 예측 (scripts/forecast_daily.js가 빌드 때 계산, 같은 값이 status.json forecast에 있음) ----------
+  function renderForecast() {
+    const box = $('sFc'); if (!FC) { box.hidden = true; return; }
+    const WD = '일월화수목금토', md = s => { if (!s) return '–'; const d = new Date(s + 'T00:00:00Z'); return `${d.getUTCMonth() + 1}/${d.getUTCDate()}(${WD[d.getUTCDay()]})`; };
+    const S = (c, x) => `<span class="st ${c}">${x}</span>`, I = Object.fromEntries(FC.items.map(x => [x.k, x]));
+    const nowTxt = x => x.k === 'regime' ? (x.now ? S('good', '보유') : S('bad', '이탈')) : x.now ? S('bad', '켜짐') : S('good', '꺼짐');
+    const chg = x => x.date ? `<b class="num">${md(x.date)}</b>` : `<span class="hint">유지</span>`;
+    const adj = x => !x.date ? '' : x.adjDate !== x.date ? `<span class="num">${md(x.adjDate)}</span><small class="hint fc-x"> ${x.adj > 0 ? '+' : ''}${x.adj}일</small>` : '<span class="hint">같음</span>';
+    const rate = x => { const R = x.src === 'live' ? x.live : x.retro; return x.date ? (R.n ? `${Math.round(R.hit / R.n * 100)}%<small class="hint fc-x"> ±5일 ${Math.round(R.hit5 / R.n * 100)}%</small>` : '–')
+      : (R.none ? `<small class="hint">${Math.round(R.miss / R.none * 100)}% 빗나감</small>` : '–'); };
+    $('fcBasis').textContent = `${FC.date} 종가 기준 · 하루 ±${(FC.s * 100).toFixed(2)}% 평범한 장 가정`;
+    const rg = I.regime, th = FC.trend;
+    $('fcHead').innerHTML = rg.now ? (rg.date ? `<b>이탈 예상 ${md(rg.date)} 마감</b>보정하면 ${md(rg.adjDate)}. 평범한 장에서도 기술 축이 겹쳐 켜지는 경우입니다.` : `<b>평범한 장이면 ${FC.H}거래일 안에 이탈 신호가 없습니다.</b>이탈은 대개 급락·급변동으로 생겨서 이 예측으로는 잡지 못합니다(과거에 '안 바뀜' 예측의 ${rg.retro.none ? Math.round(rg.retro.miss / rg.retro.none * 100) : '–'}%가 빗나감).`)
+      : rg.date ? `<b>복귀 예상 ${md(rg.date)} 마감, 보정하면 ${md(rg.adjDate)}</b>신호 다음 날 아침 알림, 그날 종가에 SGOV → QLD. 과거 복귀 예측은 실제가 중앙값 ${rg.retro.median > 0 ? '+' : ''}${rg.retro.median}거래일 차이로 왔습니다.`
+      : `<b>평범한 장이면 ${FC.H}거래일 안에 복귀 신호가 없습니다.</b>`;
+    $('fcTable').querySelector('tbody').innerHTML = FC.items.map(x => `<tr><th scope="row">${x.label}</th><td>${nowTxt(x)}</td><td>${chg(x)}</td><td>${adj(x)}</td><td class="num">${rate(x)}</td></tr>`).join('');
+    $('fcNote').innerHTML = (th ? `③ 추세: ${md(th.date)} 나스닥100 종가 <b class="num">${th.close.toLocaleString('en-US')}</b>(${(th.pct * 100).toFixed(1)}%) ${I.trend.now ? '이상이면 꺼지고, 아래면 다음 주 마감까지 켜져 있습니다' : '아래면 켜집니다'}. ` : '')
+      + `'바뀌는 날'은 신호일(그날 미국 종가로 판정, 알림은 다음 날 아침)이고, '보정'은 과거 예측이 빗나간 거래일 수의 중앙값만큼 옮긴 날, '적중'은 ±1거래일 안에 맞힌 비율입니다.`;
+    $('fcHow').innerHTML = `가정: 나스닥100이 하루 ±${(FC.s * 100).toFixed(2)}%(지난 1년 하루 등락의 중앙값)를 번갈아 움직이고, 달러·유가·매크로 경보는 마지막 값 그대로, PPI 다음 발표는 전월과 같다고 봅니다. 급락·급변동 같은 충격은 예측하지 않으므로 '유지'로 나온 항목도 바뀔 수 있습니다(적중 칸의 빗나감 비율). `
+      + `보정: 실제 예측 기록에서 날짜 예측이 10건 쌓이기 전까지는 ${FC.retroFrom.slice(0, 4)}년 이후 매 거래일을 그날까지의 자료로 다시 예측해 채점한 값을 씁니다.`;
+    const res = r => !r ? '–' : r.st === 'wait' ? '<span class="hint">대기</span>' : r.st === 'miss' ? S('bad', '빗나감') : r.st === 'late' ? S('warn', `+${r.errMin}일↑`)
+      : r.act == null || Math.abs(r.err) <= 1 ? S('good', '맞음') : S('warn', `${r.err > 0 ? '+' : ''}${r.err}일`);
+    $('fcLog').querySelector('tbody').innerHTML = FC.recent.map(r => `<tr><th scope="row">${md(r.date)}</th>${['vol', 'crash', 'trend', 'expand', 'infl', 'regime'].map(k => { const it = r.items[k];
+      return `<td><span class="num">${it && it.date ? md(it.date) : '–'}</span><br>${res(it && it.res)}</td>`; }).join('')}</tr>`).join('');
+    const L = FC.items.filter(x => x.live.n), lv = L.map(x => `${x.label} ${x.live.hit}/${x.live.n}`).join(', ');
+    $('fcLogNote').textContent = `예측 ${FC.logN}건 저장(data/forecast_log.json, 최근 10건 표시). 칸: 예측한 날 / 결과(맞음 = ±1거래일, +3일 = 실제가 3거래일 늦게 바뀜). `
+      + (lv ? `지금까지 채점된 날짜 예측: ${lv}.` : '아직 채점이 끝난 예측이 없습니다.');
+  }
 
   // ---------- today (always the champion with research defaults, whatever the sliders say) ----------
   const champP = () => Object.assign({}, DEFAULTS, baseParams(), CHAMP, { strategy: true });
@@ -606,7 +656,7 @@ __UI_JS__
   new MutationObserver(redraw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-palette', 'class'] });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(redraw);
   renderFootnotes();
-  renderToday(); renderSpark();
+  renderToday(); renderSpark(); renderForecast();
   render();
 })();
 </script>
