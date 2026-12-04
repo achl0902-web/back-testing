@@ -4,6 +4,27 @@
 // 격자는 buildGrid(..., { full: true })로 만들어야 한다(60거래일 전체 누적확률).
 const E = require('./engine.js'), F = require('./forecast.js'), X = require('./fsim.js'), G = require('./fselect.js');
 const H = X.H, KNN = 50, M = 10;
+function makeFeats(S) {
+  const D = S.D, day = Array.from(D.day);
+// ---------- 특징 ----------
+const zs = F.inflZ(day, day[D.n - 1]), z2 = new Float64Array(D.n);
+for (let j = 0; j < D.n; j++) { const v = zs.map(z => isFinite(z[j]) ? z[j] : -9).sort((a, b) => b - a); z2[j] = v[1]; }
+const P = Object.assign({}, E.DEFAULTS, { strategy: true, inflBlock: true });
+const dur = {}; for (const [k] of F.ITEMS) { const a = S.A[k], d = new Float64Array(D.n); for (let j = 1; j < D.n; j++) d[j] = a[j] === a[j - 1] ? Math.min(d[j - 1] + 1, 500) : 0; dur[k] = d; }
+function feats(k, t, st) {
+  const v = D.vols, rv = D.rv[t], dv = dur[k][t];
+  const ax = E.axesAt(D, P, t), votes = ax[0] + ax[1] + ax[2] + ax[3];
+  switch (k) {
+    case 'vol': return [dv, Math.max(v.down20[t] / P.dnHi, v.up20[t] / P.upHi) - 1, rv];
+    case 'crash': return [dv, D.r10[t] - P.crash, rv];
+    case 'trend': return [dv, D.rsiw[t] - P.rsiW, rv];
+    case 'expand': return [dv, v.rv10[t] / D.v60[t] - P.expand, rv];
+    case 'infl': return [dv, z2[t] - 1.5, rv];
+    case 'regime': return st === 0 ? [dv, rv, D.px[t] / D.ma[20][t] - 1, v.rv10[t] / D.v60[t], z2[t] - 1.5, votes] : [dv, rv, votes, (isFinite(D.ms[t]) ? D.ms[t] : 0) - 0.5];
+  }
+}
+  return feats;
+}
 function verify(S, g, opt = {}) {
   const REPS = opt.reps || 5000, FROM = F.DAY(opt.from || '2010-01-01'), D = S.D, day = Array.from(D.day), log = opt.log || (() => {});
 // ---------- 특징 ----------
@@ -79,4 +100,4 @@ for (const [k, label, st, AS, AC, key] of VARS) {
 
   return result;
 }
-module.exports = { verify, KNN, M };
+module.exports = { verify, makeFeats, KNN, M };

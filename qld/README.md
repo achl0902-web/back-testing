@@ -60,6 +60,11 @@ TQQQ+QQQ 대 QLD, UPRO+SPY 대 SSO를 같은 날 같은 돈으로 적립·거치
   - 독립 사건 수가 항목마다 14~39개뿐이라 구간이 넓습니다. 복귀 예측은 단순한 유사 국면 기준을 넘는다는 근거가 아직 없습니다.
   - **PPI 발표일·개정값**: 전략 규칙은 관측월 + 50일부터 PPI를 쓰지만, 실시간에는 FRED에 올라온 값만 있으므로 실제로는 max(관측월 + 50일, 첫 발표일)부터입니다. PPIACO 첫 발표치(ALFRED realtime_start, FRED 반영일이라 BLS 발표일과 며칠 다를 수 있음)로 보면 규칙이 실제 발표보다 먼저 쓴 달이 12개입니다(2025-09~2026-01은 셧다운으로 7~55일). 이 실시간 기준(개정은 첫 발표 120일 뒤로 근사, `PPIACO_vintages.csv` 전체 개정 이력이 들어오면 실제 개정 시점)으로 다시 만들면 1997년 이후 7,523거래일 중 인플레 과열 판정이 다른 날이 21일이고, 매매는 2022-03-28 복귀가 03-30으로 이틀 밀리는 1건뿐입니다. 근사(50일 규칙, 120일 개정)는 `scripts/forecast_phase2.js`에 적어 두었습니다.
   - **채점 정답**: 60거래일이 모두 지난 예측만 채점합니다. 보유 중 예측은 기술적 이탈이므로 '기술 조건이 실제로 충족된 날'로 채점하고(`fsim.js` `actualTechExit`, 매크로로 먼저 이탈했어도 기술 조건 충족일 기준), 매크로를 포함한 실제 이탈은 `regime:1:actual`로 따로 냅니다.
+- **3단계 후보 비교(`src/fphase3.js`, `node scripts/forecast_phase3.js`, 2026-12-04)**: 결과를 보기 전에 정한 규칙으로 개발 구간(2010~2019 신호일)에서 순서대로 시험했습니다. 목표는 12개 묶음의 강화 기준(B1) 대비 RPS 개선율 평균이고, 평균이 0.005 이상 좋아지고 사건 10개 이상 묶음 중 0.05 넘게 나빠진 곳이 없을 때만 채택합니다. 결과는 **모두 기각, 실전 설정은 그대로**입니다.
+  - 개발 평균: 현재 0.2441 → ① B0·B1 후보 편입 0.2282, ② RPS로 선택 0.2422, ③ 시뮬레이션+B1 반반 0.2402, ④ 결합 블록 부트스트랩 0.2442(+0.0001), ⑤ HAR-RV 0.2449(+0.0008). 사건 10개 이상 묶음만 본 보조 평균으로도 현재 설정(0.1865)이 가장 좋습니다.
+  - 켜진 축이 꺼지는 드문 상태는 지난 5년 같은 상태 표본이 60건 미만인 때가 대부분이라 늘 기본 모델이 쓰여, 후보를 늘려도 바뀌지 않습니다. 이탈→복귀는 개발 구간 사건이 8개뿐이고 B1이 한 번도 선택되지 않았습니다.
+  - 채택할 변경이 없어 최종 검증 구간(2020~)은 열지 않았습니다. 다음에 근거가 있는 후보가 생기면 그때 한 번 씁니다(`--holdout`, 잠금 파일 `research/data/forecast_phase3_holdout.json`).
+  - ④·⑤ 후보(`mcj-*`, `mc-HAR`, `blk`)는 `buildGrid(..., { extra: true })`일 때만 계산하고, 실전 선택 대상(`MCANDS`)에는 들어가지 않습니다. 결과 전체는 `research/data/forecast_phase3_dev.json`.
 - **③ 추세 기준가**: 이번 주 마지막 거래일 종가가 얼마 이상(이하)이면 주봉 RSI가 45를 넘는지(밑도는지)도 함께 냅니다.
 - **일정**: `data/forecast_events.json`(FOMC·CPI·PPI·고용, 연준·BLS 공식 일정. 2027 FOMC는 잠정). CPI 발표일 이벤트는 `scripts/fetch_vintage.py`가 받는 CPIAUCSL 첫 발표일 자료로 과거 검증이 되어야 후보로 뽑힐 수 있습니다.
 - **원장**: `data/forecast_log.json`은 지우지 않고 덧붙입니다. 같은 신호일에 다시 돌아도 입력·모델·결과가 같으면 그대로 두고, 다르면 `rev`를 올려 덧붙입니다(발행 시각 `issuedAt`, 코드 `gitSha`, 모델 `model`, 입력 지문 `inputHash`, 난수 `seed`, 경로 수 `nmc`). 채점은 첫 발행(`live`)과 최신본(`liveLatest`)을 따로 내고, 5·10·20·40·60거래일 확률은 각각 그 기간이 지난 예측 전부(바뀐 것·안 바뀐 것)로 채점합니다. 자료가 오래된 날은 저장하지 않습니다. `data/forecast_calib.json`에는 항목·상태별 검증 성적과 그동안 고른 모델이 들어갑니다.
@@ -93,7 +98,7 @@ TQQQ+QQQ 대 QLD, UPRO+SPY 대 SSO를 같은 날 같은 돈으로 적립·거치
 | `scripts/macro.py` | 매크로 경보 비율 계산 |
 | `scripts/fetch_macro.py` | 매크로 원자료 다운로드 |
 | `src/engine.js` | 백테스트 엔진 (페이지와 신호 계산이 같은 코드를 씀) |
-| `src/fsim.js`, `src/fselect.js`, `src/fverify.js` | 앞날 예측 후보 모델·몬테카를로, 워크포워드 선택·검증 (`scripts/forecast_daily.js`가 매일 부름, `scripts/forecast_eval.js`는 검증표 출력) |
+| `src/fsim.js`, `src/fselect.js`, `src/fverify.js`, `src/fphase3.js` | 앞날 예측 후보 모델·몬테카를로, 워크포워드 선택·검증 (`scripts/forecast_daily.js`가 매일 부름, `scripts/forecast_eval.js`는 검증표 출력) |
 | `src/forecast.js` | 앞날 예측 공용 도구(거래일 달력·인플레 입력·실제 상태), 한 경로 기준 예측과 ③ 추세 기준가 |
 | `data/forecast_events.json` | 앞날 일정(FOMC·CPI·PPI·고용)과 PPI 컨센서스 입력 |
 | `src/page_tpl.html` | 메인 페이지 템플릿 |

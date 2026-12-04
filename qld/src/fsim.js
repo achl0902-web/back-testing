@@ -26,9 +26,19 @@ const PRICE = [
   ['mc-V6C', 'mc', 'V6', 0.0004, 'FC'],
 ];
 const INFLM = ['flat', 'mc'];
+// 3단계 후보(opt.extra일 때만 계산, 채택 전에는 실전 선택 대상 아님)
+//   mcj : 같은 날짜의 나스닥 충격·달러·유가 일간 변화를 5거래일 묶음으로 함께 뽑음(결합 블록 부트스트랩). 인플레는 'blk' 경로와 짝
+//   HAR : 하루 변동 크기를 HAR-RV(일·주·월 제곱수익률 회귀, 지난 10년 최소제곱)로 앞날까지 반복 예측
+const PRICE_X = [
+  ['mcj-H', 'mcj', 'H', 0.0004, ''], ['mcj-V8', 'mcj', 'V8', 0.0004, ''], ['mcj-V10', 'mcj', 'V10', 0.0004, ''], ['mcj-D', 'mcj', 'D', 0.0004, ''],
+  ['mc-HAR', 'mc', 'HAR', 0.0004, ''], ['mcj-HAR', 'mcj', 'HAR', 0.0004, ''],
+];
+const BLK = 5;
 const LABEL = { 'alt-H': '과거 변동성 결정 경로', 'alt-V6': '내재 변동성×0.6 결정 경로', 'alt-V8': '내재 변동성×0.8 결정 경로', 'alt-D': '변동성 감쇠 결정 경로',
   'mc-H0': '과거 변동성 확률(추세 0)', 'mc-H': '과거 변동성 확률', 'mc-V6': '내재 변동성×0.6 확률', 'mc-V8': '내재 변동성×0.8 확률', 'mc-V10': '내재 변동성 확률',
-  'mc-D': '변동성 감쇠 확률', 'mc-V60': '내재 변동성×0.6 확률(추세 0)', 'mc-V6F': '내재 변동성×0.6 + FOMC', 'mc-V6C': '내재 변동성×0.6 + FOMC·CPI', flat: '마지막 값 유지', mc: '확률 경로' };
+  'mc-D': '변동성 감쇠 확률', 'mc-V60': '내재 변동성×0.6 확률(추세 0)', 'mc-V6F': '내재 변동성×0.6 + FOMC', 'mc-V6C': '내재 변동성×0.6 + FOMC·CPI', flat: '마지막 값 유지', mc: '확률 경로',
+  'mcj-H': '과거 변동성 결합 블록', 'mcj-V8': '내재 변동성×0.8 결합 블록', 'mcj-V10': '내재 변동성 결합 블록', 'mcj-D': '변동성 감쇠 결합 블록',
+  'mc-HAR': 'HAR-RV 확률', 'mcj-HAR': 'HAR-RV 결합 블록', blk: '결합 블록 경로', B0: '과거 빈도', B1: '비슷한 국면 50건', MIX: '시뮬레이션·비슷한 국면 반반' };
 
 function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
@@ -82,16 +92,17 @@ function inflBase(S, t, fut) {
 }
 const zval = (v, s, s2, c) => { if (c < 252 || isNaN(v)) return NaN; const m = s / c, sd = Math.sqrt(Math.max(s2 / c - m * m, 1e-18) * c / (c - 1)); return Math.max(-4, Math.min(4, (v - m) / sd)); };
 // 인플레 경로 하나 → 앞날 H일의 복귀 금지(ib) 0/1과 z. mode: 'flat' | 'mc'
-function inflPath(S, t, fut, base, mode, rnd, cons) {
+function inflPath(S, t, fut, base, mode, rnd, cons, seq) {
   const ib = new Uint8Array(H), zs = [new Float64Array(H), new Float64Array(H), new Float64Array(H)];
   base.forEach((B, q) => {
     const L = new Float64Array(t + 1 + H); for (let i = 0; i <= t; i++) L[i] = B.lv[i];
     let last = B.lv[t], lv = last, ni = 0;
     for (let h = 0; h < H; h++) {
       const d = fut[h];
-      if (q !== 1) { if (mode === 'mc' && B.draws.length) lv *= Math.exp(B.draws[Math.floor(rnd() * B.draws.length)]); }
+      if (q !== 1) { if (mode === 'mc' && B.draws.length) lv *= Math.exp(B.draws[Math.floor(rnd() * B.draws.length)]);
+        else if (mode === 'blk' && seq) { const j = seq[h]; if (B.lv[j] > 0 && B.lv[j - 1] > 0) lv *= B.lv[j] / B.lv[j - 1]; } }
       else while (ni < B.next.length && B.next[ni][0] <= d) { const mon = B.next[ni][1], cv = cons && cons[mon];
-        if (cv != null) lv *= 1 + cv; else if (mode === 'mc' && B.draws.length) lv *= 1 + B.draws[Math.floor(rnd() * B.draws.length)]; ni++; }
+        if (cv != null) lv *= 1 + cv; else if ((mode === 'mc' || mode === 'blk') && B.draws.length) lv *= 1 + B.draws[Math.floor(rnd() * B.draws.length)]; ni++; }
       L[t + 1 + h] = isFinite(last) ? lv : NaN;
     }
     let { s, s2, c } = B; const rawAt = i => i <= t ? B.rawv[i] : (L[i] > 0 && L[i - B.k] > 0 ? L[i] / L[i - B.k] - 1 : NaN);
@@ -131,6 +142,23 @@ function pricePath(S, t, fut, wkF, r) {
   return { st, ma, calm, X };
 }
 
+// HAR-RV: y = r²(i+1), x = [1, r²(i), 5일 평균 r², 22일 평균 r²], 신호일 전 2,520거래일 최소제곱. 앞날은 예측값을 이어 붙여 반복
+function harPath(S, t) {
+  S._har = S._har || new Map(); if (S._har.has(t)) return S._har.get(t);
+  const r2 = i => S.ret[i] * S.ret[i], X = [], Y = [];
+  const avg = (i, n) => { let s = 0; for (let k = i - n + 1; k <= i; k++) s += r2(k); return s / n; };
+  for (let i = Math.max(23, t - 2520); i < t; i++) { X.push([1, r2(i), avg(i, 5), avg(i, 22)]); Y.push(r2(i + 1)); }
+  const A = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]], b = [0, 0, 0, 0];
+  X.forEach((x, n) => { for (let a = 0; a < 4; a++) { b[a] += x[a] * Y[n]; for (let c = 0; c < 4; c++) A[a][c] += x[a] * x[c]; } });
+  for (let a = 0; a < 4; a++) { let p = a; for (let r = a + 1; r < 4; r++) if (Math.abs(A[r][a]) > Math.abs(A[p][a])) p = r;
+    [A[a], A[p]] = [A[p], A[a]]; [b[a], b[p]] = [b[p], b[a]];
+    for (let r = 0; r < 4; r++) if (r !== a) { const f = A[r][a] / A[a][a]; for (let c = a; c < 4; c++) A[r][c] -= f * A[a][c]; b[r] -= f * b[a]; } }
+  const beta = b.map((v, a) => v / A[a][a]), hist = []; for (let i = t - 21; i <= t; i++) hist.push(r2(i));
+  const lr = Y.reduce((s, v) => s + v, 0) / Y.length, o = new Float64Array(H);
+  for (let h = 0; h < H; h++) { const n = hist.length, d = hist[n - 1], w = hist.slice(n - 5).reduce((s, v) => s + v, 0) / 5, m = hist.slice(n - 22).reduce((s, v) => s + v, 0) / 22;
+    const pr = Math.max(beta[0] + beta[1] * d + beta[2] * w + beta[3] * m, 0.04 * lr); hist.push(pr); o[h] = Math.sqrt(pr); }
+  S._har.set(t, o); return o;
+}
 // 후보의 하루 sigma(경로 h마다)
 function sigmas(S, t, spec, fut) {
   const { D, ret, vxn } = S, [, shock, sg, , ev] = spec, o = new Float64Array(H);
@@ -142,6 +170,7 @@ function sigmas(S, t, spec, fut) {
   for (let h = 0; h < H; h++) {
     let s;
     if (sg === 'H') s = base;
+    else if (sg === 'HAR') s = harPath(S, t)[h];
     else if (sg === 'D') { const lr = (iv ?? D.rv[t] / SQ) * 0.7, s0 = D.rv[t] / SQ; s = lr + (s0 - lr) * Math.pow(0.5, (h + 1) / 20); }
     else s = (iv ?? D.rv[t] / SQ) * { V6: 0.6, V8: 0.8, V10: 1 }[sg];
     if (ev.includes('F') && S.fomc.has(fut[h])) s *= 1.6;
@@ -207,6 +236,12 @@ function forecastAll(S, t, opt = {}) {
   const pool = []; for (let i = Math.max(22, t - 2519); i <= t; i++) if (isFinite(S.z[i])) pool.push(S.z[i]);
   const eps = []; for (let p = 0; p < N; p++) { const a = new Float64Array(H); for (let h = 0; h < H; h++) a[h] = pool[Math.floor(rnd() * pool.length)]; eps.push(a); }
   const inflF = inflPath(S, t, fut, base, 'flat', rnd, cons), inflM = []; for (let p = 0; p < N; p++) inflM.push(inflPath(S, t, fut, base, 'mc', rnd, cons));
+  // 3단계 결합 블록(별도 난수, 기존 후보의 난수는 그대로): 5거래일 묶음마다 지난 10년 중 시작일을 뽑아 나스닥 충격·달러·유가 변화를 같은 날짜로
+  let epsJ = null, inflJ = null;
+  if (opt.extra) { const rj = rng(D.day[t] * 104729 + 3), lo = Math.max(23, t - 2519), hiS = t - BLK; epsJ = []; inflJ = [];
+    for (let p = 0; p < N; p++) { const seq = new Int32Array(H), e = new Float64Array(H); let s0 = 0;
+      for (let h = 0; h < H; h++) { if (h % BLK === 0) s0 = lo + Math.floor(rj() * (hiS - lo + 1)); const j = s0 + h % BLK; seq[h] = j; e[h] = isFinite(S.z[j]) ? S.z[j] : 0; }
+      epsJ.push(e); inflJ.push(inflPath(S, t, fut, base, 'blk', rj, cons, seq)); } }
   const firstFlip = (arr, nowv) => { for (let h = 0; h < H; h++) if (arr[h] !== nowv) return h + 1; return H + 1; };
   const regFlip = (pp, ib) => { let reg = reg0, le = le0;
     for (let h = 0; h < H; h++) { const sbits = pp.st[h], votes = (sbits & 1) + (sbits >> 1 & 1) + (sbits >> 2 & 1) + (sbits >> 3 & 1), j = t + 1 + h;
@@ -217,18 +252,20 @@ function forecastAll(S, t, opt = {}) {
   const res = {};
   // 인플레 항목(가격과 무관)
   const infl = { flat: summ([firstFlip(inflF.ib, now.infl)]), mc: summ(inflM.map(x => firstFlip(x.ib, now.infl))) };
-  for (const spec of PRICE) {
+  if (inflJ) infl.blk = summ(inflJ.map(x => firstFlip(x.ib, now.infl)));
+  for (const spec of opt.extra ? PRICE.concat(PRICE_X) : PRICE) {
     const [id, shock, , mu] = spec, sg = sigmas(S, t, spec, fut), paths = [];
     if (shock === 'alt') { const r = new Float64Array(H); for (let h = 0; h < H; h++) r[h] = mu + (h % 2 === 0 ? sg[h] : -sg[h]); paths.push(pricePath(S, t, fut, wkF, r)); }
-    else for (let p = 0; p < N; p++) { const r = new Float64Array(H); for (let h = 0; h < H; h++) r[h] = mu + sg[h] * eps[p][h]; paths.push(pricePath(S, t, fut, wkF, r)); }
+    else { const E0 = shock === 'mcj' ? epsJ : eps; for (let p = 0; p < N; p++) { const r = new Float64Array(H); for (let h = 0; h < H; h++) r[h] = mu + sg[h] * E0[p][h]; paths.push(pricePath(S, t, fut, wkF, r)); } }
     const out = {};
     [['vol', 1], ['crash', 2], ['trend', 4], ['expand', 8]].forEach(([k, bit]) => { out[k] = summ(paths.map(pp => firstFlip(Array.from(pp.st, s => s & bit ? 1 : 0), now[k]))); });
     out['regime:flat'] = summ(paths.map(pp => regFlip(pp, inflF.ib)));
     out['regime:mc'] = summ(paths.length === 1 ? inflM.map(x => regFlip(paths[0], x.ib)) : paths.map((pp, p) => regFlip(pp, inflM[p].ib)));
+    if (shock === 'mcj') out['regime:blk'] = summ(paths.map((pp, p) => regFlip(pp, inflJ[p].ib)));
     if (opt.keepPaths && id === opt.keepPaths) out.paths = paths;
     res[id] = out;
   }
-  return { t, date: F.ISO(D.day[t]), fut: fut.slice(0, H), now, infl, res, inflF, ...(opt.keepPaths ? { inflM } : {}) };
+  return { t, date: F.ISO(D.day[t]), fut: fut.slice(0, H), now, infl, res, inflF, ...(opt.keepPaths ? { inflM, inflJ } : {}) };
 }
 // 실제로 처음 바뀐 날(1..H, 그 안에 안 바뀌면 H+1, 아직 모르면 null)
 function actualFlip(S, k, t) {
@@ -244,4 +281,4 @@ function actualTechExit(S, t) {
     const v = A.vol[j] + A.crash[j] + A.trend[j] + A.expand[j]; if (v >= P.votes && (j - le >= P.hold || v >= P.strongVotes)) return h; }
   return H + 1;
 }
-module.exports = { actualTechExit, summarizeFlips, NMC_LIVE, CK, prepare, forecastAll, actualFlip, inflPath, inflBase, pricePath, PRICE, INFLM, LABEL, ITEMS, H, NMC, reentryBottleneck };
+module.exports = { PRICE_X, harPath, actualTechExit, summarizeFlips, NMC_LIVE, CK, prepare, forecastAll, actualFlip, inflPath, inflBase, pricePath, PRICE, INFLM, LABEL, ITEMS, H, NMC, reentryBottleneck };
