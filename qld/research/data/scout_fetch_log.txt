@@ -1,4 +1,4 @@
-2026-12-04T06:27Z
+2026-12-04T07:24Z
 CBOE_SKEW.csv (cdn.cboe.com SKEW_History.csv): 9283 rows 1990-01-02..2026-12-03
 AAII_BULL.csv (aaii.com sentiment.xls): 2052 rows 1987-07-24..2026-12-03
 AAII_BEAR.csv (aaii.com sentiment.xls): 2052 rows 1987-07-24..2026-12-03
