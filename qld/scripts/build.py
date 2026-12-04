@@ -133,12 +133,22 @@ def ffill(series, date, prev):
     keys = [k for k in series if k <= date]
     return series[max(keys)] if keys else prev
 
+def closed_through(now_utc):
+    """Last New York date whose close is final. A run delayed into US trading hours would otherwise take Yahoo's live
+    price as today's close (2026-12-01·12-02), and the trade alert goes out only once per date."""
+    from zoneinfo import ZoneInfo
+    ny = now_utc.astimezone(ZoneInfo('America/New_York'))
+    return (ny.date() if (ny.hour, ny.minute) >= (16, 30) else ny.date() - dt.timedelta(days=1)).isoformat()
+cutoff = closed_through(dt.datetime.now(dt.timezone.utc))
+dropped = sorted(k for k in ndx if k > cutoff)
+if dropped: print(f'intraday bar dropped (close not final yet): {", ".join(dropped)}', file=sys.stderr)
+
 px, rq, tbl, fxl = list(base['px']), list(base['rq']), list(base['tb']), list(base['fx'])
 vxl = list(base.get('vix') or [None] * len(px))
 dd = list(base['dd'])
 prev_date, prev_px = base_last, px[-1]
 added = 0
-for d in sorted(k for k in ndx if k > base_last):
+for d in sorted(k for k in ndx if base_last < k <= cutoff):
     p = ndx[d]
     if not (p > 0) or dt.date.fromisoformat(d).weekday() >= 5:
         continue
