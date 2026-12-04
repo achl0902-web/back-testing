@@ -17,7 +17,9 @@ const VF = require(path.join(ROOT, 'src', 'fverify.js')), P4 = require(path.join
 const FH = require(path.join(ROOT, 'src', 'fhealth.js'));
 const MODEL = 'fsim-2.1';   // 예측 방식이 바뀌면 올린다(원장·채점이 버전을 구분)
 const raw = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
-let log = []; try { log = JSON.parse(fs.readFileSync(process.argv[3], 'utf8')).filter(r => r.v === 2); } catch (e) { }   // v1(단일 경로) 기록은 버린다
+const L = require(path.join(ROOT, 'src', 'fledger.js'));
+const allLog = L.readLedger(process.argv[3]);
+let log = allLog.filter(r => r.v === 2);
 
 // FC_GRID_FROM·FC_GRID_STEP·FC_NMC_LIVE·FC_M3_GRID_FROM: 테스트에서만 줄여 쓴다(매일 빌드는 기본값). FC_M3=0이면 Shadow Mode를 건너뛴다
 const ENV = process.env, GFROM = ENV.FC_GRID_FROM || '2003-01-01', GSTEP = +(ENV.FC_GRID_STEP || 2), SHADOW = ENV.FC_M3 !== '0';
@@ -158,7 +160,7 @@ else {
 // ---------- 채점: 기간마다 그 기간이 지난 예측 전부(바뀐 것·안 바뀐 것 모두) ----------
 function scoreRec(r, part) {
   const tt = day.indexOf(F.DAY(r.date)); if (tt < 0) return null; const o = {}, seen = t - tt, its = part === 'shadow' ? (r.shadow && r.shadow.items) : r.items; if (!its) return null;
-  for (const [k] of F.ITEMS) { const it = its[k]; if (!it) continue; const st = it.start ?? it.now;
+  for (const [k] of F.ITEMS) { const it = its[k]; if (!it || L.isConfirmed(r,k,it)) continue; const st = it.start ?? it.now;
     let a = null;
     if (k === 'regime' && st === 1) { const b = X.actualTechExit(S, tt); a = b != null && b <= H ? b : null; }   // 보유 중 = 기술적 이탈로 채점(예측 대상과 같은 사건)
     else for (let h = 1; h <= Math.min(H, seen); h++) if (S.A[k][tt + h] !== st) { a = h; break; }
@@ -179,7 +181,7 @@ function summarizeLive(recs, part) {
 const live = summarizeLive(Object.values(firstOf));                       // 기존 필드: 첫 발행 기준
 const liveLatest = summarizeLive(Object.values(latestOf));
 // Shadow 비교: M3가 함께 기록된 첫 발행 기록만, 두 모델을 같은 기록에서 채점
-const withShadow = Object.values(firstOf).filter(r => r.shadow);
+const withShadow = L.firstPaired(log, date => { const i = day.indexOf(F.DAY(date)); return i >= 0 && i + 1 < day.length ? F.ISO(day[i+1]) : F.ISO(F.sessionsAfter(F.DAY(date), 1)[0]); });
 const liveCompare = { n: withShadow.length, from: withShadow.length ? withShadow.map(r => r.date).sort()[0] : null, fsim21: summarizeLive(withShadow), m3: summarizeLive(withShadow, 'shadow') };
 if (shadow) {
   shadow.live = liveCompare;
@@ -198,4 +200,5 @@ calib.phase2 = VR;
 if (VR3) { calib.shadow = { model: M3.MODEL, verify: VR3, live: liveCompare, operational: shadow?.operational }; }
 TIME.total = +((Date.now() - T00) / 1000).toFixed(1); calib.timing = TIME; if (shadow) shadow.timing = TIME;
 console.error('forecast timing ' + JSON.stringify(TIME));
-console.log(JSON.stringify({ forecast, log, calib }));
+// Retain every original row in its original order, including legacy formats.
+console.log(JSON.stringify({ forecast, log: allLog.includes(rec) ? allLog : allLog.concat([rec]), calib }));

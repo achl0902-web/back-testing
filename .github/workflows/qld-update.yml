@@ -47,22 +47,26 @@ jobs:
         working-directory: qld
         run: python3 scripts/build.py
 
-      - name: Save daily status
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add qld/data/status.json qld/data/forecast_log.json qld/data/forecast_calib.json qld/data/macro qld/research/data/ndx_ms.json
-          git diff --cached --quiet || git commit -m "qld status: $(python3 -c 'import json;print(json.load(open("qld/data/status.json"))["date"])')"
-          git pull --rebase -q origin main || true
-          git push || echo "push skipped"
-
       - name: Open alert issue
         if: hashFiles('qld/alert.md') != ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TITLE="$(python3 -c 'import json;print(json.load(open("qld/data/status.json"))["title"])')"
-          gh issue create --title "$TITLE" --body-file qld/alert.md --assignee achl0902-web || echo "issue skipped"
+          TITLES=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues?state=all&per_page=100" --jq '.[] | select(.pull_request == null) | .title')
+          EXISTING=$(printf '%s\n' "$TITLES" | grep -Fx -- "$TITLE" || true)
+          if [ -z "$EXISTING" ]; then
+            gh issue create --title "$TITLE" --body-file qld/alert.md --assignee achl0902-web
+          fi
+
+      - name: Save daily status
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add qld/data/status.json qld/data/forecast_log.json qld/data/forecast_calib.json qld/data/macro qld/research/data/ndx_ms.json
+          git diff --cached --quiet || git commit -m "qld status: $(python3 -c 'import json;print(json.load(open("qld/data/status.json"))["date"])')"
+          git pull --rebase -q origin main
+          git push
 
       - name: Assemble site (existing pages at root, QLD page under /qld/)
         run: |

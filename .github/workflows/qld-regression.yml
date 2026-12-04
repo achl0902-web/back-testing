@@ -1,0 +1,20 @@
+name: QLD regression
+on:
+  pull_request:
+    paths: ['qld/**', '.github/workflows/**']
+  push:
+    branches: [main]
+    paths: ['qld/src/**', 'qld/scripts/**', '.github/workflows/**']
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: python3 -m py_compile qld/scripts/build.py
+      - run: node --test qld/src/*.test.js
