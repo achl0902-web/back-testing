@@ -10,6 +10,7 @@
 const fs = require('fs'), path = require('path'), crypto = require('crypto'), cp = require('child_process');
 const ROOT = path.join(__dirname, '..');
 const F = require(path.join(ROOT, 'src', 'forecast.js')), X = require(path.join(ROOT, 'src', 'fsim.js')), G = require(path.join(ROOT, 'src', 'fselect.js'));
+const VF = require(path.join(ROOT, 'src', 'fverify.js'));
 const MODEL = 'fsim-2.1';   // 예측 방식이 바뀌면 올린다(원장·채점이 버전을 구분)
 const raw = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
 let log = []; try { log = JSON.parse(fs.readFileSync(process.argv[3], 'utf8')).filter(r => r.v === 2); } catch (e) { }   // v1(단일 경로) 기록은 버린다
@@ -17,7 +18,9 @@ let log = []; try { log = JSON.parse(fs.readFileSync(process.argv[3], 'utf8')).f
 // FC_GRID_FROM·FC_GRID_STEP·FC_NMC_LIVE: 테스트에서만 줄여 쓴다(매일 빌드는 기본값)
 const ENV = process.env, GFROM = ENV.FC_GRID_FROM || '2003-01-01', GSTEP = +(ENV.FC_GRID_STEP || 2);
 const S = X.prepare(raw), D = S.D, t = D.n - 1, day = Array.from(D.day), H = X.H, N = +(ENV.FC_NMC_LIVE || X.NMC_LIVE);
-const g = G.buildGrid(S, GFROM, GSTEP);
+const g = G.buildGrid(S, GFROM, GSTEP, { full: true });
+// 2단계 검증(강화 기준 B1·신뢰구간): 매일 다시 계산(반복 2,000번, 약 1분)
+const VR = VF.verify(S, g, { reps: +(ENV.FC_VERIFY_REPS || 2000) });
 const cons = {}; for (const [m, v] of Object.entries(S.EV.ppi_consensus || {})) if (v && isFinite(v.mom)) cons[m] = v.mom;
 const LBL = Object.fromEntries(F.ITEMS);
 function dateAfter(tt, h) { if (h == null || h > H) return null; if (h === 0) return F.ISO(D.day[tt]); const k = Array.from(D.day.slice(tt + 1, tt + 1 + h));
@@ -42,6 +45,13 @@ for (const [k] of F.ITEMS) {
     // 아래는 2026-12-04 1단계에서 추가한 필드
     cnt: r.cnt, mcse: r.cdf.map(p => +Math.sqrt(p * (1 - p) / N).toFixed(4)), start,
     reliability: relBin && relBin.n ? { h: 20, lo: relBin.lo, hi: relBin.hi, n: relBin.n, pred: relBin.pred, obs: relBin.obs } : null };
+  const vr = VR.items[k + ':' + start];
+  // 2단계: 실전 선택 예측의 RPS 개선율(B0 기후값, B1 강화 기준)과 B1 대비 95% 신뢰구간(사건·120거래일 블록 부트스트랩)
+  it.verify = vr ? { metric: 'rps', n: vr.n, fallbackN: vr.fallbackN, vsB0: vr.rps.vsB0, vsB1: vr.rps.vsB1,
+    ciB1: { episode: [vr.rps.ciB1.episode.lo, vr.rps.ciB1.episode.hi], block: [vr.rps.ciB1.block.lo, vr.rps.ciB1.block.hi] },
+    ciB0: { episode: [vr.rps.ciB0.episode.lo, vr.rps.ciB0.episode.hi], block: [vr.rps.ciB0.block.lo, vr.rps.ciB0.block.hi] },
+    episodes: vr.rps.ciB1.episode.groups, blocks: vr.rps.ciB1.block.groups,
+    beatsB1: vr.rps.ciB1.episode.lo > 0 && vr.rps.ciB1.block.lo > 0 } : null;
   if (isReg) Object.assign(it, { next: start, confirmed: confirmed ? { type: confirmed, signalDate: F.ISO(D.day[t]), tradeDate: dateAfter(t, 1) } : null,
     scope: start ? 'technical-exit-only' : 'reentry' });
   items.push(it);
@@ -81,7 +91,9 @@ else {
 function scoreRec(r) {
   const tt = day.indexOf(F.DAY(r.date)); if (tt < 0) return null; const o = {}, seen = t - tt;
   for (const [k] of F.ITEMS) { const it = r.items[k]; if (!it) continue; const st = it.start ?? it.now;
-    let a = null; for (let h = 1; h <= Math.min(H, seen); h++) if (S.A[k][tt + h] !== st) { a = h; break; }
+    let a = null;
+    if (k === 'regime' && st === 1) { const b = X.actualTechExit(S, tt); a = b != null && b <= H ? b : null; }   // 보유 중 = 기술적 이탈로 채점(예측 대상과 같은 사건)
+    else for (let h = 1; h <= Math.min(H, seen); h++) if (S.A[k][tt + h] !== st) { a = h; break; }
     const hz = X.CK.map((h, q) => (a != null && a <= h) || seen >= h ? { h, p: it.cdf[q], y: a != null && a <= h ? 1 : 0 } : null);
     o[k] = { a, seen, hz, err: a != null || seen >= H ? (a ?? H + 1) - it.p : null };
   }
@@ -106,4 +118,5 @@ const recent = Object.values(latestOf).sort((a, b) => a.date < b.date ? 1 : -1).
 const forecast = { v: 2, date: fc.date, H, ck: X.CK, nmc: N, nmcGrid: X.NMC, model: MODEL, rev: rec.rev ?? 0, issuedAt: rec.issuedAt ?? null, quantile: 'first-h-cdf-ge',
   bottleneck, vxn: isFinite(S.vxn[t]) ? +S.vxn[t].toFixed(1) : null, items, trend: thr, events: ev,
   cons: Object.keys(cons).length ? S.EV.ppi_consensus : null, cpiDates: S.cpiOK, recent, live, liveLatest, logN: log.length, scoredFrom: calib.scoredFrom };
+calib.phase2 = VR;
 console.log(JSON.stringify({ forecast, log, calib }));

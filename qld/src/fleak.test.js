@@ -83,3 +83,10 @@ test('원장: 같은 입력이면 그대로, 입력이 바뀌면 rev가 올라�
   const o3 = run(); assert.strictEqual(o3.log.length, 2); assert.deepStrictEqual(o3.log[0], o1.log[0]); assert.strictEqual(o3.log[1].rev, 1);
   assert.strictEqual(o3.forecast.rev, 1); assert.notStrictEqual(o3.log[1].inputHash, o1.log[0].inputHash);
 });
+
+test('2단계 검증: 구조와 구간 순서(작은 격자)', () => {
+  const G = require('./fselect.js'), VF = require('./fverify.js');
+  const g = G.buildGrid(S, '2019-01-01', 10, { full: true, nmc: 100 }), r = VF.verify(S, g, { reps: 200, from: '2021-01-01' });
+  assert.ok(Object.keys(r.items).length >= 6);
+  for (const v of Object.values(r.items)) for (const c of [v.rps.ciB0.episode, v.rps.ciB0.block, v.rps.ciB1.episode, v.rps.ciB1.block]) { assert.ok(c.lo <= c.hi); assert.ok(c.groups >= 1); }
+});

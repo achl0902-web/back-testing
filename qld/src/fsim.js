@@ -183,10 +183,12 @@ function reentryBottleneck(paths, inflPaths, median) {
 
 // 경로별 처음 바뀐 날(1..H, 안 바뀌면 H+1) → 분위수·확률. 분위수 = 누적확률이 처음 f 이상이 되는 거래일(그 안에 안 되면 H+1).
 // cdf는 반올림하지 않은 비율, cnt는 그 개수(화면에서만 반올림)
-function summarizeFlips(a) {
+function summarizeFlips(a, full) {
   const s = Float64Array.from(a).sort(), N = s.length, q = f => s[Math.max(0, Math.ceil(f * N - 1e-9) - 1)];
   const cnt = CK.map(h => { let c = 0; for (const x of s) if (x <= h) c++; else break; return c; }), cdf = cnt.map(c => c / N);
-  return { p: q(0.5), q1: q(0.25), q3: q(0.75), pr: cdf[cdf.length - 1], cdf, cnt, n: N };
+  const o = { p: q(0.5), q1: q(0.25), q3: q(0.75), pr: cdf[cdf.length - 1], cdf, cnt, n: N };
+  if (full) { const c = new Uint16Array(H); for (const x of s) if (x <= H) c[x - 1]++; for (let h = 1; h < H; h++) c[h] += c[h - 1]; o.full = c; }   // full[h-1] = h거래일 안 바뀐 경로 수
+  return o;
 }
 
 // ---------- 신호일 t의 모든 후보 예측 ----------
@@ -211,7 +213,7 @@ function forecastAll(S, t, opt = {}) {
       if (reg === 0) { if (votes <= P.reMaxVotes && pp.ma[h] && pp.calm[h] && !ib[h]) return h + 1; }
       else if (votes >= P.votes && (j - le >= P.hold || votes >= P.strongVotes)) return h + 1; }
     return H + 1; };
-  const summ = summarizeFlips;
+  const summ = a => summarizeFlips(a, !!opt.full);
   const res = {};
   // 인플레 항목(가격과 무관)
   const infl = { flat: summ([firstFlip(inflF.ib, now.infl)]), mc: summ(inflM.map(x => firstFlip(x.ib, now.infl))) };
@@ -234,4 +236,12 @@ function actualFlip(S, k, t) {
   for (let h = 1; h <= H; h++) { if (t + h > D.n - 1) return null; if (A[k][t + h] !== v0) return h; }
   return H + 1;
 }
-module.exports = { summarizeFlips, NMC_LIVE, CK, prepare, forecastAll, actualFlip, inflPath, inflBase, pricePath, PRICE, INFLM, LABEL, ITEMS, H, NMC, reentryBottleneck };
+// 보유 중 '기술적 이탈'의 실제 정답: 신호일 t 이후 처음으로 기술 이탈 조건(켜진 축 ≥ 2, 복귀 후 40거래일 안은 ≥ 3)이 실제로 충족된 날.
+// 매크로 경보로 먼저 이탈했어도 기술 조건이 언제 충족됐는지로 본다(예측 대상과 같은 사건). 모르면 null, H일 안에 없으면 H+1
+function actualTechExit(S, t) {
+  const { A, D, rs } = S, le = rs.lastEntry[t];
+  for (let h = 1; h <= H; h++) { const j = t + h; if (j > D.n - 1) return null;
+    const v = A.vol[j] + A.crash[j] + A.trend[j] + A.expand[j]; if (v >= P.votes && (j - le >= P.hold || v >= P.strongVotes)) return h; }
+  return H + 1;
+}
+module.exports = { actualTechExit, summarizeFlips, NMC_LIVE, CK, prepare, forecastAll, actualFlip, inflPath, inflBase, pricePath, PRICE, INFLM, LABEL, ITEMS, H, NMC, reentryBottleneck };

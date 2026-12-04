@@ -35,4 +35,17 @@ if not os.path.exists(os.path.join(OUT, 'NFCIRISK_first.csv')):
         ks = sorted(rows)
         open(os.path.join(OUT, 'NFCIRISK_first.csv'), 'w').write('date,value,realtime_start\n' + '\n'.join(f'{k},{rows[k][0]},{rows[k][1]}' for k in ks) + '\n')
         log.append(f'NFCIRISK (by year): {len(ks)} rows {ks[0]}..{ks[-1]} · first vintage {min(v[1] for v in rows.values())}')
+# PPIACO 전체 개정 이력(output_type=1): 실제 개정 시점으로 '그때 공개된 값'을 만든다(앞날 예측 2단계 PPI 점검)
+if not os.path.exists(os.path.join(OUT, 'PPIACO_vintages.csv')):
+    for attempt in range(3):
+        try:
+            u = ('https://api.stlouisfed.org/fred/series/observations?series_id=PPIACO&realtime_start=1776-07-04&realtime_end=9999-12-31'
+                 f'&output_type=1&observation_start=1995-01-01&file_type=json&api_key={KEY}')
+            obs = json.load(urllib.request.urlopen(u, timeout=300))['observations']
+            rows = [(o['date'], o['value'], o['realtime_start'], o['realtime_end']) for o in obs if o['value'] not in ('.', '')]
+            open(os.path.join(OUT, 'PPIACO_vintages.csv'), 'w').write('date,value,realtime_start,realtime_end\n' + '\n'.join(','.join(r) for r in rows) + '\n')
+            log.append(f'PPIACO vintages: {len(rows)} rows'); break
+        except Exception as e:
+            if attempt == 2: log.append(f'PPIACO vintages: failed {type(e).__name__} {e}')
+            time.sleep(10)
 open(os.path.join(OUT, 'fetch_log.txt'), 'w').write('\n'.join(log) + '\n'); print('\n'.join(log))
