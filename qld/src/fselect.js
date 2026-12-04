@@ -7,6 +7,11 @@ const CANDS = {
   vol: X.PRICE.map(x => x[0]), crash: X.PRICE.map(x => x[0]), trend: X.PRICE.map(x => x[0]), expand: X.PRICE.map(x => x[0]),
   infl: X.INFLM.slice(), regime: X.PRICE.flatMap(x => X.INFLM.map(m => x[0] + ':' + m)),
 };
+const CANDSX = {   // 3단계 후보 포함(buildGrid opt.extra)
+  vol: CANDS.vol.concat(X.PRICE_X.map(x => x[0])), crash: null, trend: null, expand: null, infl: CANDS.infl.concat(['blk']),
+  regime: CANDS.regime.concat(X.PRICE_X.flatMap(x => X.INFLM.map(m => x[0] + ':' + m).concat(x[1] === 'mcj' ? [x[0] + ':blk'] : []))),
+};
+CANDSX.crash = CANDSX.trend = CANDSX.expand = CANDSX.vol;
 const DEF = { vol: 'alt-H', crash: 'alt-H', trend: 'alt-H', expand: 'alt-H', infl: 'flat', regime: 'alt-H:flat' };
 const pick = (fc, item, c) => item === 'infl' ? fc.infl[c] : item === 'regime' ? fc.res[c.split(':')[0]]['regime:' + c.split(':')[1]] : fc.res[c][item];
 
@@ -16,12 +21,13 @@ function buildGrid(S, from, step, opt = {}) {
   for (let t = t0; t < S.D.n - 1; t += step) ts.push(t);
   if (opt.includeLast && ts[ts.length - 1] !== S.D.n - 1) ts.push(S.D.n - 1);
   const g = { ts, P: {}, Q1: {}, Q3: {}, PR: {}, C: {}, A: {}, N: {}, CF: opt.full ? {} : null, nmc: opt.nmc || X.NMC, AT: new Int16Array(ts.length), last: S.D.n - 1 };
-  for (const it in CANDS) { g.P[it] = {}; g.Q1[it] = {}; g.Q3[it] = {}; g.PR[it] = {}; g.C[it] = {}; if (g.CF) g.CF[it] = {}; g.A[it] = new Int16Array(ts.length); g.N[it] = new Uint8Array(ts.length);
-    for (const c of CANDS[it]) { g.P[it][c] = new Int8Array(ts.length); g.Q1[it][c] = new Int8Array(ts.length); g.Q3[it][c] = new Int8Array(ts.length); g.PR[it][c] = new Float32Array(ts.length); g.C[it][c] = X.CK.map(() => new Float32Array(ts.length)); if (g.CF) g.CF[it][c] = new Uint16Array(ts.length * H); } }
+  const CS = opt.extra ? CANDSX : CANDS; g.cands = CS;
+  for (const it in CS) { g.P[it] = {}; g.Q1[it] = {}; g.Q3[it] = {}; g.PR[it] = {}; g.C[it] = {}; if (g.CF) g.CF[it] = {}; g.A[it] = new Int16Array(ts.length); g.N[it] = new Uint8Array(ts.length);
+    for (const c of CS[it]) { g.P[it][c] = new Int8Array(ts.length); g.Q1[it][c] = new Int8Array(ts.length); g.Q3[it][c] = new Int8Array(ts.length); g.PR[it][c] = new Float32Array(ts.length); g.C[it][c] = X.CK.map(() => new Float32Array(ts.length)); if (g.CF) g.CF[it][c] = new Uint16Array(ts.length * H); } }
   ts.forEach((t, i) => {
     const fc = X.forecastAll(S, t, opt);
-    for (const it in CANDS) {
-      for (const c of CANDS[it]) { const r = pick(fc, it, c); g.P[it][c][i] = r.p; g.Q1[it][c][i] = r.q1; g.Q3[it][c][i] = r.q3; g.PR[it][c][i] = r.pr; r.cdf.forEach((v, q) => { g.C[it][c][q][i] = v; }); if (g.CF && r.full) g.CF[it][c].set(r.full, i * H); }
+    for (const it in CS) {
+      for (const c of CS[it]) { const r = pick(fc, it, c); g.P[it][c][i] = r.p; g.Q1[it][c][i] = r.q1; g.Q3[it][c][i] = r.q3; g.PR[it][c][i] = r.pr; r.cdf.forEach((v, q) => { g.C[it][c][q][i] = v; }); if (g.CF && r.full) g.CF[it][c].set(r.full, i * H); }
       const a = X.actualFlip(S, it, t); g.A[it][i] = a == null ? -1 : a; g.N[it][i] = S.A[it][t];
       if (it === 'regime') { const b = X.actualTechExit(S, t); g.AT[i] = b == null ? -1 : b; }
     }
@@ -69,7 +75,7 @@ function stats(rows, key = 'p') {
   return { n, mae: +(ae / n).toFixed(2), hit1: +(h1 / n * 100).toFixed(1), hit5: +(h5 / n * 100).toFixed(1), dated: dn, datedHit1: dn ? +(dh / dn * 100).toFixed(1) : null,
            cover: +(cov / n * 100).toFixed(1), brier: +(br / n).toFixed(3) };
 }
-module.exports = { CANDS, DEF, buildGrid, selectAt, walkForward, stats, clampP, pick, H, NONE, WIN, MINN };
+module.exports = { CANDSX, CANDS, DEF, buildGrid, selectAt, walkForward, stats, clampP, pick, H, NONE, WIN, MINN };
 
 // ---------- 확률 예측 선택(채택 방식, 2026-12-04 검증) ----------
 // 항목·지금 상태(켜짐/꺼짐, 보유/이탈)마다 몬테카를로 후보 중에서, 결과가 다 나온 지난 5년 같은 상태 예측의

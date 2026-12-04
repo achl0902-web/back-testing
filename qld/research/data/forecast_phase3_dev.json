@@ -1,0 +1,1724 @@
+{
+ "built": "2026-12-04T11:50:17.106Z",
+ "rule": "src/fphase3.js 머리말",
+ "final": {
+  "sims": "base",
+  "base": false,
+  "mix": false,
+  "crit": "b5"
+ },
+ "steps": [
+  {
+   "step": "base",
+   "name": "현재(fsim-2.1)",
+   "accepted": true,
+   "gain": null,
+   "worse": [],
+   "res": {
+    "cfg": {
+     "sims": "base",
+     "base": false,
+     "mix": false,
+     "crit": "b5"
+    },
+    "period": [
+     "2010-01-01",
+     "2019-12-31"
+    ],
+    "mean": 0.2441,
+    "meanCi": [
+     0.003,
+     0.477
+    ],
+    "keys": {
+     "vol:1": {
+      "label": "① 변동성",
+      "st": 1,
+      "n": 101,
+      "vsB1": 0.427,
+      "vsB0": 0.593,
+      "episodes": 13,
+      "ciEpisode": [
+       0.301,
+       0.651
+      ],
+      "ciBlock": [
+       0.318,
+       0.67
+      ],
+      "used": {
+       "mc-V8": 101
+      }
+     },
+     "vol:0": {
+      "label": "① 변동성",
+      "st": 0,
+      "n": 1157,
+      "vsB1": 0.15,
+      "vsB0": 0.131,
+      "episodes": 14,
+      "ciEpisode": [
+       0.059,
+       0.245
+      ],
+      "ciBlock": [
+       0.056,
+       0.299
+      ],
+      "used": {
+       "mc-D": 461,
+       "mc-V6C": 200,
+       "mc-V8": 390,
+       "mc-V10": 106
+      }
+     },
+     "crash:1": {
+      "label": "② 급락",
+      "st": 1,
+      "n": 18,
+      "vsB1": -0.396,
+      "vsB0": -0.164,
+      "episodes": 13,
+      "ciEpisode": [
+       -1.289,
+       0.254
+      ],
+      "ciBlock": [
+       -0.994,
+       0.137
+      ],
+      "used": {
+       "mc-V8": 18
+      }
+     },
+     "crash:0": {
+      "label": "② 급락",
+      "st": 0,
+      "n": 1240,
+      "vsB1": 0.124,
+      "vsB0": 0.146,
+      "episodes": 16,
+      "ciEpisode": [
+       -0.034,
+       0.274
+      ],
+      "ciBlock": [
+       -0.001,
+       0.32
+      ],
+      "used": {
+       "mc-D": 700,
+       "mc-V6C": 24,
+       "mc-V8": 138,
+       "mc-V60": 94,
+       "mc-V6": 24,
+       "mc-H": 58,
+       "mc-V10": 202
+      }
+     },
+     "trend:1": {
+      "label": "③ 추세",
+      "st": 1,
+      "n": 81,
+      "vsB1": 0.396,
+      "vsB0": 0.491,
+      "episodes": 15,
+      "ciEpisode": [
+       0.085,
+       0.601
+      ],
+      "ciBlock": [
+       -0.06,
+       0.64
+      ],
+      "used": {
+       "mc-V60": 2,
+       "mc-V6": 34,
+       "mc-V8": 45
+      }
+     },
+     "trend:0": {
+      "label": "③ 추세",
+      "st": 0,
+      "n": 1177,
+      "vsB1": 0.138,
+      "vsB0": 0.126,
+      "episodes": 16,
+      "ciEpisode": [
+       0.049,
+       0.215
+      ],
+      "ciBlock": [
+       -0.003,
+       0.232
+      ],
+      "used": {
+       "mc-D": 221,
+       "mc-V10": 298,
+       "mc-V8": 181,
+       "mc-H": 467,
+       "mc-V6F": 10
+      }
+     },
+     "expand:1": {
+      "label": "④ 급팽창",
+      "st": 1,
+      "n": 61,
+      "vsB1": 0.598,
+      "vsB0": 0.601,
+      "episodes": 20,
+      "ciEpisode": [
+       0.364,
+       0.865
+      ],
+      "ciBlock": [
+       0.352,
+       0.868
+      ],
+      "used": {
+       "mc-V8": 61
+      }
+     },
+     "expand:0": {
+      "label": "④ 급팽창",
+      "st": 0,
+      "n": 1197,
+      "vsB1": 0.055,
+      "vsB0": 0.121,
+      "episodes": 23,
+      "ciEpisode": [
+       -0.075,
+       0.175
+      ],
+      "ciBlock": [
+       -0.053,
+       0.163
+      ],
+      "used": {
+       "mc-V8": 373,
+       "mc-V10": 790,
+       "mc-H": 9,
+       "mc-H0": 25
+      }
+     },
+     "infl:1": {
+      "label": "인플레 과열",
+      "st": 1,
+      "n": 3,
+      "vsB1": 0.923,
+      "vsB0": 0.927,
+      "episodes": 2,
+      "ciEpisode": [
+       0.802,
+       0.982
+      ],
+      "ciBlock": [
+       0.802,
+       0.982
+      ],
+      "used": {
+       "mc": 3
+      }
+     },
+     "infl:0": {
+      "label": "인플레 과열",
+      "st": 0,
+      "n": 1255,
+      "vsB1": 0.467,
+      "vsB0": 0.376,
+      "episodes": 3,
+      "ciEpisode": [
+       0.206,
+       0.884
+      ],
+      "ciBlock": [
+       0.334,
+       0.915
+      ],
+      "used": {
+       "mc": 1255
+      }
+     },
+     "regime:1": {
+      "label": "복귀·이탈",
+      "st": 1,
+      "n": 1160,
+      "vsB1": 0.045,
+      "vsB0": -0.097,
+      "episodes": 9,
+      "ciEpisode": [
+       -0.199,
+       0.204
+      ],
+      "ciBlock": [
+       -0.136,
+       0.261
+      ],
+      "used": {
+       "mc-V8:flat": 72,
+       "mc-D:flat": 341,
+       "mc-V6C:flat": 214,
+       "mc-V6F:flat": 127,
+       "mc-V6:flat": 80,
+       "mc-V60:flat": 1,
+       "mc-H:flat": 76,
+       "mc-H0:flat": 200,
+       "mc-V10:flat": 49
+      }
+     },
+     "regime:0": {
+      "label": "복귀·이탈",
+      "st": 0,
+      "n": 98,
+      "vsB1": 0.002,
+      "vsB0": 0.128,
+      "episodes": 8,
+      "ciEpisode": [
+       -0.233,
+       0.37
+      ],
+      "ciBlock": [
+       -0.25,
+       0.362
+      ],
+      "used": {
+       "mc-V10:mc": 14,
+       "mc-H0:mc": 17,
+       "mc-V8:mc": 67
+      }
+     }
+    }
+   }
+  },
+  {
+   "step": "S1",
+   "name": "① B0·B1을 선택 후보로",
+   "accepted": false,
+   "gain": -0.0159,
+   "worse": [],
+   "res": {
+    "cfg": {
+     "sims": "base",
+     "base": true,
+     "mix": false,
+     "crit": "b5"
+    },
+    "period": [
+     "2010-01-01",
+     "2019-12-31"
+    ],
+    "mean": 0.2282,
+    "meanCi": [
+     0.006,
+     0.471
+    ],
+    "keys": {
+     "vol:1": {
+      "label": "① 변동성",
+      "st": 1,
+      "n": 101,
+      "vsB1": 0.427,
+      "vsB0": 0.593,
+      "episodes": 13,
+      "ciEpisode": [
+       0.301,
+       0.651
+      ],
+      "ciBlock": [
+       0.318,
+       0.67
+      ],
+      "used": {
+       "mc-V8": 101
+      }
+     },
+     "vol:0": {
+      "label": "① 변동성",
+      "st": 0,
+      "n": 1157,
+      "vsB1": 0.15,
+      "vsB0": 0.131,
+      "episodes": 14,
+      "ciEpisode": [
+       0.059,
+       0.245
+      ],
+      "ciBlock": [
+       0.056,
+       0.299
+      ],
+      "used": {
+       "mc-D": 461,
+       "mc-V6C": 200,
+       "mc-V8": 390,
+       "mc-V10": 106
+      }
+     },
+     "crash:1": {
+      "label": "② 급락",
+      "st": 1,
+      "n": 18,
+      "vsB1": -0.396,
+      "vsB0": -0.164,
+      "episodes": 13,
+      "ciEpisode": [
+       -1.289,
+       0.254
+      ],
+      "ciBlock": [
+       -0.994,
+       0.137
+      ],
+      "used": {
+       "mc-V8": 18
+      }
+     },
+     "crash:0": {
+      "label": "② 급락",
+      "st": 0,
+      "n": 1240,
+      "vsB1": 0.124,
+      "vsB0": 0.146,
+      "episodes": 16,
+      "ciEpisode": [
+       -0.034,
+       0.274
+      ],
+      "ciBlock": [
+       -0.001,
+       0.32
+      ],
+      "used": {
+       "mc-D": 700,
+       "mc-V6C": 24,
+       "mc-V8": 138,
+       "mc-V60": 94,
+       "mc-V6": 24,
+       "mc-H": 58,
+       "mc-V10": 202
+      }
+     },
+     "trend:1": {
+      "label": "③ 추세",
+      "st": 1,
+      "n": 81,
+      "vsB1": 0.396,
+      "vsB0": 0.491,
+      "episodes": 15,
+      "ciEpisode": [
+       0.085,
+       0.601
+      ],
+      "ciBlock": [
+       -0.06,
+       0.64
+      ],
+      "used": {
+       "mc-V60": 2,
+       "mc-V6": 34,
+       "mc-V8": 45
+      }
+     },
+     "trend:0": {
+      "label": "③ 추세",
+      "st": 0,
+      "n": 1177,
+      "vsB1": 0.138,
+      "vsB0": 0.126,
+      "episodes": 16,
+      "ciEpisode": [
+       0.049,
+       0.215
+      ],
+      "ciBlock": [
+       -0.003,
+       0.232
+      ],
+      "used": {
+       "mc-D": 221,
+       "mc-V10": 298,
+       "mc-V8": 181,
+       "mc-H": 467,
+       "mc-V6F": 10
+      }
+     },
+     "expand:1": {
+      "label": "④ 급팽창",
+      "st": 1,
+      "n": 61,
+      "vsB1": 0.598,
+      "vsB0": 0.601,
+      "episodes": 20,
+      "ciEpisode": [
+       0.364,
+       0.865
+      ],
+      "ciBlock": [
+       0.352,
+       0.868
+      ],
+      "used": {
+       "mc-V8": 61
+      }
+     },
+     "expand:0": {
+      "label": "④ 급팽창",
+      "st": 0,
+      "n": 1197,
+      "vsB1": 0.039,
+      "vsB0": 0.107,
+      "episodes": 23,
+      "ciEpisode": [
+       -0.089,
+       0.156
+      ],
+      "ciBlock": [
+       -0.065,
+       0.144
+      ],
+      "used": {
+       "mc-V8": 373,
+       "mc-V10": 760,
+       "B1": 30,
+       "mc-H": 9,
+       "mc-H0": 25
+      }
+     },
+     "infl:1": {
+      "label": "인플레 과열",
+      "st": 1,
+      "n": 3,
+      "vsB1": 0.923,
+      "vsB0": 0.927,
+      "episodes": 2,
+      "ciEpisode": [
+       0.802,
+       0.982
+      ],
+      "ciBlock": [
+       0.802,
+       0.982
+      ],
+      "used": {
+       "mc": 3
+      }
+     },
+     "infl:0": {
+      "label": "인플레 과열",
+      "st": 0,
+      "n": 1255,
+      "vsB1": 0.336,
+      "vsB0": 0.222,
+      "episodes": 3,
+      "ciEpisode": [
+       0.263,
+       0.884
+      ],
+      "ciBlock": [
+       0.127,
+       0.921
+      ],
+      "used": {
+       "mc": 1217,
+       "B1": 38
+      }
+     },
+     "regime:1": {
+      "label": "복귀·이탈",
+      "st": 1,
+      "n": 1160,
+      "vsB1": 0.001,
+      "vsB0": -0.147,
+      "episodes": 9,
+      "ciEpisode": [
+       -0.208,
+       0.151
+      ],
+      "ciBlock": [
+       -0.14,
+       0.155
+      ],
+      "used": {
+       "B1": 391,
+       "mc-D:flat": 2,
+       "mc-V6C:flat": 175,
+       "mc-V6F:flat": 127,
+       "mc-V6:flat": 80,
+       "mc-V8:flat": 59,
+       "mc-V60:flat": 1,
+       "mc-H:flat": 76,
+       "mc-H0:flat": 200,
+       "mc-V10:flat": 49
+      }
+     },
+     "regime:0": {
+      "label": "복귀·이탈",
+      "st": 0,
+      "n": 98,
+      "vsB1": 0.002,
+      "vsB0": 0.128,
+      "episodes": 8,
+      "ciEpisode": [
+       -0.233,
+       0.37
+      ],
+      "ciBlock": [
+       -0.25,
+       0.362
+      ],
+      "used": {
+       "mc-V10:mc": 14,
+       "mc-H0:mc": 17,
+       "mc-V8:mc": 67
+      }
+     }
+    }
+   }
+  },
+  {
+   "step": "S2",
+   "name": "② 선택 점수 RPS",
+   "accepted": false,
+   "gain": -0.0019,
+   "worse": [],
+   "res": {
+    "cfg": {
+     "sims": "base",
+     "base": false,
+     "mix": false,
+     "crit": "rps"
+    },
+    "period": [
+     "2010-01-01",
+     "2019-12-31"
+    ],
+    "mean": 0.2422,
+    "meanCi": [
+     0,
+     0.476
+    ],
+    "keys": {
+     "vol:1": {
+      "label": "① 변동성",
+      "st": 1,
+      "n": 101,
+      "vsB1": 0.427,
+      "vsB0": 0.593,
+      "episodes": 13,
+      "ciEpisode": [
+       0.301,
+       0.651
+      ],
+      "ciBlock": [
+       0.318,
+       0.67
+      ],
+      "used": {
+       "mc-V8": 101
+      }
+     },
+     "vol:0": {
+      "label": "① 변동성",
+      "st": 0,
+      "n": 1157,
+      "vsB1": 0.149,
+      "vsB0": 0.13,
+      "episodes": 14,
+      "ciEpisode": [
+       0.053,
+       0.249
+      ],
+      "ciBlock": [
+       0.055,
+       0.298
+      ],
+      "used": {
+       "mc-D": 550,
+       "mc-V6C": 169,
+       "mc-V8": 337,
+       "mc-V6F": 8,
+       "mc-V10": 93
+      }
+     },
+     "crash:1": {
+      "label": "② 급락",
+      "st": 1,
+      "n": 18,
+      "vsB1": -0.396,
+      "vsB0": -0.164,
+      "episodes": 13,
+      "ciEpisode": [
+       -1.289,
+       0.254
+      ],
+      "ciBlock": [
+       -0.994,
+       0.137
+      ],
+      "used": {
+       "mc-V8": 18
+      }
+     },
+     "crash:0": {
+      "label": "② 급락",
+      "st": 0,
+      "n": 1240,
+      "vsB1": 0.127,
+      "vsB0": 0.148,
+      "episodes": 16,
+      "ciEpisode": [
+       -0.033,
+       0.279
+      ],
+      "ciBlock": [
+       0.002,
+       0.321
+      ],
+      "used": {
+       "mc-D": 730,
+       "mc-V6C": 9,
+       "mc-V8": 91,
+       "mc-V60": 138,
+       "mc-V6": 24,
+       "mc-H": 47,
+       "mc-V10": 201
+      }
+     },
+     "trend:1": {
+      "label": "③ 추세",
+      "st": 1,
+      "n": 81,
+      "vsB1": 0.385,
+      "vsB0": 0.482,
+      "episodes": 15,
+      "ciEpisode": [
+       0.082,
+       0.589
+      ],
+      "ciBlock": [
+       -0.063,
+       0.624
+      ],
+      "used": {
+       "mc-H0": 2,
+       "mc-V6": 14,
+       "mc-V60": 20,
+       "mc-V8": 45
+      }
+     },
+     "trend:0": {
+      "label": "③ 추세",
+      "st": 0,
+      "n": 1177,
+      "vsB1": 0.135,
+      "vsB0": 0.123,
+      "episodes": 16,
+      "ciEpisode": [
+       0.049,
+       0.215
+      ],
+      "ciBlock": [
+       -0.01,
+       0.231
+      ],
+      "used": {
+       "mc-D": 225,
+       "mc-V10": 342,
+       "mc-V8": 138,
+       "mc-H": 462,
+       "mc-V6F": 10
+      }
+     },
+     "expand:1": {
+      "label": "④ 급팽창",
+      "st": 1,
+      "n": 61,
+      "vsB1": 0.598,
+      "vsB0": 0.601,
+      "episodes": 20,
+      "ciEpisode": [
+       0.364,
+       0.865
+      ],
+      "ciBlock": [
+       0.352,
+       0.868
+      ],
+      "used": {
+       "mc-V8": 61
+      }
+     },
+     "expand:0": {
+      "label": "④ 급팽창",
+      "st": 0,
+      "n": 1197,
+      "vsB1": 0.044,
+      "vsB0": 0.111,
+      "episodes": 23,
+      "ciEpisode": [
+       -0.092,
+       0.162
+      ],
+      "ciBlock": [
+       -0.068,
+       0.154
+      ],
+      "used": {
+       "mc-V8": 460,
+       "mc-V10": 696,
+       "mc-H0": 39,
+       "mc-H": 2
+      }
+     },
+     "infl:1": {
+      "label": "인플레 과열",
+      "st": 1,
+      "n": 3,
+      "vsB1": 0.923,
+      "vsB0": 0.927,
+      "episodes": 2,
+      "ciEpisode": [
+       0.802,
+       0.982
+      ],
+      "ciBlock": [
+       0.802,
+       0.982
+      ],
+      "used": {
+       "mc": 3
+      }
+     },
+     "infl:0": {
+      "label": "인플레 과열",
+      "st": 0,
+      "n": 1255,
+      "vsB1": 0.467,
+      "vsB0": 0.376,
+      "episodes": 3,
+      "ciEpisode": [
+       0.206,
+       0.884
+      ],
+      "ciBlock": [
+       0.334,
+       0.915
+      ],
+      "used": {
+       "mc": 1255
+      }
+     },
+     "regime:1": {
+      "label": "복귀·이탈",
+      "st": 1,
+      "n": 1160,
+      "vsB1": 0.045,
+      "vsB0": -0.097,
+      "episodes": 9,
+      "ciEpisode": [
+       -0.208,
+       0.207
+      ],
+      "ciBlock": [
+       -0.14,
+       0.266
+      ],
+      "used": {
+       "mc-V8:flat": 113,
+       "mc-D:flat": 290,
+       "mc-V6C:flat": 304,
+       "mc-V6:flat": 80,
+       "mc-V6F:flat": 52,
+       "mc-H:flat": 94,
+       "mc-H0:flat": 194,
+       "mc-V10:flat": 33
+      }
+     },
+     "regime:0": {
+      "label": "복귀·이탈",
+      "st": 0,
+      "n": 98,
+      "vsB1": 0.002,
+      "vsB0": 0.128,
+      "episodes": 8,
+      "ciEpisode": [
+       -0.233,
+       0.37
+      ],
+      "ciBlock": [
+       -0.25,
+       0.362
+      ],
+      "used": {
+       "mc-V10:mc": 14,
+       "mc-H0:mc": 17,
+       "mc-V8:mc": 67
+      }
+     }
+    }
+   }
+  },
+  {
+   "step": "S3",
+   "name": "③ 시뮬레이션 최선 + B1 반반",
+   "accepted": false,
+   "gain": -0.0039,
+   "worse": [],
+   "res": {
+    "cfg": {
+     "sims": "base",
+     "base": false,
+     "mix": true,
+     "crit": "b5"
+    },
+    "period": [
+     "2010-01-01",
+     "2019-12-31"
+    ],
+    "mean": 0.2402,
+    "meanCi": [
+     0.01,
+     0.475
+    ],
+    "keys": {
+     "vol:1": {
+      "label": "① 변동성",
+      "st": 1,
+      "n": 101,
+      "vsB1": 0.427,
+      "vsB0": 0.593,
+      "episodes": 13,
+      "ciEpisode": [
+       0.301,
+       0.651
+      ],
+      "ciBlock": [
+       0.318,
+       0.67
+      ],
+      "used": {
+       "mc-V8": 101
+      }
+     },
+     "vol:0": {
+      "label": "① 변동성",
+      "st": 0,
+      "n": 1157,
+      "vsB1": 0.15,
+      "vsB0": 0.131,
+      "episodes": 14,
+      "ciEpisode": [
+       0.059,
+       0.245
+      ],
+      "ciBlock": [
+       0.056,
+       0.299
+      ],
+      "used": {
+       "mc-D": 461,
+       "mc-V6C": 200,
+       "mc-V8": 385,
+       "MIX|base|b5": 5,
+       "mc-V10": 106
+      }
+     },
+     "crash:1": {
+      "label": "② 급락",
+      "st": 1,
+      "n": 18,
+      "vsB1": -0.396,
+      "vsB0": -0.164,
+      "episodes": 13,
+      "ciEpisode": [
+       -1.289,
+       0.254
+      ],
+      "ciBlock": [
+       -0.994,
+       0.137
+      ],
+      "used": {
+       "mc-V8": 18
+      }
+     },
+     "crash:0": {
+      "label": "② 급락",
+      "st": 0,
+      "n": 1240,
+      "vsB1": 0.124,
+      "vsB0": 0.146,
+      "episodes": 16,
+      "ciEpisode": [
+       -0.034,
+       0.274
+      ],
+      "ciBlock": [
+       -0.001,
+       0.32
+      ],
+      "used": {
+       "mc-D": 700,
+       "mc-V6C": 24,
+       "mc-V8": 138,
+       "mc-V60": 94,
+       "mc-V6": 24,
+       "mc-H": 58,
+       "mc-V10": 202
+      }
+     },
+     "trend:1": {
+      "label": "③ 추세",
+      "st": 1,
+      "n": 81,
+      "vsB1": 0.396,
+      "vsB0": 0.491,
+      "episodes": 15,
+      "ciEpisode": [
+       0.085,
+       0.601
+      ],
+      "ciBlock": [
+       -0.06,
+       0.64
+      ],
+      "used": {
+       "mc-V60": 2,
+       "mc-V6": 34,
+       "mc-V8": 45
+      }
+     },
+     "trend:0": {
+      "label": "③ 추세",
+      "st": 0,
+      "n": 1177,
+      "vsB1": 0.138,
+      "vsB0": 0.126,
+      "episodes": 16,
+      "ciEpisode": [
+       0.049,
+       0.215
+      ],
+      "ciBlock": [
+       -0.003,
+       0.232
+      ],
+      "used": {
+       "mc-D": 221,
+       "mc-V10": 298,
+       "mc-V8": 181,
+       "mc-H": 467,
+       "mc-V6F": 10
+      }
+     },
+     "expand:1": {
+      "label": "④ 급팽창",
+      "st": 1,
+      "n": 61,
+      "vsB1": 0.598,
+      "vsB0": 0.601,
+      "episodes": 20,
+      "ciEpisode": [
+       0.364,
+       0.865
+      ],
+      "ciBlock": [
+       0.352,
+       0.868
+      ],
+      "used": {
+       "mc-V8": 61
+      }
+     },
+     "expand:0": {
+      "label": "④ 급팽창",
+      "st": 0,
+      "n": 1197,
+      "vsB1": 0.054,
+      "vsB0": 0.12,
+      "episodes": 23,
+      "ciEpisode": [
+       -0.072,
+       0.17
+      ],
+      "ciBlock": [
+       -0.053,
+       0.156
+      ],
+      "used": {
+       "mc-V8": 370,
+       "mc-V10": 683,
+       "MIX|base|b5": 144
+      }
+     },
+     "infl:1": {
+      "label": "인플레 과열",
+      "st": 1,
+      "n": 3,
+      "vsB1": 0.923,
+      "vsB0": 0.927,
+      "episodes": 2,
+      "ciEpisode": [
+       0.802,
+       0.982
+      ],
+      "ciBlock": [
+       0.802,
+       0.982
+      ],
+      "used": {
+       "mc": 3
+      }
+     },
+     "infl:0": {
+      "label": "인플레 과열",
+      "st": 0,
+      "n": 1255,
+      "vsB1": 0.425,
+      "vsB0": 0.326,
+      "episodes": 3,
+      "ciEpisode": [
+       0.28,
+       0.884
+      ],
+      "ciBlock": [
+       0.289,
+       0.918
+      ],
+      "used": {
+       "mc": 1062,
+       "MIX|base|b5": 193
+      }
+     },
+     "regime:1": {
+      "label": "복귀·이탈",
+      "st": 1,
+      "n": 1160,
+      "vsB1": 0.042,
+      "vsB0": -0.101,
+      "episodes": 9,
+      "ciEpisode": [
+       -0.19,
+       0.188
+      ],
+      "ciBlock": [
+       -0.136,
+       0.245
+      ],
+      "used": {
+       "mc-V8:flat": 44,
+       "mc-D:flat": 337,
+       "MIX|base|b5": 101,
+       "mc-V6C:flat": 176,
+       "mc-V6F:flat": 103,
+       "mc-V6:flat": 73,
+       "mc-V60:flat": 1,
+       "mc-H:flat": 76,
+       "mc-H0:flat": 200,
+       "mc-V10:flat": 49
+      }
+     },
+     "regime:0": {
+      "label": "복귀·이탈",
+      "st": 0,
+      "n": 98,
+      "vsB1": 0.002,
+      "vsB0": 0.128,
+      "episodes": 8,
+      "ciEpisode": [
+       -0.233,
+       0.37
+      ],
+      "ciBlock": [
+       -0.25,
+       0.362
+      ],
+      "used": {
+       "mc-V10:mc": 14,
+       "mc-H0:mc": 17,
+       "mc-V8:mc": 67
+      }
+     }
+    }
+   }
+  },
+  {
+   "step": "S4",
+   "name": "④ 결합 블록 부트스트랩",
+   "accepted": false,
+   "gain": 0.0001,
+   "worse": [],
+   "res": {
+    "cfg": {
+     "sims": "mcj",
+     "base": false,
+     "mix": false,
+     "crit": "b5"
+    },
+    "period": [
+     "2010-01-01",
+     "2019-12-31"
+    ],
+    "mean": 0.2442,
+    "meanCi": [
+     0,
+     0.477
+    ],
+    "keys": {
+     "vol:1": {
+      "label": "① 변동성",
+      "st": 1,
+      "n": 101,
+      "vsB1": 0.427,
+      "vsB0": 0.593,
+      "episodes": 13,
+      "ciEpisode": [
+       0.301,
+       0.651
+      ],
+      "ciBlock": [
+       0.318,
+       0.67
+      ],
+      "used": {
+       "mc-V8": 101
+      }
+     },
+     "vol:0": {
+      "label": "① 변동성",
+      "st": 0,
+      "n": 1157,
+      "vsB1": 0.148,
+      "vsB0": 0.129,
+      "episodes": 14,
+      "ciEpisode": [
+       0.055,
+       0.245
+      ],
+      "ciBlock": [
+       0.055,
+       0.297
+      ],
+      "used": {
+       "mc-D": 74,
+       "mcj-D": 476,
+       "mc-V6C": 179,
+       "mcj-V8": 247,
+       "mc-V8": 75,
+       "mcj-V10": 41,
+       "mc-V10": 65
+      }
+     },
+     "crash:1": {
+      "label": "② 급락",
+      "st": 1,
+      "n": 18,
+      "vsB1": -0.396,
+      "vsB0": -0.164,
+      "episodes": 13,
+      "ciEpisode": [
+       -1.289,
+       0.254
+      ],
+      "ciBlock": [
+       -0.994,
+       0.137
+      ],
+      "used": {
+       "mc-V8": 18
+      }
+     },
+     "crash:0": {
+      "label": "② 급락",
+      "st": 0,
+      "n": 1240,
+      "vsB1": 0.127,
+      "vsB0": 0.148,
+      "episodes": 16,
+      "ciEpisode": [
+       -0.03,
+       0.274
+      ],
+      "ciBlock": [
+       0.004,
+       0.322
+      ],
+      "used": {
+       "mc-D": 661,
+       "mcj-D": 42,
+       "mc-V6C": 21,
+       "mc-V8": 22,
+       "mcj-V8": 166,
+       "mc-V60": 13,
+       "mc-V6": 24,
+       "mcj-H": 89,
+       "mcj-V10": 202
+      }
+     },
+     "trend:1": {
+      "label": "③ 추세",
+      "st": 1,
+      "n": 81,
+      "vsB1": 0.396,
+      "vsB0": 0.491,
+      "episodes": 15,
+      "ciEpisode": [
+       0.085,
+       0.601
+      ],
+      "ciBlock": [
+       -0.06,
+       0.64
+      ],
+      "used": {
+       "mc-V60": 2,
+       "mc-V6": 34,
+       "mc-V8": 45
+      }
+     },
+     "trend:0": {
+      "label": "③ 추세",
+      "st": 0,
+      "n": 1177,
+      "vsB1": 0.13,
+      "vsB0": 0.117,
+      "episodes": 16,
+      "ciEpisode": [
+       0.044,
+       0.21
+      ],
+      "ciBlock": [
+       -0.01,
+       0.222
+      ],
+      "used": {
+       "mcj-D": 220,
+       "mcj-V10": 440,
+       "mc-V10": 66,
+       "mcj-H": 451
+      }
+     },
+     "expand:1": {
+      "label": "④ 급팽창",
+      "st": 1,
+      "n": 61,
+      "vsB1": 0.598,
+      "vsB0": 0.601,
+      "episodes": 20,
+      "ciEpisode": [
+       0.364,
+       0.865
+      ],
+      "ciBlock": [
+       0.352,
+       0.868
+      ],
+      "used": {
+       "mc-V8": 61
+      }
+     },
+     "expand:0": {
+      "label": "④ 급팽창",
+      "st": 0,
+      "n": 1197,
+      "vsB1": 0.061,
+      "vsB0": 0.127,
+      "episodes": 23,
+      "ciEpisode": [
+       -0.082,
+       0.189
+      ],
+      "ciBlock": [
+       -0.051,
+       0.17
+      ],
+      "used": {
+       "mcj-V8": 417,
+       "mc-V10": 38,
+       "mcj-V10": 676,
+       "mcj-H": 66
+      }
+     },
+     "infl:1": {
+      "label": "인플레 과열",
+      "st": 1,
+      "n": 3,
+      "vsB1": 0.923,
+      "vsB0": 0.927,
+      "episodes": 2,
+      "ciEpisode": [
+       0.802,
+       0.982
+      ],
+      "ciBlock": [
+       0.802,
+       0.982
+      ],
+      "used": {
+       "mc": 3
+      }
+     },
+     "infl:0": {
+      "label": "인플레 과열",
+      "st": 0,
+      "n": 1255,
+      "vsB1": 0.459,
+      "vsB0": 0.366,
+      "episodes": 3,
+      "ciEpisode": [
+       0.169,
+       0.879
+      ],
+      "ciBlock": [
+       0.323,
+       0.911
+      ],
+      "used": {
+       "mc": 460,
+       "blk": 795
+      }
+     },
+     "regime:1": {
+      "label": "복귀·이탈",
+      "st": 1,
+      "n": 1160,
+      "vsB1": 0.053,
+      "vsB0": -0.087,
+      "episodes": 9,
+      "ciEpisode": [
+       -0.186,
+       0.206
+      ],
+      "ciBlock": [
+       -0.128,
+       0.268
+      ],
+      "used": {
+       "mcj-V8:flat": 99,
+       "mcj-D:flat": 355,
+       "mc-V6C:flat": 191,
+       "mc-V6F:flat": 113,
+       "mc-V6:flat": 80,
+       "mcj-H:flat": 82,
+       "mc-H0:flat": 191,
+       "mc-V10:flat": 49
+      }
+     },
+     "regime:0": {
+      "label": "복귀·이탈",
+      "st": 0,
+      "n": 98,
+      "vsB1": 0.004,
+      "vsB0": 0.129,
+      "episodes": 8,
+      "ciEpisode": [
+       -0.232,
+       0.371
+      ],
+      "ciBlock": [
+       -0.246,
+       0.363
+      ],
+      "used": {
+       "mcj-V10:mc": 14,
+       "mc-H0:mc": 17,
+       "mc-V8:mc": 67
+      }
+     }
+    }
+   }
+  },
+  {
+   "step": "S5",
+   "name": "⑤ HAR-RV",
+   "accepted": false,
+   "gain": 0.0008,
+   "worse": [],
+   "res": {
+    "cfg": {
+     "sims": "mcj+har",
+     "base": false,
+     "mix": false,
+     "crit": "b5"
+    },
+    "period": [
+     "2010-01-01",
+     "2019-12-31"
+    ],
+    "mean": 0.2449,
+    "meanCi": [
+     0.004,
+     0.478
+    ],
+    "keys": {
+     "vol:1": {
+      "label": "① 변동성",
+      "st": 1,
+      "n": 101,
+      "vsB1": 0.427,
+      "vsB0": 0.593,
+      "episodes": 13,
+      "ciEpisode": [
+       0.301,
+       0.651
+      ],
+      "ciBlock": [
+       0.318,
+       0.67
+      ],
+      "used": {
+       "mc-V8": 101
+      }
+     },
+     "vol:0": {
+      "label": "① 변동성",
+      "st": 0,
+      "n": 1157,
+      "vsB1": 0.159,
+      "vsB0": 0.14,
+      "episodes": 14,
+      "ciEpisode": [
+       0.073,
+       0.252
+      ],
+      "ciBlock": [
+       0.07,
+       0.303
+      ],
+      "used": {
+       "mc-D": 74,
+       "mcj-D": 476,
+       "mc-V6C": 179,
+       "mcj-V8": 237,
+       "mc-V8": 75,
+       "mcj-V10": 29,
+       "mc-V10": 2,
+       "mcj-HAR": 85
+      }
+     },
+     "crash:1": {
+      "label": "② 급락",
+      "st": 1,
+      "n": 18,
+      "vsB1": -0.396,
+      "vsB0": -0.164,
+      "episodes": 13,
+      "ciEpisode": [
+       -1.289,
+       0.254
+      ],
+      "ciBlock": [
+       -0.994,
+       0.137
+      ],
+      "used": {
+       "mc-V8": 18
+      }
+     },
+     "crash:0": {
+      "label": "② 급락",
+      "st": 0,
+      "n": 1240,
+      "vsB1": 0.119,
+      "vsB0": 0.14,
+      "episodes": 16,
+      "ciEpisode": [
+       -0.036,
+       0.267
+      ],
+      "ciBlock": [
+       0.007,
+       0.32
+      ],
+      "used": {
+       "mc-D": 661,
+       "mcj-D": 42,
+       "mc-V6C": 21,
+       "mc-V8": 22,
+       "mcj-V8": 146,
+       "mcj-HAR": 150,
+       "mc-V60": 13,
+       "mc-V6": 24,
+       "mcj-H": 89,
+       "mcj-V10": 72
+      }
+     },
+     "trend:1": {
+      "label": "③ 추세",
+      "st": 1,
+      "n": 81,
+      "vsB1": 0.396,
+      "vsB0": 0.491,
+      "episodes": 15,
+      "ciEpisode": [
+       0.085,
+       0.601
+      ],
+      "ciBlock": [
+       -0.06,
+       0.64
+      ],
+      "used": {
+       "mc-V60": 2,
+       "mc-V6": 34,
+       "mc-V8": 45
+      }
+     },
+     "trend:0": {
+      "label": "③ 추세",
+      "st": 0,
+      "n": 1177,
+      "vsB1": 0.126,
+      "vsB0": 0.113,
+      "episodes": 16,
+      "ciEpisode": [
+       0.039,
+       0.209
+      ],
+      "ciBlock": [
+       -0.017,
+       0.222
+      ],
+      "used": {
+       "mcj-D": 220,
+       "mcj-V10": 416,
+       "mcj-HAR": 8,
+       "mc-HAR": 82,
+       "mcj-H": 451
+      }
+     },
+     "expand:1": {
+      "label": "④ 급팽창",
+      "st": 1,
+      "n": 61,
+      "vsB1": 0.598,
+      "vsB0": 0.601,
+      "episodes": 20,
+      "ciEpisode": [
+       0.364,
+       0.865
+      ],
+      "ciBlock": [
+       0.352,
+       0.868
+      ],
+      "used": {
+       "mc-V8": 61
+      }
+     },
+     "expand:0": {
+      "label": "④ 급팽창",
+      "st": 0,
+      "n": 1197,
+      "vsB1": 0.047,
+      "vsB0": 0.114,
+      "episodes": 23,
+      "ciEpisode": [
+       -0.12,
+       0.194
+      ],
+      "ciBlock": [
+       -0.094,
+       0.174
+      ],
+      "used": {
+       "mcj-V8": 404,
+       "mc-V10": 33,
+       "mcj-V10": 319,
+       "mc-HAR": 370,
+       "mcj-HAR": 5,
+       "mcj-H": 66
+      }
+     },
+     "infl:1": {
+      "label": "인플레 과열",
+      "st": 1,
+      "n": 3,
+      "vsB1": 0.923,
+      "vsB0": 0.927,
+      "episodes": 2,
+      "ciEpisode": [
+       0.802,
+       0.982
+      ],
+      "ciBlock": [
+       0.802,
+       0.982
+      ],
+      "used": {
+       "mc": 3
+      }
+     },
+     "infl:0": {
+      "label": "인플레 과열",
+      "st": 0,
+      "n": 1255,
+      "vsB1": 0.459,
+      "vsB0": 0.366,
+      "episodes": 3,
+      "ciEpisode": [
+       0.169,
+       0.879
+      ],
+      "ciBlock": [
+       0.323,
+       0.911
+      ],
+      "used": {
+       "mc": 460,
+       "blk": 795
+      }
+     },
+     "regime:1": {
+      "label": "복귀·이탈",
+      "st": 1,
+      "n": 1160,
+      "vsB1": 0.077,
+      "vsB0": -0.06,
+      "episodes": 9,
+      "ciEpisode": [
+       -0.115,
+       0.207
+      ],
+      "ciBlock": [
+       -0.086,
+       0.289
+      ],
+      "used": {
+       "mcj-V8:flat": 99,
+       "mcj-D:flat": 355,
+       "mc-V6C:flat": 191,
+       "mc-V6F:flat": 113,
+       "mc-V6:flat": 80,
+       "mcj-H:flat": 82,
+       "mc-H0:flat": 179,
+       "mcj-HAR:flat": 28,
+       "mc-HAR:flat": 33
+      }
+     },
+     "regime:0": {
+      "label": "복귀·이탈",
+      "st": 0,
+      "n": 98,
+      "vsB1": 0.004,
+      "vsB0": 0.129,
+      "episodes": 8,
+      "ciEpisode": [
+       -0.232,
+       0.371
+      ],
+      "ciBlock": [
+       -0.246,
+       0.363
+      ],
+      "used": {
+       "mcj-V10:mc": 14,
+       "mc-H0:mc": 17,
+       "mc-V8:mc": 67
+      }
+     }
+    }
+   }
+  }
+ ]
+}
