@@ -263,7 +263,7 @@ function forecastAll(S, t, opt = {}) {
     out['regime:flat'] = summ(paths.map(pp => regFlip(pp, inflF.ib)));
     out['regime:mc'] = summ(paths.length === 1 ? inflM.map(x => regFlip(paths[0], x.ib)) : paths.map((pp, p) => regFlip(pp, inflM[p].ib)));
     if (shock === 'mcj') out['regime:blk'] = summ(paths.map((pp, p) => regFlip(pp, inflJ[p].ib)));
-    if (opt.keepPaths && id === opt.keepPaths) out.paths = paths;
+    if (opt.keepPaths && (Array.isArray(opt.keepPaths) ? opt.keepPaths.includes(id) : id === opt.keepPaths)) out.paths = paths;   // 여러 개(배열)도 가능(2026-12-05, M3 병목)
     res[id] = out;
   }
   return { t, date: F.ISO(D.day[t]), fut: fut.slice(0, H), now, infl, res, inflF, ...(opt.keepPaths ? { inflM, inflJ } : {}) };

@@ -75,9 +75,12 @@ test('경로 수: 5,000개와 2,500개의 확률 차이가 표본오차 4배 안
 test('원장: 같은 입력이면 그대로, 입력이 바뀌면 rev가 올라가고 첫 발행은 남는다', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fcl-')), rf = path.join(dir, 'raw.json'), lf = path.join(dir, 'log.json');
   const r = Object.assign({}, raw, { weekDone: true }); fs.writeFileSync(rf, JSON.stringify(r)); fs.writeFileSync(lf, '[]');
-  const env = Object.assign({}, process.env, { FC_GRID_FROM: '2023-01-01', FC_GRID_STEP: '20', FC_NMC_LIVE: '200' });
+  const env = Object.assign({}, process.env, { FC_GRID_FROM: '2023-01-01', FC_GRID_STEP: '20', FC_NMC_LIVE: '200', FC_M3_GRID_FROM: '2023-01-01', FC_M3_GRID_STEP: '20' });
   const run = () => JSON.parse(cp.execFileSync('node', [path.join(__dirname, '..', 'scripts', 'forecast_daily.js'), rf, lf], { env, maxBuffer: 1 << 28 }).toString().trim().split('\n').pop());
   const o1 = run(); fs.writeFileSync(lf, JSON.stringify(o1.log)); assert.strictEqual(o1.log.length, 1); assert.strictEqual(o1.log[0].rev, 0);
+  // Shadow M3는 rec.shadow에 따로: 표시 모델(fsim-2.1) items에는 혼합 정보가 섞이지 않는다
+  assert.strictEqual(o1.log[0].model, 'fsim-2.1'); assert.strictEqual(o1.log[0].shadow.model, 'fsim-3.0-m3');
+  for (const k in o1.log[0].items) { assert.ok(!('mix' in o1.log[0].items[k])); assert.ok('mix' in o1.log[0].shadow.items[k]); }
   const o2 = run(); assert.deepStrictEqual(o2.log, o1.log);
   r.ms = r.ms.slice(); r.ms[r.ms.length - 1] = (r.ms[r.ms.length - 1] || 0) + 0.01; fs.writeFileSync(rf, JSON.stringify(r));
   const o3 = run(); assert.strictEqual(o3.log.length, 2); assert.deepStrictEqual(o3.log[0], o1.log[0]); assert.strictEqual(o3.log[1].rev, 1);

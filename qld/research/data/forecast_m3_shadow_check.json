@@ -1,0 +1,71 @@
+{
+ "ranAt": "2026-12-04T22:30:36.871Z",
+ "gitSha": "3eed9ee2c53b7642a522c53d3a9022a6bc7fbd76",
+ "dataLast": "2026-12-04",
+ "grid": {
+  "from": "1988-01-01",
+  "step": 2,
+  "n": 4902,
+  "nmc": 100
+ },
+ "timing": {
+  "grid": 88.801,
+  "prepare": 4.764
+ },
+ "selection": {
+  "rows": 29381,
+  "mismatch": 0,
+  "examples": []
+ },
+ "confirm": {
+  "identical": true,
+  "now": {
+   "P1": 0.314,
+   "P1base": 0.311,
+   "P2": 0.2349,
+   "P2base": 0.2048,
+   "P1diffCi": [
+    -0.0197,
+    0.0186
+   ],
+   "P2diffCi": [
+    0.0026,
+    0.0704
+   ],
+   "P2stratDiffCi": [
+    0.0113,
+    0.0537
+   ]
+  },
+  "lock": {
+   "P1": 0.314,
+   "P1base": 0.311,
+   "P2": 0.2349,
+   "P2base": 0.2048,
+   "P1diffCi": [
+    -0.0197,
+    0.0186
+   ],
+   "P2diffCi": [
+    0.0026,
+    0.0704
+   ],
+   "P2stratDiffCi": [
+    0.0113,
+    0.0537
+   ]
+  },
+  "keyDiff": []
+ },
+ "dev": {
+  "now": {
+   "P1": 0.1012,
+   "P2": 0.1858
+  },
+  "stored": {
+   "P1": 0.1012,
+   "P2": 0.1858
+  },
+  "identical": true
+ }
+}

@@ -41,6 +41,23 @@ function prepare(S, g) {
 }
 const neffOf = (sw, s2) => s2 > 0 ? sw * sw / s2 : 0;
 function accAt(K, i, vok) { const a = K.acc; return vok ? { sw: a.swV[i], s2: a.s2V[i], S: c => a.SV[c][i], sp: a.spV[i] } : { sw: a.swA[i], s2: a.s2A[i], S: c => a.SA[c][i], sp: a.spA[i] }; }
+// 격자 밖 시점 t(실전 오늘)의 시간감쇠 누적: t보다 앞선 마지막 격자 시점의 누적에서 prepare()의 반복 한 번을 그대로 이어 간다.
+// t가 격자 시점 g.ts[i]이면 accAt(K, i)와 비트 단위로 같다(같은 연산을 같은 순서로). 사건 수(sp)는 직접 센다(선택에는 안 씀)
+function accAtTime(K, g, t, vok) {
+  const a = K.acc, all = K.cands.concat(['B0', 'B1']);
+  let iL = -1; { let lo = 0, hi = g.ts.length - 1; while (lo <= hi) { const m = (lo + hi) >> 1; if (g.ts[m] < t) { iL = m; lo = m + 1; } else hi = m - 1; } }
+  let sw = 0, s2 = 0; const S = Object.fromEntries(all.map(c => [c, 0]));
+  let q = 0;
+  if (iL >= 0) { const tL = g.ts[iL], d = Math.exp(-(t - tL) / TAU), d2 = d * d;
+    sw = (vok ? a.swV : a.swA)[iL] * d; s2 = (vok ? a.s2V : a.s2A)[iL] * d2; for (const c of all) S[c] = (vok ? a.SV : a.SA)[c][iL] * d;
+    while (q < K.n && g.ts[K.rows[q]] + H < tL) q++; }
+  for (; q < K.n && g.ts[K.rows[q]] + H < t; q++) { if (vok && !K.vok[q]) continue;
+    const w = Math.exp(-(t - g.ts[K.rows[q]]) / TAU); sw += w; s2 += w * w; for (const c of all) S[c] += w * K.L[c].b5[q]; }
+  const sp = new Set(); for (let r = 0; r < K.n && g.ts[K.rows[r]] + H < t; r++) if (!vok || K.vok[r]) sp.add(K.ep[r]);
+  return { sw, s2, S: c => S[c], sp: sp.size };
+}
+// 실전 오늘(격자 밖 시점 t)의 선택: 연구용 select()와 같은 selectAcc()를 같은 설정으로 부른다
+const selectAtTime = (PS, g, key, t, vok, cfg) => selectAcc(PS, key, vok, cfg, Km => accAtTime(Km, g, t, vok));
 const poolAt = (K, vok) => vok ? K.cands : K.cands.filter(c => !needsVXN(c));
 
 // ---------- 선택 ----------
@@ -53,21 +70,26 @@ function select(PS, key, r, cfg) {
     let best = null; for (const c of pool) { const v = vok ? K.PSV[c][hi] - K.PSV[c][lo] : K.PS[c].b5[hi] - K.PS[c].b5[lo]; if (!best || v < best.v - 1e-12) best = { c, v }; }
     return { kind: 'cand', cand: best.c, fb: false, neff: n, sp: null };
   }
-  const A = accAt(K, i, vok), neff = neffOf(A.sw, A.s2);
+  return selectAcc(PS, key, vok, cfg, Km => accAt(Km, i, vok));
+}
+// M1·M2·M3 선택 본체. acc(K) = 그 시점의 시간감쇠 누적(격자 시점은 accAt, 실전 오늘은 accAtTime). 연구와 실전이 같은 함수를 쓴다(2026-12-05 분리)
+function selectAcc(PS, key, vok, cfg, acc) {
+  const { KS } = PS, K = KS[key], pool = poolAt(K, vok), fbC = cfg.b1 ? 'B1' : defAt(K.k, vok);
+  const A = acc(K), neff = neffOf(A.sw, A.s2);
   const keyBest = () => { let best = null; for (const c of pool) { const v = A.S(c); if (!best || v < best.v - 1e-12) best = { c, v }; } return best && best.c; };
   // 상위 수준: 항목(두 상태) → 계열(축 4개 × 2상태). 상대 손실 Σw·손실_c / Σw·손실_B0, n_eff 가중
   const level = members => { let tot = 0; const ms = [];
-    for (const m of members) { const Km = KS[m]; if (!Km) continue; const Am = accAt(Km, i, vok), nm = neffOf(Am.sw, Am.s2), b0 = Am.S('B0'); if (nm > 0 && b0 > 0) { ms.push([Am, nm, b0]); tot += nm; } }
+    for (const m of members) { const Km = KS[m]; if (!Km) continue; const Am = acc(Km), nm = neffOf(Am.sw, Am.s2), b0 = Am.S('B0'); if (nm > 0 && b0 > 0) { ms.push([Am, nm, b0]); tot += nm; } }
     if (tot < NEFF) return null;
     let best = null; for (const c of pool) { let v = 0; for (const [Am, nm, b0] of ms) v += (nm / tot) * Am.S(c) / b0; if (!best || v < best.v - 1e-12) best = { c, v }; }
-    return best ? { cand: best.c, neff: tot } : null; };
+    return best ? { cand: best.c, neff: tot, members: ms.length } : null; };
   const item = [K.k + ':1', K.k + ':0'], fam = AXES.includes(K.k) ? AXES.flatMap(a => [a + ':1', a + ':0']) : null;
-  const upper = () => level(item) || (fam ? level(fam) : null);
+  const upper = () => { const a = level(item); if (a) return Object.assign(a, { lv: 'item' }); const b = fam ? level(fam) : null; return b ? Object.assign(b, { lv: 'family' }) : null; };
   if (cfg.method === 'M1') return neff >= NEFF ? { kind: 'cand', cand: keyBest(), fb: false, neff, sp: A.sp } : { kind: 'cand', cand: fbC, fb: true, neff, sp: A.sp };
   if (cfg.method === 'M2') { if (neff >= NEFF) return { kind: 'cand', cand: keyBest(), fb: false, neff, sp: A.sp };
     const u = upper(); return u ? { kind: 'cand', cand: u.cand, fb: false, neff, sp: A.sp, up: true } : { kind: 'cand', cand: fbC, fb: true, neff, sp: A.sp }; }
   if (cfg.method === 'M3') { const w = neff / (neff + KAPPA), kb = neff > 0 ? keyBest() : null, u = upper();
-    return { kind: 'mix', a: kb || fbC, b: u ? u.cand : fbC, w: kb ? w : 0, fb: !u, neff, sp: A.sp }; }
+    return { kind: 'mix', a: kb || fbC, b: u ? u.cand : fbC, w: kb ? w : 0, fb: !u, neff, sp: A.sp, bLevel: u ? u.lv : 'default', bNeff: u ? u.neff : 0 }; }
   throw new Error('unknown method ' + cfg.method);
 }
 // 선택 결과의 손실(RPS·브라이어 5점)
@@ -150,4 +172,4 @@ function runDev(S, g, PS, opt = {}) {
   }
   return { hist, final: cur };
 }
-module.exports = { prepare, select, lossOf, evaluate, runDev, BASE, STEPS, needsVXN, defAt, inPeriod, BOUND, CONF, TAU, NEFF, KAPPA };
+module.exports = { selectAcc, accAt, accAtTime, selectAtTime, neffOf, AXES, prepare, select, lossOf, evaluate, runDev, BASE, STEPS, needsVXN, defAt, inPeriod, BOUND, CONF, TAU, NEFF, KAPPA };
