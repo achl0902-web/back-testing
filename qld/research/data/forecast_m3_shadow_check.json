@@ -1,6 +1,6 @@
 {
- "ranAt": "2026-12-04T22:30:36.871Z",
- "gitSha": "3eed9ee2c53b7642a522c53d3a9022a6bc7fbd76",
+ "ranAt": "2026-12-04T22:32:28.898Z",
+ "gitSha": "3978b4c2c0e53756497928cc6cfa2b7134d01f28",
  "dataLast": "2026-12-04",
  "grid": {
   "from": "1988-01-01",
@@ -9,8 +9,8 @@
   "nmc": 100
  },
  "timing": {
-  "grid": 88.801,
-  "prepare": 4.764
+  "grid": 89.344,
+  "prepare": 5.051
  },
  "selection": {
   "rows": 29381,
