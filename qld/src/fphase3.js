@@ -1,13 +1,18 @@
 // 앞날 예측 3단계: 후보 묶음·선택 점수를 바꾼 설정들을 같은 기준(2단계 방법)으로 비교한다. 2026-12-04 결과를 보기 전에 고정한 규칙:
-//   구간     개발 2010-01-01 ~ 2019-12-31 신호일 / 최종 검증 2020-01-01 ~ (60거래일이 지난 마지막 날). 최종 검증은 한 번만(잠금 파일)
+//   구간     개발 2010-01-01 ~ 2019-12-31 신호일 / 확인 2020-01-01 ~ (60거래일이 지난 마지막 날). 확인 구간은 한 번만(잠금 파일)
+//            ※ 2020년 이후는 2단계 전체 기간(2010~) 검증에서 이미 쓰고 결과를 본 구간이다. 미관측 홀드아웃이 아니라 '이미 본 확인 구간'이다.
+//            경계 60거래일 Purge(2026-12-05 추가): 개발 표본은 결과 창(60거래일)이 확인 구간 첫 거래일 전에 끝나는 것만,
+//            확인 표본은 확인 구간 첫 거래일에서 60거래일 지난 뒤부터
 //   목표     12개 묶음(항목 6 × 상태 2, 보유 중 복귀·이탈은 기술적 이탈 정답)의 'B1 대비 RPS 개선율' 평균
 //   단계 채택  개발 구간 평균이 직전 채택 설정보다 0.005 이상 좋아지고, 사건 10개 이상인 묶음 중 0.05 넘게 나빠진 곳이 없을 때
-//   최종 채택  최종 검증 구간에서 평균이 현재 설정(fsim-2.1)보다 0.01 넘게 나쁘지 않고, 이탈→복귀가 0.05 넘게 나쁘지 않을 때
+//   최종 채택  확인 구간에서 평균이 현재 설정(fsim-2.1)보다 0.01 넘게 나쁘지 않고, 이탈→복귀가 0.05 넘게 나쁘지 않을 때
 //   순서     ① B0·B1을 선택 후보로 ② 선택 점수를 브라이어 5점 → RPS로 ③ 시뮬레이션 최선 + B1 반반(MIX) ④ 결합 블록(mcj·blk) ⑤ HAR-RV
+//   평균의 95% 구간: 모든 묶음에 같은 120거래일 블록을 함께 다시 뽑는 공동 부트스트랩(2026-12-05 수정. 전에는 묶음별로 정렬한
+//            부트스트랩 값을 순번끼리 평균해 묶음이 완전히 같이 움직인다고 가정한 셈이라 구간이 넓었다. 채택 판정에는 쓰지 않음)
 // 선택 자체는 2단계와 같다: 신호일 t마다 결과가 다 나온 지난 5년 같은 묶음 표본(t' + 60 < t)에서 점수 합이 가장 낮은 후보, 60건 미만이면 기본 모델.
-const F = require('./forecast.js'), X = require('./fsim.js'), G = require('./fselect.js'), VF = require('./fverify.js');
+const E = require('./engine.js'), F = require('./forecast.js'), X = require('./fsim.js'), G = require('./fselect.js'), VF = require('./fverify.js');
 const H = X.H, KNN = VF.KNN, MS = VF.M;
-const DEV = ['2010-01-01', '2019-12-31'], HOLD = ['2020-01-01', '9999-12-31'];
+const BOUND = '2020-01-01', DEV = { name: 'dev', from: '2010-01-01', to: '2019-12-31' }, CONFIRM = { name: 'confirm', from: BOUND, to: '9999-12-31' };
 const isSim = (k, c) => !c.startsWith('alt-') && c !== 'flat';   // 결정 경로(한 경로)는 확률 후보가 아님
 
 // 묶음별로 한 번 계산: 각 표본의 B0·B1 누적확률, 모든 후보의 손실(브라이어 5점·RPS), 같은 묶음 과거 창 [lo, hi)
@@ -68,24 +73,39 @@ function choose(K, cfg, r) {
 function rngB(seed) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 // 한 설정을 기간 [from, to] 신호일(60거래일 경과)로 채점: 묶음별 B1·B0 대비 RPS 개선율과 사건·블록 부트스트랩 95% 구간, 평균
 function evaluate(S, g, KS, cfg, period, opt = {}) {
-  const day = S.D.day, d0 = F.DAY(period[0]), d1 = F.DAY(period[1]), reps = opt.reps || 2000, res = { cfg, period, keys: {} };
-  const per = [];
+  const day = S.D.day, d0 = F.DAY(period.from), d1 = F.DAY(period.to), reps = opt.reps || 2000, res = { cfg, period, keys: {} };
+  const bIdx = E.idxOfDay(S.D, F.DAY(BOUND), true);                         // 확인 구간 첫 거래일
+  const inPeriod = t => day[t] >= d0 && day[t] <= d1 && (period.name !== 'dev' || t + H < bIdx) && (period.name !== 'confirm' || t >= bIdx + H);
+  const blocks = {};                                                         // 묶음별 120거래일 블록 → [모델 손실 합, B1 손실 합]
   for (const key in KS) { const K = KS[key], R = [];
-    for (let r = 0; r < K.n; r++) { const j = K.rows[r], t = g.ts[j]; if (day[t] < d0 || day[t] > d1 || !G.elapsed(g, j)) continue;
+    for (let r = 0; r < K.n; r++) { const j = K.rows[r], t = g.ts[j]; if (!inPeriod(t) || !G.elapsed(g, j)) continue;
       const c = choose(K, cfg, r); R.push({ c, m: K.L[c].rps[r], b1: K.L.B1.rps[r], b0: K.L.B0.rps[r], ep: K.ep[r], blk: K.blk[r] }); }
     if (!R.length) continue;
     const sum = f => R.reduce((s, x) => s + x[f], 0), sk1 = 1 - sum('m') / sum('b1'), sk0 = 1 - sum('m') / sum('b0');
     const boot = key2 => { const gm = new Map(); for (const x of R) { if (!gm.has(x[key2])) gm.set(x[key2], [0, 0]); const v = gm.get(x[key2]); v[0] += x.m; v[1] += x.b1; }
       const gs = Array.from(gm.values()), rnd = rngB(777), o = []; for (let b = 0; b < reps; b++) { let m = 0, bb = 0; for (let i = 0; i < gs.length; i++) { const v = gs[Math.floor(rnd() * gs.length)]; m += v[0]; bb += v[1]; } o.push(1 - m / bb); }
-      o.sort((a, b) => a - b); return { groups: gs.length, lo: +o[Math.floor(0.025 * reps)].toFixed(3), hi: +o[Math.floor(0.975 * reps)].toFixed(3), reps: o }; };
+      o.sort((a, b) => a - b); return { groups: gs.length, lo: +o[Math.floor(0.025 * reps)].toFixed(3), hi: +o[Math.floor(0.975 * reps)].toFixed(3), map: gm }; };
     const be = boot('ep'), bb = boot('blk'), used = {}; for (const x of R) used[x.c] = (used[x.c] || 0) + 1;
     res.keys[key] = { label: K.label, st: K.st, n: R.length, vsB1: +sk1.toFixed(3), vsB0: +sk0.toFixed(3), episodes: be.groups, ciEpisode: [be.lo, be.hi], ciBlock: [bb.lo, bb.hi], used };
-    per.push(be.reps);
+    blocks[key] = bb.map;
   }
   const ks = Object.values(res.keys); res.mean = +(ks.reduce((s, x) => s + x.vsB1, 0) / ks.length).toFixed(4);
-  const mr = []; for (let b = 0; b < (per[0] || []).length; b++) mr.push(per.reduce((s, p) => s + p[b], 0) / per.length); mr.sort((a, b) => a - b);
-  res.meanCi = mr.length ? [+mr[Math.floor(0.025 * mr.length)].toFixed(3), +mr[Math.floor(0.975 * mr.length)].toFixed(3)] : null;   // 묶음별 사건 부트스트랩을 따로 뽑아 평균(근사)
+  res.meanCi = jointBlockCi(blocks, reps);
   return res;
+}
+// 공동 블록 부트스트랩: 모든 묶음에 나오는 120거래일 블록 번호 전체에서 같은 블록 묶음을 다시 뽑고, 묶음마다 그 블록들만으로 개선율을 낸 뒤 평균.
+// 한 번 뽑기에서 어떤 묶음의 표본이 하나도 안 걸리면 그 묶음은 그 회차 평균에서 뺀다. weights가 있으면 가중 평균
+function jointBlockCi(blocks, reps, weights) {
+  const ids = Array.from(new Set(Object.values(blocks).flatMap(m => Array.from(m.keys())))).sort((a, b) => a - b), rnd = rngB(4242), o = [];
+  if (!ids.length) return null;
+  for (let b = 0; b < reps; b++) {
+    const cnt = new Map(); for (let i = 0; i < ids.length; i++) { const id = ids[Math.floor(rnd() * ids.length)]; cnt.set(id, (cnt.get(id) || 0) + 1); }
+    let s = 0, w = 0;
+    for (const key in blocks) { let m = 0, bb = 0; for (const [id, c] of cnt) { const v = blocks[key].get(id); if (v) { m += c * v[0]; bb += c * v[1]; } }
+      if (bb > 0) { const wk = weights ? weights[key] : 1; s += wk * (1 - m / bb); w += wk; } }
+    if (w > 0) o.push(s / w);
+  }
+  o.sort((a, b) => a - b); return [+o[Math.floor(0.025 * o.length)].toFixed(3), +o[Math.floor(0.975 * o.length)].toFixed(3)];
 }
 const STEPS = [
   ['base', { sims: 'base', base: false, mix: false, crit: 'b5' }, '현재(fsim-2.1)'],
@@ -110,4 +130,4 @@ function runSteps(S, g, KS, opt = {}) {
   }
   return { hist, final: cur };
 }
-module.exports = { prepare, evaluate, runSteps, choose, simPool, ensureMix, STEPS, DEV, HOLD };
+module.exports = { prepare, evaluate, jointBlockCi, runSteps, choose, simPool, ensureMix, STEPS, DEV, CONFIRM, BOUND };
