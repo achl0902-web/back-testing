@@ -26,8 +26,8 @@
     "clim": 0.125,
     "mae": 8.6,
     "used": {
-     "mc-D": 562,
-     "mc-V6F": 180,
+     "mc-D": 552,
+     "mc-V6C": 190,
      "mc-V8": 859,
      "mc-V10": 243
     }
@@ -43,9 +43,9 @@
     "mae": 9.6,
     "used": {
      "mc-D": 976,
-     "mc-V6F": 10,
-     "mc-V60": 110,
+     "mc-V6C": 20,
      "mc-V8": 266,
+     "mc-V60": 100,
      "mc-V6": 20,
      "mc-H": 58,
      "mc-V10": 641
@@ -145,8 +145,9 @@
     "mae": 8.5,
     "used": {
      "mc-V10:flat": 352,
-     "mc-D:flat": 497,
-     "mc-V6F:flat": 265,
+     "mc-D:flat": 487,
+     "mc-V6C:flat": 171,
+     "mc-V6F:flat": 104,
      "mc-V6:flat": 70,
      "mc-V8:flat": 446,
      "mc-H:flat": 50,
