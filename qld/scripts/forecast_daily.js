@@ -91,7 +91,9 @@ else {
 function scoreRec(r) {
   const tt = day.indexOf(F.DAY(r.date)); if (tt < 0) return null; const o = {}, seen = t - tt;
   for (const [k] of F.ITEMS) { const it = r.items[k]; if (!it) continue; const st = it.start ?? it.now;
-    let a = null; for (let h = 1; h <= Math.min(H, seen); h++) if (S.A[k][tt + h] !== st) { a = h; break; }
+    let a = null;
+    if (k === 'regime' && st === 1) { const b = X.actualTechExit(S, tt); a = b != null && b <= H ? b : null; }   // 보유 중 = 기술적 이탈로 채점(예측 대상과 같은 사건)
+    else for (let h = 1; h <= Math.min(H, seen); h++) if (S.A[k][tt + h] !== st) { a = h; break; }
     const hz = X.CK.map((h, q) => (a != null && a <= h) || seen >= h ? { h, p: it.cdf[q], y: a != null && a <= h ? 1 : 0 } : null);
     o[k] = { a, seen, hz, err: a != null || seen >= H ? (a ?? H + 1) - it.p : null };
   }

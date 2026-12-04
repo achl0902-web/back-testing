@@ -59,50 +59,50 @@
   "vol:0": {
    "label": "① 변동성",
    "state": "꺼짐→켜짐",
-   "n": 1844,
+   "n": 1826,
    "fallbackN": 0,
    "rps": {
-    "vsB0": 0.171,
-    "vsB1": 0.19,
-    "B1vsB0": -0.023,
+    "vsB0": 0.181,
+    "vsB1": 0.191,
+    "B1vsB0": -0.011,
     "ciB0": {
      "episode": {
       "groups": 30,
-      "lo": 0.039,
-      "hi": 0.302
+      "lo": 0.052,
+      "hi": 0.306
      },
      "block": {
-      "groups": 37,
-      "lo": 0.058,
-      "hi": 0.297
+      "groups": 36,
+      "lo": 0.068,
+      "hi": 0.31
      }
     },
     "ciB1": {
      "episode": {
       "groups": 30,
-      "lo": 0.087,
-      "hi": 0.288
+      "lo": 0.083,
+      "hi": 0.291
      },
      "block": {
-      "groups": 37,
-      "lo": 0.107,
-      "hi": 0.29
+      "groups": 36,
+      "lo": 0.103,
+      "hi": 0.298
      }
     }
    },
    "brier5": {
-    "vsB0": 0.168,
-    "vsB1": 0.182,
+    "vsB0": 0.177,
+    "vsB1": 0.183,
     "ciB1": {
      "episode": {
       "groups": 30,
-      "lo": 0.086,
-      "hi": 0.275
+      "lo": 0.081,
+      "hi": 0.277
      },
      "block": {
-      "groups": 37,
-      "lo": 0.103,
-      "hi": 0.281
+      "groups": 36,
+      "lo": 0.097,
+      "hi": 0.291
      }
     }
    }
@@ -161,50 +161,50 @@
   "crash:0": {
    "label": "② 급락",
    "state": "꺼짐→켜짐",
-   "n": 2081,
+   "n": 2054,
    "fallbackN": 0,
    "rps": {
-    "vsB0": 0.11,
-    "vsB1": 0.067,
-    "B1vsB0": 0.046,
+    "vsB0": 0.116,
+    "vsB1": 0.08,
+    "B1vsB0": 0.04,
     "ciB0": {
      "episode": {
-      "groups": 39,
-      "lo": 0.006,
-      "hi": 0.223
+      "groups": 38,
+      "lo": 0.01,
+      "hi": 0.23
      },
      "block": {
-      "groups": 37,
-      "lo": -0.01,
-      "hi": 0.234
+      "groups": 36,
+      "lo": -0.007,
+      "hi": 0.244
      }
     },
     "ciB1": {
      "episode": {
-      "groups": 39,
-      "lo": -0.038,
-      "hi": 0.177
+      "groups": 38,
+      "lo": -0.02,
+      "hi": 0.186
      },
      "block": {
-      "groups": 37,
-      "lo": -0.039,
-      "hi": 0.184
+      "groups": 36,
+      "lo": -0.025,
+      "hi": 0.202
      }
     }
    },
    "brier5": {
-    "vsB0": 0.115,
-    "vsB1": 0.076,
+    "vsB0": 0.121,
+    "vsB1": 0.088,
     "ciB1": {
      "episode": {
-      "groups": 39,
-      "lo": -0.022,
-      "hi": 0.178
+      "groups": 38,
+      "lo": -0.006,
+      "hi": 0.186
      },
      "block": {
-      "groups": 37,
-      "lo": -0.029,
-      "hi": 0.187
+      "groups": 36,
+      "lo": -0.015,
+      "hi": 0.205
      }
     }
    }
@@ -212,50 +212,50 @@
   "trend:1": {
    "label": "③ 추세",
    "state": "켜짐→꺼짐",
-   "n": 203,
+   "n": 196,
    "fallbackN": 110,
    "rps": {
-    "vsB0": 0.332,
-    "vsB1": 0.313,
-    "B1vsB0": 0.027,
+    "vsB0": 0.328,
+    "vsB1": 0.301,
+    "B1vsB0": 0.038,
     "ciB0": {
      "episode": {
-      "groups": 25,
-      "lo": 0.124,
-      "hi": 0.479
+      "groups": 23,
+      "lo": 0.108,
+      "hi": 0.486
      },
      "block": {
-      "groups": 18,
-      "lo": 0.081,
-      "hi": 0.517
+      "groups": 17,
+      "lo": 0.073,
+      "hi": 0.529
      }
     },
     "ciB1": {
      "episode": {
-      "groups": 25,
-      "lo": 0.118,
-      "hi": 0.439
+      "groups": 23,
+      "lo": 0.082,
+      "hi": 0.436
      },
      "block": {
-      "groups": 18,
-      "lo": 0.098,
-      "hi": 0.463
+      "groups": 17,
+      "lo": 0.07,
+      "hi": 0.462
      }
     }
    },
    "brier5": {
-    "vsB0": 0.31,
-    "vsB1": 0.293,
+    "vsB0": 0.301,
+    "vsB1": 0.272,
     "ciB1": {
      "episode": {
-      "groups": 25,
-      "lo": 0.101,
-      "hi": 0.425
+      "groups": 23,
+      "lo": 0.057,
+      "hi": 0.413
      },
      "block": {
-      "groups": 18,
-      "lo": 0.137,
-      "hi": 0.394
+      "groups": 17,
+      "lo": 0.109,
+      "hi": 0.369
      }
     }
    }
@@ -263,50 +263,50 @@
   "trend:0": {
    "label": "③ 추세",
    "state": "꺼짐→켜짐",
-   "n": 1924,
+   "n": 1902,
    "fallbackN": 0,
    "rps": {
-    "vsB0": 0.183,
-    "vsB1": 0.173,
-    "B1vsB0": 0.013,
+    "vsB0": 0.179,
+    "vsB1": 0.17,
+    "B1vsB0": 0.011,
     "ciB0": {
      "episode": {
-      "groups": 25,
-      "lo": 0.08,
-      "hi": 0.291
+      "groups": 24,
+      "lo": 0.069,
+      "hi": 0.297
      },
      "block": {
-      "groups": 37,
-      "lo": 0.086,
-      "hi": 0.263
+      "groups": 36,
+      "lo": 0.077,
+      "hi": 0.258
      }
     },
     "ciB1": {
      "episode": {
-      "groups": 25,
-      "lo": 0.11,
-      "hi": 0.243
+      "groups": 24,
+      "lo": 0.103,
+      "hi": 0.242
      },
      "block": {
-      "groups": 37,
-      "lo": 0.083,
-      "hi": 0.243
+      "groups": 36,
+      "lo": 0.077,
+      "hi": 0.241
      }
     }
    },
    "brier5": {
-    "vsB0": 0.188,
-    "vsB1": 0.181,
+    "vsB0": 0.182,
+    "vsB1": 0.177,
     "ciB1": {
      "episode": {
-      "groups": 25,
-      "lo": 0.125,
-      "hi": 0.245
+      "groups": 24,
+      "lo": 0.118,
+      "hi": 0.243
      },
      "block": {
-      "groups": 37,
-      "lo": 0.093,
-      "hi": 0.25
+      "groups": 36,
+      "lo": 0.085,
+      "hi": 0.246
      }
     }
    }
@@ -314,50 +314,50 @@
   "expand:1": {
    "label": "④ 급팽창",
    "state": "켜짐→꺼짐",
-   "n": 105,
-   "fallbackN": 105,
+   "n": 100,
+   "fallbackN": 100,
    "rps": {
-    "vsB0": 0.6,
-    "vsB1": 0.599,
+    "vsB0": 0.587,
+    "vsB1": 0.586,
     "B1vsB0": 0.004,
     "ciB0": {
      "episode": {
-      "groups": 34,
-      "lo": 0.417,
-      "hi": 0.87
+      "groups": 33,
+      "lo": 0.398,
+      "hi": 0.868
      },
      "block": {
-      "groups": 28,
-      "lo": 0.426,
-      "hi": 0.87
+      "groups": 27,
+      "lo": 0.402,
+      "hi": 0.865
      }
     },
     "ciB1": {
      "episode": {
-      "groups": 34,
-      "lo": 0.417,
-      "hi": 0.869
+      "groups": 33,
+      "lo": 0.399,
+      "hi": 0.866
      },
      "block": {
-      "groups": 28,
-      "lo": 0.426,
-      "hi": 0.869
+      "groups": 27,
+      "lo": 0.403,
+      "hi": 0.864
      }
     }
    },
    "brier5": {
-    "vsB0": 0.561,
-    "vsB1": 0.562,
+    "vsB0": 0.547,
+    "vsB1": 0.548,
     "ciB1": {
      "episode": {
-      "groups": 34,
-      "lo": 0.37,
-      "hi": 0.865
+      "groups": 33,
+      "lo": 0.347,
+      "hi": 0.863
      },
      "block": {
-      "groups": 28,
-      "lo": 0.373,
-      "hi": 0.87
+      "groups": 27,
+      "lo": 0.349,
+      "hi": 0.861
      }
     }
    }
@@ -365,49 +365,49 @@
   "expand:0": {
    "label": "④ 급팽창",
    "state": "꺼짐→켜짐",
-   "n": 2019,
+   "n": 1998,
    "fallbackN": 0,
    "rps": {
-    "vsB0": 0.172,
-    "vsB1": 0.101,
-    "B1vsB0": 0.079,
+    "vsB0": 0.166,
+    "vsB1": 0.098,
+    "B1vsB0": 0.075,
     "ciB0": {
      "episode": {
-      "groups": 35,
-      "lo": 0.078,
-      "hi": 0.261
+      "groups": 34,
+      "lo": 0.069,
+      "hi": 0.26
      },
      "block": {
-      "groups": 37,
-      "lo": 0.091,
-      "hi": 0.249
+      "groups": 36,
+      "lo": 0.087,
+      "hi": 0.245
      }
     },
     "ciB1": {
      "episode": {
-      "groups": 35,
-      "lo": -0.022,
-      "hi": 0.206
+      "groups": 34,
+      "lo": -0.027,
+      "hi": 0.208
      },
      "block": {
-      "groups": 37,
-      "lo": -0.021,
-      "hi": 0.225
+      "groups": 36,
+      "lo": -0.032,
+      "hi": 0.223
      }
     }
    },
    "brier5": {
-    "vsB0": 0.187,
-    "vsB1": 0.116,
+    "vsB0": 0.182,
+    "vsB1": 0.114,
     "ciB1": {
      "episode": {
-      "groups": 35,
-      "lo": 0.004,
-      "hi": 0.215
+      "groups": 34,
+      "lo": -0.005,
+      "hi": 0.217
      },
      "block": {
-      "groups": 37,
-      "lo": 0.004,
+      "groups": 36,
+      "lo": -0.007,
       "hi": 0.233
      }
     }
@@ -467,50 +467,50 @@
   "infl:0": {
    "label": "인플레 과열",
    "state": "꺼짐→켜짐",
-   "n": 2060,
+   "n": 2033,
    "fallbackN": 0,
    "rps": {
-    "vsB0": 0.516,
-    "vsB1": 0.47,
-    "B1vsB0": 0.087,
+    "vsB0": 0.5,
+    "vsB1": 0.475,
+    "B1vsB0": 0.048,
     "ciB0": {
      "episode": {
-      "groups": 14,
-      "lo": 0.407,
-      "hi": 0.633
+      "groups": 13,
+      "lo": 0.382,
+      "hi": 0.628
      },
      "block": {
-      "groups": 37,
-      "lo": 0.393,
-      "hi": 0.647
+      "groups": 36,
+      "lo": 0.379,
+      "hi": 0.636
      }
     },
     "ciB1": {
      "episode": {
-      "groups": 14,
-      "lo": 0.349,
-      "hi": 0.587
+      "groups": 13,
+      "lo": 0.348,
+      "hi": 0.599
      },
      "block": {
-      "groups": 37,
-      "lo": 0.355,
-      "hi": 0.599
+      "groups": 36,
+      "lo": 0.361,
+      "hi": 0.607
      }
     }
    },
    "brier5": {
-    "vsB0": 0.499,
-    "vsB1": 0.455,
+    "vsB0": 0.481,
+    "vsB1": 0.456,
     "ciB1": {
      "episode": {
-      "groups": 14,
-      "lo": 0.336,
-      "hi": 0.564
+      "groups": 13,
+      "lo": 0.33,
+      "hi": 0.569
      },
      "block": {
-      "groups": 37,
+      "groups": 36,
       "lo": 0.346,
-      "hi": 0.577
+      "hi": 0.584
      }
     }
    }
@@ -518,50 +518,101 @@
   "regime:1": {
    "label": "복귀·이탈",
    "state": "보유→기술적 이탈",
-   "n": 1893,
+   "n": 1873,
    "fallbackN": 0,
    "rps": {
-    "vsB0": 0.017,
-    "vsB1": 0.117,
-    "B1vsB0": -0.114,
+    "vsB0": 0.019,
+    "vsB1": 0.143,
+    "B1vsB0": -0.145,
     "ciB0": {
      "episode": {
       "groups": 18,
-      "lo": -0.114,
-      "hi": 0.155
+      "lo": -0.127,
+      "hi": 0.159
      },
      "block": {
-      "groups": 37,
+      "groups": 36,
       "lo": -0.125,
-      "hi": 0.153
+      "hi": 0.167
      }
     },
     "ciB1": {
      "episode": {
       "groups": 18,
-      "lo": -0.036,
-      "hi": 0.251
+      "lo": -0.004,
+      "hi": 0.268
      },
      "block": {
-      "groups": 37,
-      "lo": -0.026,
-      "hi": 0.258
+      "groups": 36,
+      "lo": 0.012,
+      "hi": 0.291
      }
     }
    },
    "brier5": {
-    "vsB0": 0.02,
-    "vsB1": 0.121,
+    "vsB0": 0.021,
+    "vsB1": 0.149,
     "ciB1": {
      "episode": {
       "groups": 18,
-      "lo": -0.027,
-      "hi": 0.252
+      "lo": 0,
+      "hi": 0.273
      },
      "block": {
-      "groups": 37,
-      "lo": -0.018,
-      "hi": 0.261
+      "groups": 36,
+      "lo": 0.019,
+      "hi": 0.296
+     }
+    }
+   }
+  },
+  "regime:1:actual": {
+   "label": "복귀·이탈",
+   "state": "보유→실제 이탈",
+   "n": 1873,
+   "fallbackN": 0,
+   "rps": {
+    "vsB0": 0.06,
+    "vsB1": 0.159,
+    "B1vsB0": -0.117,
+    "ciB0": {
+     "episode": {
+      "groups": 18,
+      "lo": -0.078,
+      "hi": 0.19
+     },
+     "block": {
+      "groups": 36,
+      "lo": -0.089,
+      "hi": 0.21
+     }
+    },
+    "ciB1": {
+     "episode": {
+      "groups": 18,
+      "lo": 0.014,
+      "hi": 0.285
+     },
+     "block": {
+      "groups": 36,
+      "lo": 0.016,
+      "hi": 0.311
+     }
+    }
+   },
+   "brier5": {
+    "vsB0": 0.061,
+    "vsB1": 0.162,
+    "ciB1": {
+     "episode": {
+      "groups": 18,
+      "lo": 0.018,
+      "hi": 0.286
+     },
+     "block": {
+      "groups": 36,
+      "lo": 0.023,
+      "hi": 0.313
      }
     }
    }
@@ -619,16 +670,179 @@
   }
  },
  "ppiPit": {
-  "from": "1997-05-09",
-  "days": 7439,
-  "ibDiffDays": 18,
-  "zDiffDays": 599,
-  "revisedRebuildMatchesEngine": 1,
-  "tradesRevisedOnly": [
+  "revisionTiming": "approx-120d",
+  "from": "1997-01-09",
+  "days": 7523,
+  "ruleEarlierThanRelease": [
+   {
+    "month": "2004-01",
+    "release": "2004-03-18",
+    "ruleEarlyDays": 27
+   },
+   {
+    "month": "2004-02",
+    "release": "2004-04-01",
+    "ruleEarlyDays": 10
+   },
+   {
+    "month": "2004-03",
+    "release": "2004-04-22",
+    "ruleEarlyDays": 2
+   },
+   {
+    "month": "2008-01",
+    "release": "2008-02-26",
+    "ruleEarlyDays": 6
+   },
+   {
+    "month": "2010-03",
+    "release": "2010-04-22",
+    "ruleEarlyDays": 2
+   },
+   {
+    "month": "2013-09",
+    "release": "2013-10-29",
+    "ruleEarlyDays": 8
+   },
+   {
+    "month": "2013-10",
+    "release": "2013-11-21",
+    "ruleEarlyDays": 1
+   },
+   {
+    "month": "2025-09",
+    "release": "2025-11-25",
+    "ruleEarlyDays": 35
+   },
+   {
+    "month": "2025-10",
+    "release": "2026-01-14",
+    "ruleEarlyDays": 55
+   },
+   {
+    "month": "2025-11",
+    "release": "2026-01-14",
+    "ruleEarlyDays": 24
+   },
+   {
+    "month": "2025-12",
+    "release": "2026-01-30",
+    "ruleEarlyDays": 10
+   },
+   {
+    "month": "2026-01",
+    "release": "2026-02-27",
+    "ruleEarlyDays": 7
+   }
+  ],
+  "ibDiffDays": 21,
+  "ibDiffSpans": [
+   "2008-02-21",
+   "2026-03-24"
+  ],
+  "ruleRebuildMatchesEngine": 1,
+  "tradesRuleOnly": [
    "2022-03-28 reentry"
   ],
-  "tradesPitOnly": [
+  "tradesLiveOnly": [
    "2022-03-30 reentry"
   ]
+ },
+ "convergence": {
+  "every": 10,
+  "dates": 1042,
+  "items": {
+   "vol:1": {
+    "n": 28,
+    "rps100": 0.1424,
+    "rps5000": 0.1409,
+    "skill100": 0.105,
+    "skill5000": 0.114
+   },
+   "vol:0": {
+    "n": 183,
+    "rps100": 0.1147,
+    "rps5000": 0.1143,
+    "skill100": 0.208,
+    "skill5000": 0.211
+   },
+   "crash:1": {
+    "n": 5,
+    "rps100": 0.0062,
+    "rps5000": 0.0061,
+    "skill100": 0.433,
+    "skill5000": 0.443
+   },
+   "crash:0": {
+    "n": 206,
+    "rps100": 0.1232,
+    "rps5000": 0.1222,
+    "skill100": 0.1,
+    "skill5000": 0.107
+   },
+   "trend:1": {
+    "n": 20,
+    "rps100": 0.1259,
+    "rps5000": 0.1278,
+    "skill100": 0.358,
+    "skill5000": 0.348
+   },
+   "trend:0": {
+    "n": 191,
+    "rps100": 0.0959,
+    "rps5000": 0.0943,
+    "skill100": 0.21,
+    "skill5000": 0.223
+   },
+   "expand:1": {
+    "n": 10,
+    "rps100": 0.0143,
+    "rps5000": 0.0147,
+    "skill100": 0.654,
+    "skill5000": 0.645
+   },
+   "expand:0": {
+    "n": 200,
+    "rps100": 0.1299,
+    "rps5000": 0.1261,
+    "skill100": 0.147,
+    "skill5000": 0.172
+   },
+   "infl:1": {
+    "n": 7,
+    "rps100": 0.0945,
+    "rps5000": 0.0995,
+    "skill100": 0.255,
+    "skill5000": 0.216
+   },
+   "infl:0": {
+    "n": 204,
+    "rps100": 0.0287,
+    "rps5000": 0.0285,
+    "skill100": 0.567,
+    "skill5000": 0.569
+   },
+   "regime:1": {
+    "n": 188,
+    "rps100": 0.103,
+    "rps5000": 0.1038,
+    "skill100": 0.024,
+    "skill5000": 0.017
+   },
+   "regime:1:actual": {
+    "n": 188,
+    "rps100": 0.1078,
+    "rps5000": 0.1077,
+    "skill100": 0.072,
+    "skill5000": 0.073
+   },
+   "regime:0": {
+    "n": 23,
+    "rps100": 0.1221,
+    "rps5000": 0.1195,
+    "skill100": 0.214,
+    "skill5000": 0.231
+   }
+  }
  }
 }

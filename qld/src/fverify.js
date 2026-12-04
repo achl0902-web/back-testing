@@ -37,34 +37,42 @@ function boot(rows, key, lm, lb) {
 }
 
 const result = { method: 'phase2-v1', knn: KNN, shrink: M, reps: REPS, from: opt.from || '2010-01-01', items: {} };
-for (const [k, label] of F.ITEMS) for (const st of [1, 0]) {
-  const rows = []; for (let j = 0; j < g.ts.length; j++) if (g.N[k][j] === st && g.A[k][j] > 0) rows.push(j);
+// 채점 묶음: 보유 중 복귀·이탈은 기술적 이탈(예측 대상과 같은 사건)로 채점하고, 매크로 포함 실제 전환은 'regime:1:actual'로 따로 낸다
+const VARS = []; for (const [k, label] of F.ITEMS) for (const st of [1, 0]) {
+  const As = G.tgt(g, k, st); VARS.push([k, label, st, As, As, k + ':' + st]);
+  if (k === 'regime' && st === 1) VARS.push([k, label, st, As, g.A[k], 'regime:1:actual']);
+}
+if (opt.keepRows) result.rows = {};
+for (const [k, label, st, AS, AC, key] of VARS) {
+  // AS: 모델 선택에 쓰는 정답(실전과 같게), AC: 이 묶음의 채점·기준 정답
+  const rows = []; for (let j = 0; j < g.ts.length; j++) if (g.N[k][j] === st && AS[j] > 0 && AC[j] > 0) rows.push(j);
   const out = [];
   for (const i of rows) {
-    const t = g.ts[i]; if (day[t] < FROM) continue;
+    const t = g.ts[i]; if (day[t] < FROM || !G.elapsed(g, i)) continue;     // 60거래일이 모두 지난 예측만
     const past = []; for (const j of rows) { const tj = g.ts[j]; if (tj < t - G.WIN) continue; if (tj + H >= t) break; past.push(j); }
     // 실전과 같은 선택
     let sel; if (past.length < G.MINP || !G.MCANDS) sel = G.MDEF[k];
-    else { let best = null; for (const c of G.MCANDS[k]) { let b = 0; for (const j of past) X.CK.forEach((h, q) => { b += (g.C[k][c][q][j] - (g.A[k][j] <= h ? 1 : 0)) ** 2; }); if (!best || b < best.b - 1e-12) best = { c, b }; } sel = best.c; }
+    else { let best = null; for (const c of G.MCANDS[k]) { let b = 0; for (const j of past) X.CK.forEach((h, q) => { b += (g.C[k][c][q][j] - (AS[j] <= h ? 1 : 0)) ** 2; }); if (!best || b < best.b - 1e-12) best = { c, b }; } sel = best.c; }
     const CFm = g.CF[k][sel], Fm = h => CFm[i * H + h - 1] / g.nmc;
     // B0
-    const hit0 = new Float64Array(H + 1); for (const j of past) { const a = g.A[k][j]; if (a <= H) hit0[a]++; } for (let h = 1; h <= H; h++) hit0[h] += hit0[h - 1];
+    const hit0 = new Float64Array(H + 1); for (const j of past) { const a = AC[j]; if (a <= H) hit0[a]++; } for (let h = 1; h <= H; h++) hit0[h] += hit0[h - 1];
     const F0 = h => (hit0[h] + 0.5) / (past.length + 1);
     // B1 kNN
     const f = feats(k, t, st), pf = past.map(j => feats(k, g.ts[j], st)), sd = f.map((_, q) => { const v = pf.map(x => x[q]).filter(isFinite); if (v.length < 2) return 1; const m = v.reduce((a, b) => a + b, 0) / v.length; return Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / (v.length - 1)) || 1; });
     const dist = pf.map((x, n) => [x.reduce((s, v, q) => s + (((isFinite(v) ? v : 0) - (isFinite(f[q]) ? f[q] : 0)) / sd[q]) ** 2, 0), past[n]]).sort((a, b) => a[0] - b[0]).slice(0, KNN);
-    const hit1 = new Float64Array(H + 1); for (const [, j] of dist) { const a = g.A[k][j]; if (a <= H) hit1[a]++; } for (let h = 1; h <= H; h++) hit1[h] += hit1[h - 1];
+    const hit1 = new Float64Array(H + 1); for (const [, j] of dist) { const a = AC[j]; if (a <= H) hit1[a]++; } for (let h = 1; h <= H; h++) hit1[h] += hit1[h - 1];
     const F1 = h => (hit1[h] + M * F0(h)) / (dist.length + M);
-    const a = g.A[k][i];
-    out.push({ t, ep: spell[k][t], blk: Math.floor(t / 120), fb: past.length < G.MINP, rm: rps(Fm, a), r0: rps(F0, a), r1: rps(F1, a), bm: br5(Fm, a), b0: br5(F0, a), b1: br5(F1, a) });
+    const a = AC[i];
+    out.push({ i, sel, t, a, ep: spell[k][t], blk: Math.floor(t / 120), fb: past.length < G.MINP, rm: rps(Fm, a), r0: rps(F0, a), r1: rps(F1, a), bm: br5(Fm, a), b0: br5(F0, a), b1: br5(F1, a) });
   }
   if (!out.length) continue;
   const sk = (lm, lb) => +(1 - out.reduce((s, r) => s + r[lm], 0) / out.reduce((s, r) => s + r[lb], 0)).toFixed(3);
-  const name = k === 'regime' ? (st ? '보유→기술적 이탈' : '이탈→복귀') : (st ? '켜짐→꺼짐' : '꺼짐→켜짐');
+  const name = k === 'regime' ? (st ? (key.endsWith('actual') ? '보유→실제 이탈' : '보유→기술적 이탈') : '이탈→복귀') : (st ? '켜짐→꺼짐' : '꺼짐→켜짐');
+  if (opt.keepRows) result.rows[key] = out;
   const R = { label, state: name, n: out.length, fallbackN: out.filter(r => r.fb).length,
     rps: { vsB0: sk('rm', 'r0'), vsB1: sk('rm', 'r1'), B1vsB0: sk('r1', 'r0'), ciB0: { episode: boot(out, 'ep', 'rm', 'r0'), block: boot(out, 'blk', 'rm', 'r0') }, ciB1: { episode: boot(out, 'ep', 'rm', 'r1'), block: boot(out, 'blk', 'rm', 'r1') } },
     brier5: { vsB0: sk('bm', 'b0'), vsB1: sk('bm', 'b1'), ciB1: { episode: boot(out, 'ep', 'bm', 'b1'), block: boot(out, 'blk', 'bm', 'b1') } } };
-  result.items[k + ':' + st] = R;
+  result.items[key] = R;
   const ci = c => `[${c.lo}, ${c.hi}] (${c.groups}개)`;
   log(`${label.padEnd(7)} ${name.padEnd(9)} n=${String(R.n).padStart(4)}(기본 ${R.fallbackN})  RPS 개선율 B0 대비 ${R.rps.vsB0} 사건CI ${ci(R.rps.ciB0.episode)} 블록CI ${ci(R.rps.ciB0.block)} | B1 대비 ${R.rps.vsB1} 사건CI ${ci(R.rps.ciB1.episode)} 블록CI ${ci(R.rps.ciB1.block)} | B1의 B0 대비 ${R.rps.B1vsB0}`);
 }

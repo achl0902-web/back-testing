@@ -236,4 +236,12 @@ function actualFlip(S, k, t) {
   for (let h = 1; h <= H; h++) { if (t + h > D.n - 1) return null; if (A[k][t + h] !== v0) return h; }
   return H + 1;
 }
-module.exports = { summarizeFlips, NMC_LIVE, CK, prepare, forecastAll, actualFlip, inflPath, inflBase, pricePath, PRICE, INFLM, LABEL, ITEMS, H, NMC, reentryBottleneck };
+// 보유 중 '기술적 이탈'의 실제 정답: 신호일 t 이후 처음으로 기술 이탈 조건(켜진 축 ≥ 2, 복귀 후 40거래일 안은 ≥ 3)이 실제로 충족된 날.
+// 매크로 경보로 먼저 이탈했어도 기술 조건이 언제 충족됐는지로 본다(예측 대상과 같은 사건). 모르면 null, H일 안에 없으면 H+1
+function actualTechExit(S, t) {
+  const { A, D, rs } = S, le = rs.lastEntry[t];
+  for (let h = 1; h <= H; h++) { const j = t + h; if (j > D.n - 1) return null;
+    const v = A.vol[j] + A.crash[j] + A.trend[j] + A.expand[j]; if (v >= P.votes && (j - le >= P.hold || v >= P.strongVotes)) return h; }
+  return H + 1;
+}
+module.exports = { actualTechExit, summarizeFlips, NMC_LIVE, CK, prepare, forecastAll, actualFlip, inflPath, inflBase, pricePath, PRICE, INFLM, LABEL, ITEMS, H, NMC, reentryBottleneck };
