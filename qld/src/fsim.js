@@ -150,6 +150,36 @@ function sigmas(S, t, spec, fut) {
   return o;
 }
 
+// Attribution on the same paths and same reentry rule: marginal probability gain if
+// exactly one condition were waived. Diagnostic only, never a change to trading rules.
+// The median-day explanation uses the preceding session (why not earlier).
+function reentryBottleneck(paths, inflPaths, median) {
+  const keys = ['votes', 'ma20', 'calm', 'infl'];
+  const n = Math.max(paths.length, inflPaths.length);
+  if (!n || !paths.length || !inflPaths.length || (paths.length !== 1 && inflPaths.length !== 1 && paths.length !== inflPaths.length)) return null;
+  const actual = [], waived = keys.map(() => []);
+  for (let p = 0; p < n; p++) {
+    const pp = paths[paths.length === 1 ? 0 : p], ib = inflPaths[inflPaths.length === 1 ? 0 : p];
+    let first = H + 1; const alt = keys.map(() => H + 1);
+    for (let h = 0; h < H; h++) {
+      const b = pp.st[h], votes = (b & 1) + (b >> 1 & 1) + (b >> 2 & 1) + (b >> 3 & 1);
+      const fail = (votes > P.reMaxVotes ? 1 : 0) | (!pp.ma[h] ? 2 : 0) | (!pp.calm[h] ? 4 : 0) | (ib[h] ? 8 : 0);
+      if (fail === 0 && first > H) first = h + 1;
+      for (let k = 0; k < keys.length; k++) if (alt[k] > H && (fail & ~(1 << k)) === 0) alt[k] = h + 1;
+      if (first <= H) break;
+    }
+    actual.push(first); alt.forEach((a,k) => waived[k].push(a));
+  }
+  const row = h => {
+    const count = actual.filter(a => a <= h).length;
+    const gain = Object.fromEntries(keys.map((k,i) => [k, waived[i].filter(a => a <= h).length - count]));
+    const max = Math.max(...Object.values(gain));
+    return { h, n, count, gain, leaders: max > 0 ? keys.filter(k => gain[k] === max) : [] };
+  };
+  const before = Number.isInteger(median) && median > 1 && median <= H ? row(median - 1) : null;
+  return { method: 'single-gate-waiver-v1', before, horizons: CK.map(row) };
+}
+
 // ---------- 신호일 t의 모든 후보 예측 ----------
 // 결과: res[candidate][item] = {p: 중앙값 바뀌는 날(1..H, 안 바뀌면 H+1), q1, q3, pr: H일 안에 바뀔 확률}
 //   축 4개·인플레는 각자 가격 후보·인플레 후보로, 복귀·이탈은 (가격 후보, 인플레 후보) 조합으로
@@ -189,7 +219,7 @@ function forecastAll(S, t, opt = {}) {
     if (opt.keepPaths && id === opt.keepPaths) out.paths = paths;
     res[id] = out;
   }
-  return { t, date: F.ISO(D.day[t]), fut: fut.slice(0, H), now, infl, res, inflF };
+  return { t, date: F.ISO(D.day[t]), fut: fut.slice(0, H), now, infl, res, inflF, ...(opt.keepPaths ? { inflM } : {}) };
 }
 // 실제로 처음 바뀐 날(1..H, 그 안에 안 바뀌면 H+1, 아직 모르면 null)
 function actualFlip(S, k, t) {
@@ -197,4 +227,4 @@ function actualFlip(S, k, t) {
   for (let h = 1; h <= H; h++) { if (t + h > D.n - 1) return null; if (A[k][t + h] !== v0) return h; }
   return H + 1;
 }
-module.exports = { CK, prepare, forecastAll, actualFlip, inflPath, inflBase, pricePath, PRICE, INFLM, LABEL, ITEMS, H, NMC };
+module.exports = { CK, prepare, forecastAll, actualFlip, inflPath, inflBase, pricePath, PRICE, INFLM, LABEL, ITEMS, H, NMC, reentryBottleneck };

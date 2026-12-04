@@ -30,6 +30,20 @@ for (const [k] of F.ITEMS) {
   items.push({ k, label: LBL[k], now, cand: sel.cand, candLabel: sel.cand.split(':').map(c => X.LABEL[c] || c).join(' + '), selN: sel.n, fallback: !!sel.fallback,
     p: r.p, date: dateAfter(t, r.p), q1: dateAfter(t, r.q1), q3: dateAfter(t, r.q3), cdf: r.cdf, skill: sk.skill ?? null, skillN: sk.n, mae: sk.mae ?? null });
 }
+// Reuse the selected regime model and its identical seeded paths for attribution.
+const reg = items.find(x => x.k === 'regime');
+let bottleneck = null;
+if (reg && reg.now === 0) {
+  const [price, inflMode] = reg.cand.split(':');
+  const detail = X.forecastAll(S, t, { cons, keepPaths: price });
+  const paths = detail.res[price].paths;
+  bottleneck = X.reentryBottleneck(paths, inflMode === 'flat' ? [detail.inflF.ib] : detail.inflM.map(x => x.ib), reg.p);
+  if (bottleneck) {
+    // Never publish attribution if it disagrees with the displayed forecast.
+    if (bottleneck.horizons.some((x,i) => Math.round(x.count / x.n * 100) / 100 !== reg.cdf[i])) bottleneck = null;
+    else if (bottleneck.before) bottleneck.before.date = dateAfter(t, bottleneck.before.h);
+  }
+}
 // 앞날 창 안의 일정
 const last = fc.fut[H - 1], ev = [];
 for (const [kind, nm] of [['fomc', 'FOMC 결정'], ['cpi', 'CPI'], ['ppi', 'PPI'], ['jobs', '고용']]) for (const s of S.EV[kind] || []) { const d = F.DAY(s); if (d > D.day[t] && d <= last) ev.push({ date: s, kind, name: nm }); }
@@ -55,6 +69,6 @@ const live = Object.fromEntries(F.ITEMS.map(([k]) => { const d = scored.map(x =>
 const recent = log.slice(-10).reverse().map(r => { const sc = liveScore(r), tt = day.indexOf(F.DAY(r.date));
   return { date: r.date, items: Object.fromEntries(F.ITEMS.map(([k]) => [k, { now: r.items[k]?.now, date: dateAfter(tt, r.items[k]?.p), res: sc && sc[k] }])) }; });
 
-const forecast = { v: 2, date: fc.date, H, ck: X.CK, nmc: X.NMC, vxn: isFinite(S.vxn[t]) ? +S.vxn[t].toFixed(1) : null, items, trend: thr, events: ev,
+const forecast = { v: 2, date: fc.date, H, ck: X.CK, nmc: X.NMC, bottleneck, vxn: isFinite(S.vxn[t]) ? +S.vxn[t].toFixed(1) : null, items, trend: thr, events: ev,
   cons: Object.keys(cons).length ? S.EV.ppi_consensus : null, cpiDates: S.cpiOK, recent, live, logN: log.length, scoredFrom: calib.scoredFrom };
 console.log(JSON.stringify({ forecast, log, calib }));
