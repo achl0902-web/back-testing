@@ -1,0 +1,280 @@
+{
+ "prereg": "41687b8",
+ "gitSha": "41687b8d4601edc6871894f78db21aa445b0189d",
+ "ranAt": "2026-12-04T22:00:13.658Z",
+ "final": {
+  "method": "M3",
+  "b1": false
+ },
+ "res": {
+  "cfg": {
+   "method": "M3",
+   "b1": false
+  },
+  "base": {
+   "method": "base",
+   "b1": false
+  },
+  "period": "confirm",
+  "keys": {
+   "vol:1": {
+    "label": "① 변동성",
+    "st": 1,
+    "n": 740,
+    "episodes": 33,
+    "w": 30,
+    "vsB1": 0.4038,
+    "baseVsB1": 0.3702,
+    "vsB0": 0.4187,
+    "fallbackRate": 0.0514,
+    "neffMean": 156.807,
+    "neffMin": 0,
+    "spellsMean": 14.5946,
+    "spellsMin": 0,
+    "used": {
+     "MIX": 740
+    }
+   },
+   "vol:0": {
+    "label": "① 변동성",
+    "st": 0,
+    "n": 1119,
+    "episodes": 34,
+    "w": 30,
+    "vsB1": 0.1628,
+    "baseVsB1": 0.0406,
+    "vsB0": 0.2423,
+    "fallbackRate": 0,
+    "neffMean": 495.96,
+    "neffMin": 0,
+    "spellsMean": 7.5469,
+    "spellsMin": 0,
+    "used": {
+     "MIX": 1119
+    }
+   },
+   "crash:1": {
+    "label": "② 급락",
+    "st": 1,
+    "n": 123,
+    "episodes": 68,
+    "w": 30,
+    "vsB1": 0.1886,
+    "baseVsB1": 0.1908,
+    "vsB0": 0.2254,
+    "fallbackRate": 0.1382,
+    "neffMean": 26.0846,
+    "neffMin": 0,
+    "spellsMean": 16.6585,
+    "spellsMin": 0,
+    "used": {
+     "MIX": 123
+    }
+   },
+   "crash:0": {
+    "label": "② 급락",
+    "st": 0,
+    "n": 1736,
+    "episodes": 81,
+    "w": 30,
+    "vsB1": 0.1365,
+    "baseVsB1": 0.0697,
+    "vsB0": 0.3742,
+    "fallbackRate": 0.0121,
+    "neffMean": 636.3346,
+    "neffMin": 0,
+    "spellsMean": 26.7828,
+    "spellsMin": 0,
+    "used": {
+     "MIX": 1736
+    }
+   },
+   "trend:1": {
+    "label": "③ 추세",
+    "st": 1,
+    "n": 422,
+    "episodes": 22,
+    "w": 22,
+    "vsB1": 0.3446,
+    "baseVsB1": 0.3414,
+    "vsB0": 0.3443,
+    "fallbackRate": 0.09,
+    "neffMean": 132.9342,
+    "neffMin": 0,
+    "spellsMean": 7.7536,
+    "spellsMin": 0,
+    "used": {
+     "MIX": 422
+    }
+   },
+   "trend:0": {
+    "label": "③ 추세",
+    "st": 0,
+    "n": 1437,
+    "episodes": 23,
+    "w": 23,
+    "vsB1": 0.1891,
+    "baseVsB1": 0.1754,
+    "vsB0": 0.1814,
+    "fallbackRate": 0,
+    "neffMean": 564.4287,
+    "neffMin": 0,
+    "spellsMean": 11.8553,
+    "spellsMin": 0,
+    "used": {
+     "MIX": 1437
+    }
+   },
+   "expand:1": {
+    "label": "④ 급팽창",
+    "st": 1,
+    "n": 53,
+    "episodes": 16,
+    "w": 16,
+    "vsB1": 0.4105,
+    "baseVsB1": 0.4266,
+    "vsB0": 0.4062,
+    "fallbackRate": 0,
+    "neffMean": 18.2478,
+    "neffMin": 0,
+    "spellsMean": 7.6415,
+    "spellsMin": 0,
+    "used": {
+     "MIX": 53
+    }
+   },
+   "expand:0": {
+    "label": "④ 급팽창",
+    "st": 0,
+    "n": 1806,
+    "episodes": 16,
+    "w": 16,
+    "vsB1": 0.0973,
+    "baseVsB1": 0.0718,
+    "vsB0": 0.09,
+    "fallbackRate": 0.021,
+    "neffMean": 641.4166,
+    "neffMin": 0,
+    "spellsMean": 6.8389,
+    "spellsMin": 0,
+    "used": {
+     "MIX": 1806
+    }
+   },
+   "infl:1": {
+    "label": "인플레 과열",
+    "st": 1,
+    "n": 98,
+    "episodes": 32,
+    "w": 30,
+    "vsB1": 0.0166,
+    "baseVsB1": 0.0166,
+    "vsB0": 0.0087,
+    "fallbackRate": 0,
+    "neffMean": 21.0619,
+    "neffMin": 0,
+    "spellsMean": 10.3776,
+    "spellsMin": 0,
+    "used": {
+     "MIX": 98
+    }
+   },
+   "infl:0": {
+    "label": "인플레 과열",
+    "st": 0,
+    "n": 1761,
+    "episodes": 31,
+    "w": 30,
+    "vsB1": 0.5234,
+    "baseVsB1": 0.5234,
+    "vsB0": 0.5216,
+    "fallbackRate": 0.0346,
+    "neffMean": 635.1482,
+    "neffMin": 0,
+    "spellsMean": 7.6508,
+    "spellsMin": 0,
+    "used": {
+     "MIX": 1761
+    }
+   },
+   "regime:1": {
+    "label": "복귀·이탈",
+    "st": 1,
+    "n": 1365,
+    "episodes": 25,
+    "w": 25,
+    "vsB1": 0.0567,
+    "baseVsB1": -0.0214,
+    "vsB0": 0.0962,
+    "fallbackRate": 0,
+    "neffMean": 562.4785,
+    "neffMin": 0,
+    "spellsMean": 7.8088,
+    "spellsMin": 0,
+    "used": {
+     "MIX": 1365
+    }
+   },
+   "regime:0": {
+    "label": "복귀·이탈",
+    "st": 0,
+    "n": 494,
+    "episodes": 23,
+    "w": 23,
+    "vsB1": 0.314,
+    "baseVsB1": 0.311,
+    "vsB0": 0.3123,
+    "fallbackRate": 0.1235,
+    "neffMean": 115.7598,
+    "neffMin": 0,
+    "spellsMean": 7.332,
+    "spellsMin": 0,
+    "used": {
+     "MIX": 494
+    }
+   }
+  },
+  "P1": 0.314,
+  "P1base": 0.311,
+  "P2": 0.2349,
+  "P2base": 0.2048,
+  "P2eq": 0.237,
+  "P2big": 0.2349,
+  "P2bigBase": 0.2048,
+  "P1ci": [
+   0.0914,
+   0.5832
+  ],
+  "P1diffCi": [
+   -0.0197,
+   0.0186
+  ],
+  "P1episodes": 23,
+  "P2ci": [
+   0.1848,
+   0.3076
+  ],
+  "P2diffCi": [
+   0.0026,
+   0.0704
+  ],
+  "P2stratCi": [
+   0.1742,
+   0.31
+  ],
+  "P2stratDiffCi": [
+   0.0113,
+   0.0537
+  ],
+  "P2bigCi": [
+   0.1848,
+   0.3076
+  ],
+  "P2bigDiffCi": [
+   0.0026,
+   0.0704
+  ]
+ },
+ "passPoint": true,
+ "passStat": true
+}
