@@ -38,7 +38,7 @@ def mirrors():
     ok = {}
     for k, url in repos.items():
         r = subprocess.run(['git', 'clone', '-q', '--depth', '1', url, os.path.join(work, k)],
-                           capture_output=True, text=True, timeout=600)
+                           capture_output=True, text=True, timeout=900)  # Shadow M3 격자(1988~) 추가로 약 3.5분(2026-12-05)
         ok[k] = r.returncode == 0
     if ok['kyd']:
         for row in json.load(open(os.path.join(work, 'kyd/data/ndx-snapshot.json'))):
@@ -275,7 +275,7 @@ if infl_ok and not RESEARCH_ONLY:
     try:
         tmpf = os.path.join(tempfile.mkdtemp(), 'fc_raw.json')
         json.dump({k: data[k] for k in ('d0', 'dd', 'px', 'rq', 'tb', 'fx', 'ms', 'ib', 'weekDone')}, open(tmpf, 'w'))
-        fr = subprocess.run(['node', P('scripts', 'forecast_daily.js'), tmpf, P('data', 'forecast_log.json')], capture_output=True, text=True, timeout=600)
+        fr = subprocess.run(['node', P('scripts', 'forecast_daily.js'), tmpf, P('data', 'forecast_log.json')], capture_output=True, text=True, timeout=900)  # Shadow M3 격자(1988~) 추가로 약 3.5분(2026-12-05)
         if fr.returncode != 0: raise RuntimeError(fr.stderr[-800:])
         fc_out = json.loads(fr.stdout.strip().splitlines()[-1])
     except Exception as e:
@@ -337,7 +337,7 @@ const lastEv=R.log.filter(x=>x.type==='exit'||x.type==='reentry').pop()||null;
 out.regime=R.regime; out.next=R2.regime; out.action=ev?{{type:ev.type,msg:ev.msg}}:null; out.lastTrade=lastEv?{{d:lastEv.d,type:lastEv.type}}:null;
 """ + ''.join(f"{{const R=E.runBT(D,i0,j,Object.assign({{strategy:true}},{cfg}),false);out.rules[{json.dumps(k)}]={{regime:R.regime}};}}\n" for k, (_, cfg) in RULES.items())
  + "console.log(JSON.stringify(out));\n")
-st = subprocess.run(['node', js], capture_output=True, text=True, timeout=600)
+st = subprocess.run(['node', js], capture_output=True, text=True, timeout=900)  # Shadow M3 격자(1988~) 추가로 약 3.5분(2026-12-05)
 if st.returncode != 0:
     print(st.stderr, file=sys.stderr); sys.exit(1)
 s = json.loads(st.stdout.strip().splitlines()[-1])
@@ -363,6 +363,10 @@ if fc_out:  # 웹 '오늘' 화면용 요약 (전체 표·검증·기록은 페�
     status['forecast'] = dict(v=2, date=f['date'], H=f['H'], ck=f['ck'], nmc=f.get('nmc'), bottleneck=f.get('bottleneck'), vxn=f['vxn'], trend=f['trend'], events=f['events'][:6],
                               nmcGrid=f.get('nmcGrid'), model=f.get('model'), rev=f.get('rev'), issuedAt=f.get('issuedAt'), quantile=f.get('quantile'),
                               items=[{k: x[k] for k in ITEM_KEYS if k in x} for x in f['items']])
+    sh = f.get('shadow')
+    if sh:  # Shadow M3(2026-12-05): 표시하지 않는 병행 예측. 같은 항목 필드 + mix(구성 모델·가중치), 병목은 basis·validity 포함
+        status['forecast']['shadow'] = dict(model=sh['model'], method=sh['method'], display=False, prereg=sh.get('prereg'), grid=sh['grid'], bottleneck=sh.get('bottleneck'),
+                                            items=[{k: x[k] for k in ITEM_KEYS + ('mix',) if k in x} for x in sh['items']])
 status['title'] = (f"[QLD] {last} 다음 거래일 " + ('이탈: QLD 전량 매도 → SGOV' if action and action['type'] == 'exit' else '복귀: SGOV 전량 → QLD')
                    if action else f"[QLD] {last} {NAME[status['regime']]}")
 
