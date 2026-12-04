@@ -46,13 +46,7 @@ function selectToday(S, g, PS, t) {
 // ---------- 검증(실제 표시할 M3 예측의 성적, 2단계 verify와 같은 형식) ----------
 // 격자 시점마다 연구용 select()(= 실전과 같은 selectAcc)로 고른 혼합 예측을 B0·B1과 RPS로 비교, 사건·120거래일 블록 부트스트랩.
 // 같은 표본에서 현재 규칙(fsim-2.1, 5년 창)의 성적도 함께 낸다(vsBase). 2010년 이후는 M3의 개발 구간이므로 확인 구간(1995~2009, 잠금) 결과를 따로 붙인다
-function rng(seed) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-function boot(rows, key, lm, lb, REPS) {
-  const grp = new Map(); for (const r of rows) { const g0 = r[key]; if (!grp.has(g0)) grp.set(g0, [0, 0]); const x = grp.get(g0); x[0] += r[lm]; x[1] += r[lb]; }
-  const gs = Array.from(grp.values()), rnd = rng(12345), out = [];
-  for (let b = 0; b < REPS; b++) { let m = 0, base = 0; for (let i = 0; i < gs.length; i++) { const x = gs[Math.floor(rnd() * gs.length)]; m += x[0]; base += x[1]; } out.push(1 - m / base); }
-  out.sort((a, b) => a - b); return { groups: gs.length, lo: +out[Math.floor(0.025 * REPS)].toFixed(3), hi: +out[Math.floor(0.975 * REPS)].toFixed(3) };
-}
+const { boot } = require('./fverify.js');
 function verify(S, g, PS, opt = {}) {
   const REPS = opt.reps || 2000, FROM = F.DAY(opt.from || '2010-01-01'), day = S.D.day, q20 = CK.indexOf(20), res = { method: 'phase2-v1', model: MODEL, reps: REPS, from: opt.from || '2010-01-01', grid: GRID, items: {} };
   let conf = null; try { conf = require('../research/data/forecast_phase4_confirm.json'); } catch (e) { }

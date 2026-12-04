@@ -95,7 +95,8 @@ const zval = (v, s, s2, c) => { if (c < 252 || isNaN(v)) return NaN; const m = s
 function inflPath(S, t, fut, base, mode, rnd, cons, seq) {
   const ib = new Uint8Array(H), zs = [new Float64Array(H), new Float64Array(H), new Float64Array(H)];
   base.forEach((B, q) => {
-    const L = new Float64Array(t + 1 + H); for (let i = 0; i <= t; i++) L[i] = B.lv[i];
+    // Only future levels are mutable; historical levels already exist in B.lv.
+    const L = new Float64Array(H), level = i => i <= t ? B.lv[i] : L[i - t - 1];
     let last = B.lv[t], lv = last, ni = 0;
     for (let h = 0; h < H; h++) {
       const d = fut[h];
@@ -103,9 +104,9 @@ function inflPath(S, t, fut, base, mode, rnd, cons, seq) {
         else if (mode === 'blk' && seq) { const j = seq[h]; if (B.lv[j] > 0 && B.lv[j - 1] > 0) lv *= B.lv[j] / B.lv[j - 1]; } }
       else while (ni < B.next.length && B.next[ni][0] <= d) { const mon = B.next[ni][1], cv = cons && cons[mon];
         if (cv != null) lv *= 1 + cv; else if ((mode === 'mc' || mode === 'blk') && B.draws.length) lv *= 1 + B.draws[Math.floor(rnd() * B.draws.length)]; ni++; }
-      L[t + 1 + h] = isFinite(last) ? lv : NaN;
+      L[h] = isFinite(last) ? lv : NaN;
     }
-    let { s, s2, c } = B; const rawAt = i => i <= t ? B.rawv[i] : (L[i] > 0 && L[i - B.k] > 0 ? L[i] / L[i - B.k] - 1 : NaN);
+    let { s, s2, c } = B; const rawAt = i => i <= t ? B.rawv[i] : (level(i) > 0 && level(i - B.k) > 0 ? level(i) / level(i - B.k) - 1 : NaN);
     for (let h = 0; h < H; h++) {
       const i = t + 1 + h, v = rawAt(i), o = i - 756 >= 0 ? rawAt(i - 756) : NaN;
       if (!isNaN(v)) { s += v; s2 += v * v; c++; } if (!isNaN(o)) { s -= o; s2 -= o * o; c--; }
@@ -242,7 +243,7 @@ function forecastAll(S, t, opt = {}) {
     for (let p = 0; p < N; p++) { const seq = new Int32Array(H), e = new Float64Array(H); let s0 = 0;
       for (let h = 0; h < H; h++) { if (h % BLK === 0) s0 = lo + Math.floor(rj() * (hiS - lo + 1)); const j = s0 + h % BLK; seq[h] = j; e[h] = isFinite(S.z[j]) ? S.z[j] : 0; }
       epsJ.push(e); inflJ.push(inflPath(S, t, fut, base, 'blk', rj, cons, seq)); } }
-  const firstFlip = (arr, nowv) => { for (let h = 0; h < H; h++) if (arr[h] !== nowv) return h + 1; return H + 1; };
+  const firstFlip = (arr, nowv, bit = 0) => { for (let h = 0; h < H; h++) if ((bit ? (arr[h] & bit ? 1 : 0) : arr[h]) !== nowv) return h + 1; return H + 1; };
   const regFlip = (pp, ib) => { let reg = reg0, le = le0;
     for (let h = 0; h < H; h++) { const sbits = pp.st[h], votes = (sbits & 1) + (sbits >> 1 & 1) + (sbits >> 2 & 1) + (sbits >> 3 & 1), j = t + 1 + h;
       if (reg === 0) { if (votes <= P.reMaxVotes && pp.ma[h] && pp.calm[h] && !ib[h]) return h + 1; }
@@ -259,7 +260,7 @@ function forecastAll(S, t, opt = {}) {
     if (shock === 'alt') { const r = new Float64Array(H); for (let h = 0; h < H; h++) r[h] = mu + (h % 2 === 0 ? sg[h] : -sg[h]); paths.push(pricePath(S, t, fut, wkF, r)); }
     else { const E0 = shock === 'mcj' ? epsJ : eps; for (let p = 0; p < N; p++) { const r = new Float64Array(H); for (let h = 0; h < H; h++) r[h] = mu + sg[h] * E0[p][h]; paths.push(pricePath(S, t, fut, wkF, r)); } }
     const out = {};
-    [['vol', 1], ['crash', 2], ['trend', 4], ['expand', 8]].forEach(([k, bit]) => { out[k] = summ(paths.map(pp => firstFlip(Array.from(pp.st, s => s & bit ? 1 : 0), now[k]))); });
+    [['vol', 1], ['crash', 2], ['trend', 4], ['expand', 8]].forEach(([k, bit]) => { out[k] = summ(paths.map(pp => firstFlip(pp.st, now[k], bit))); });
     out['regime:flat'] = summ(paths.map(pp => regFlip(pp, inflF.ib)));
     out['regime:mc'] = summ(paths.length === 1 ? inflM.map(x => regFlip(paths[0], x.ib)) : paths.map((pp, p) => regFlip(pp, inflM[p].ib)));
     if (shock === 'mcj') out['regime:blk'] = summ(paths.map((pp, p) => regFlip(pp, inflJ[p].ib)));
