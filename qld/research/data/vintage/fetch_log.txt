@@ -2,4 +2,5 @@ ICSA: kept
 NFCIRISK: kept
 STLFSI4: kept
 CPIAUCSL: kept
-PPIACO: 359 rows 1996-12-01..2026-10-01 · first vintage 1997-01-09
+PPIACO: kept
+PPIACO vintages: 855 rows
