@@ -15,13 +15,13 @@ function buildGrid(S, from, step, opt = {}) {
   const t0 = E.idxOfDay(S.D, F.DAY(from), true), ts = [];
   for (let t = t0; t < S.D.n - 1; t += step) ts.push(t);
   if (opt.includeLast && ts[ts.length - 1] !== S.D.n - 1) ts.push(S.D.n - 1);
-  const g = { ts, P: {}, Q1: {}, Q3: {}, PR: {}, C: {}, A: {}, N: {} };
-  for (const it in CANDS) { g.P[it] = {}; g.Q1[it] = {}; g.Q3[it] = {}; g.PR[it] = {}; g.C[it] = {}; g.A[it] = new Int16Array(ts.length); g.N[it] = new Uint8Array(ts.length);
-    for (const c of CANDS[it]) { g.P[it][c] = new Int8Array(ts.length); g.Q1[it][c] = new Int8Array(ts.length); g.Q3[it][c] = new Int8Array(ts.length); g.PR[it][c] = new Float32Array(ts.length); g.C[it][c] = X.CK.map(() => new Float32Array(ts.length)); } }
+  const g = { ts, P: {}, Q1: {}, Q3: {}, PR: {}, C: {}, A: {}, N: {}, CF: opt.full ? {} : null, nmc: opt.nmc || X.NMC };
+  for (const it in CANDS) { g.P[it] = {}; g.Q1[it] = {}; g.Q3[it] = {}; g.PR[it] = {}; g.C[it] = {}; if (g.CF) g.CF[it] = {}; g.A[it] = new Int16Array(ts.length); g.N[it] = new Uint8Array(ts.length);
+    for (const c of CANDS[it]) { g.P[it][c] = new Int8Array(ts.length); g.Q1[it][c] = new Int8Array(ts.length); g.Q3[it][c] = new Int8Array(ts.length); g.PR[it][c] = new Float32Array(ts.length); g.C[it][c] = X.CK.map(() => new Float32Array(ts.length)); if (g.CF) g.CF[it][c] = new Uint16Array(ts.length * H); } }
   ts.forEach((t, i) => {
     const fc = X.forecastAll(S, t, opt);
     for (const it in CANDS) {
-      for (const c of CANDS[it]) { const r = pick(fc, it, c); g.P[it][c][i] = r.p; g.Q1[it][c][i] = r.q1; g.Q3[it][c][i] = r.q3; g.PR[it][c][i] = r.pr; r.cdf.forEach((v, q) => { g.C[it][c][q][i] = v; }); }
+      for (const c of CANDS[it]) { const r = pick(fc, it, c); g.P[it][c][i] = r.p; g.Q1[it][c][i] = r.q1; g.Q3[it][c][i] = r.q3; g.PR[it][c][i] = r.pr; r.cdf.forEach((v, q) => { g.C[it][c][q][i] = v; }); if (g.CF && r.full) g.CF[it][c].set(r.full, i * H); }
       const a = X.actualFlip(S, it, t); g.A[it][i] = a == null ? -1 : a; g.N[it][i] = S.A[it][t];
     }
     if (opt.onLast && i === ts.length - 1) opt.onLast(fc);
@@ -114,4 +114,4 @@ function probSkill(g, it, now, day, from = '2010-01-01') {
   return { n, fallbackN: nf, skill: +(1 - bs / bc).toFixed(2), brier: +(bs / (n * X.CK.length)).toFixed(3), clim: +(bc / (n * X.CK.length)).toFixed(3), mae: +(pe / n).toFixed(1), used,
     rel: rel.map((r, b) => ({ lo: b / 10, hi: (b + 1) / 10, n: r.n, pred: r.n ? +(r.p / r.n).toFixed(3) : null, obs: r.n ? +(r.y / r.n).toFixed(3) : null })) };
 }
-module.exports.MCANDS = MCANDS; module.exports.MDEF = MDEF; module.exports.selectProb = selectProb; module.exports.probSkill = probSkill;
+module.exports.MINP = MINP; module.exports.MCANDS = MCANDS; module.exports.MDEF = MDEF; module.exports.selectProb = selectProb; module.exports.probSkill = probSkill;

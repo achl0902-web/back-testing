@@ -358,7 +358,8 @@ status.update(fresh=fresh, stale=fresh['stale'])
 if fc_out:  # 웹 '오늘' 화면용 요약 (전체 표·검증·기록은 페이지와 data/forecast_log.json·forecast_calib.json)
     f = fc_out['forecast']
     ITEM_KEYS = ('k', 'label', 'now', 'date', 'q1', 'q3', 'cdf', 'skill', 'cand', 'candLabel', 'fallback', 'selN', 'skillN', 'mae',
-                 'cnt', 'mcse', 'start', 'reliability', 'next', 'confirmed', 'scope')   # 뒤 7개는 1단계(2026-12-04)에서 추가
+                 'cnt', 'mcse', 'start', 'reliability', 'next', 'confirmed', 'scope',   # 1단계(2026-12-04) 추가
+                 'verify')                                                            # 2단계(2026-12-04) 추가
     status['forecast'] = dict(v=2, date=f['date'], H=f['H'], ck=f['ck'], nmc=f.get('nmc'), bottleneck=f.get('bottleneck'), vxn=f['vxn'], trend=f['trend'], events=f['events'][:6],
                               nmcGrid=f.get('nmcGrid'), model=f.get('model'), rev=f.get('rev'), issuedAt=f.get('issuedAt'), quantile=f.get('quantile'),
                               items=[{k: x[k] for k in ITEM_KEYS if k in x} for x in f['items']])

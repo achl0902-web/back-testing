@@ -1,0 +1,634 @@
+{
+ "method": "phase2-v1 (2026-12-04 사전 고정)",
+ "knn": 50,
+ "shrink": 10,
+ "reps": 5000,
+ "from": "2010-01-01",
+ "items": {
+  "vol:1": {
+   "label": "① 변동성",
+   "state": "켜짐→꺼짐",
+   "n": 272,
+   "fallbackN": 65,
+   "rps": {
+    "vsB0": 0.169,
+    "vsB1": 0.13,
+    "B1vsB0": 0.045,
+    "ciB0": {
+     "episode": {
+      "groups": 28,
+      "lo": -0.007,
+      "hi": 0.455
+     },
+     "block": {
+      "groups": 19,
+      "lo": -0.051,
+      "hi": 0.541
+     }
+    },
+    "ciB1": {
+     "episode": {
+      "groups": 28,
+      "lo": -0.011,
+      "hi": 0.385
+     },
+     "block": {
+      "groups": 19,
+      "lo": -0.037,
+      "hi": 0.458
+     }
+    }
+   },
+   "brier5": {
+    "vsB0": 0.26,
+    "vsB1": 0.239,
+    "ciB1": {
+     "episode": {
+      "groups": 28,
+      "lo": 0.069,
+      "hi": 0.49
+     },
+     "block": {
+      "groups": 19,
+      "lo": 0.03,
+      "hi": 0.555
+     }
+    }
+   }
+  },
+  "vol:0": {
+   "label": "① 변동성",
+   "state": "꺼짐→켜짐",
+   "n": 1844,
+   "fallbackN": 0,
+   "rps": {
+    "vsB0": 0.171,
+    "vsB1": 0.19,
+    "B1vsB0": -0.023,
+    "ciB0": {
+     "episode": {
+      "groups": 30,
+      "lo": 0.039,
+      "hi": 0.302
+     },
+     "block": {
+      "groups": 37,
+      "lo": 0.058,
+      "hi": 0.297
+     }
+    },
+    "ciB1": {
+     "episode": {
+      "groups": 30,
+      "lo": 0.087,
+      "hi": 0.288
+     },
+     "block": {
+      "groups": 37,
+      "lo": 0.107,
+      "hi": 0.29
+     }
+    }
+   },
+   "brier5": {
+    "vsB0": 0.168,
+    "vsB1": 0.182,
+    "ciB1": {
+     "episode": {
+      "groups": 30,
+      "lo": 0.086,
+      "hi": 0.275
+     },
+     "block": {
+      "groups": 37,
+      "lo": 0.103,
+      "hi": 0.281
+     }
+    }
+   }
+  },
+  "crash:1": {
+   "label": "② 급락",
+   "state": "켜짐→꺼짐",
+   "n": 44,
+   "fallbackN": 44,
+   "rps": {
+    "vsB0": -0.27,
+    "vsB1": -0.411,
+    "B1vsB0": 0.1,
+    "ciB0": {
+     "episode": {
+      "groups": 32,
+      "lo": -0.997,
+      "hi": 0.222
+     },
+     "block": {
+      "groups": 15,
+      "lo": -0.768,
+      "hi": 0.097
+     }
+    },
+    "ciB1": {
+     "episode": {
+      "groups": 32,
+      "lo": -1.31,
+      "hi": 0.16
+     },
+     "block": {
+      "groups": 15,
+      "lo": -1.037,
+      "hi": 0.003
+     }
+    }
+   },
+   "brier5": {
+    "vsB0": -1.447,
+    "vsB1": -2.069,
+    "ciB1": {
+     "episode": {
+      "groups": 32,
+      "lo": -20.028,
+      "hi": -0.043
+     },
+     "block": {
+      "groups": 15,
+      "lo": -18.629,
+      "hi": -0.312
+     }
+    }
+   }
+  },
+  "crash:0": {
+   "label": "② 급락",
+   "state": "꺼짐→켜짐",
+   "n": 2081,
+   "fallbackN": 0,
+   "rps": {
+    "vsB0": 0.11,
+    "vsB1": 0.067,
+    "B1vsB0": 0.046,
+    "ciB0": {
+     "episode": {
+      "groups": 39,
+      "lo": 0.006,
+      "hi": 0.223
+     },
+     "block": {
+      "groups": 37,
+      "lo": -0.01,
+      "hi": 0.234
+     }
+    },
+    "ciB1": {
+     "episode": {
+      "groups": 39,
+      "lo": -0.038,
+      "hi": 0.177
+     },
+     "block": {
+      "groups": 37,
+      "lo": -0.039,
+      "hi": 0.184
+     }
+    }
+   },
+   "brier5": {
+    "vsB0": 0.115,
+    "vsB1": 0.076,
+    "ciB1": {
+     "episode": {
+      "groups": 39,
+      "lo": -0.022,
+      "hi": 0.178
+     },
+     "block": {
+      "groups": 37,
+      "lo": -0.029,
+      "hi": 0.187
+     }
+    }
+   }
+  },
+  "trend:1": {
+   "label": "③ 추세",
+   "state": "켜짐→꺼짐",
+   "n": 203,
+   "fallbackN": 110,
+   "rps": {
+    "vsB0": 0.332,
+    "vsB1": 0.313,
+    "B1vsB0": 0.027,
+    "ciB0": {
+     "episode": {
+      "groups": 25,
+      "lo": 0.124,
+      "hi": 0.479
+     },
+     "block": {
+      "groups": 18,
+      "lo": 0.081,
+      "hi": 0.517
+     }
+    },
+    "ciB1": {
+     "episode": {
+      "groups": 25,
+      "lo": 0.118,
+      "hi": 0.439
+     },
+     "block": {
+      "groups": 18,
+      "lo": 0.098,
+      "hi": 0.463
+     }
+    }
+   },
+   "brier5": {
+    "vsB0": 0.31,
+    "vsB1": 0.293,
+    "ciB1": {
+     "episode": {
+      "groups": 25,
+      "lo": 0.101,
+      "hi": 0.425
+     },
+     "block": {
+      "groups": 18,
+      "lo": 0.137,
+      "hi": 0.394
+     }
+    }
+   }
+  },
+  "trend:0": {
+   "label": "③ 추세",
+   "state": "꺼짐→켜짐",
+   "n": 1924,
+   "fallbackN": 0,
+   "rps": {
+    "vsB0": 0.183,
+    "vsB1": 0.173,
+    "B1vsB0": 0.013,
+    "ciB0": {
+     "episode": {
+      "groups": 25,
+      "lo": 0.08,
+      "hi": 0.291
+     },
+     "block": {
+      "groups": 37,
+      "lo": 0.086,
+      "hi": 0.263
+     }
+    },
+    "ciB1": {
+     "episode": {
+      "groups": 25,
+      "lo": 0.11,
+      "hi": 0.243
+     },
+     "block": {
+      "groups": 37,
+      "lo": 0.083,
+      "hi": 0.243
+     }
+    }
+   },
+   "brier5": {
+    "vsB0": 0.188,
+    "vsB1": 0.181,
+    "ciB1": {
+     "episode": {
+      "groups": 25,
+      "lo": 0.125,
+      "hi": 0.245
+     },
+     "block": {
+      "groups": 37,
+      "lo": 0.093,
+      "hi": 0.25
+     }
+    }
+   }
+  },
+  "expand:1": {
+   "label": "④ 급팽창",
+   "state": "켜짐→꺼짐",
+   "n": 105,
+   "fallbackN": 105,
+   "rps": {
+    "vsB0": 0.6,
+    "vsB1": 0.599,
+    "B1vsB0": 0.004,
+    "ciB0": {
+     "episode": {
+      "groups": 34,
+      "lo": 0.417,
+      "hi": 0.87
+     },
+     "block": {
+      "groups": 28,
+      "lo": 0.426,
+      "hi": 0.87
+     }
+    },
+    "ciB1": {
+     "episode": {
+      "groups": 34,
+      "lo": 0.417,
+      "hi": 0.869
+     },
+     "block": {
+      "groups": 28,
+      "lo": 0.426,
+      "hi": 0.869
+     }
+    }
+   },
+   "brier5": {
+    "vsB0": 0.561,
+    "vsB1": 0.562,
+    "ciB1": {
+     "episode": {
+      "groups": 34,
+      "lo": 0.37,
+      "hi": 0.865
+     },
+     "block": {
+      "groups": 28,
+      "lo": 0.373,
+      "hi": 0.87
+     }
+    }
+   }
+  },
+  "expand:0": {
+   "label": "④ 급팽창",
+   "state": "꺼짐→켜짐",
+   "n": 2019,
+   "fallbackN": 0,
+   "rps": {
+    "vsB0": 0.172,
+    "vsB1": 0.101,
+    "B1vsB0": 0.079,
+    "ciB0": {
+     "episode": {
+      "groups": 35,
+      "lo": 0.078,
+      "hi": 0.261
+     },
+     "block": {
+      "groups": 37,
+      "lo": 0.091,
+      "hi": 0.249
+     }
+    },
+    "ciB1": {
+     "episode": {
+      "groups": 35,
+      "lo": -0.022,
+      "hi": 0.206
+     },
+     "block": {
+      "groups": 37,
+      "lo": -0.021,
+      "hi": 0.225
+     }
+    }
+   },
+   "brier5": {
+    "vsB0": 0.187,
+    "vsB1": 0.116,
+    "ciB1": {
+     "episode": {
+      "groups": 35,
+      "lo": 0.004,
+      "hi": 0.215
+     },
+     "block": {
+      "groups": 37,
+      "lo": 0.004,
+      "hi": 0.233
+     }
+    }
+   }
+  },
+  "infl:1": {
+   "label": "인플레 과열",
+   "state": "켜짐→꺼짐",
+   "n": 65,
+   "fallbackN": 65,
+   "rps": {
+    "vsB0": 0.056,
+    "vsB1": 0.063,
+    "B1vsB0": -0.007,
+    "ciB0": {
+     "episode": {
+      "groups": 15,
+      "lo": -0.229,
+      "hi": 0.72
+     },
+     "block": {
+      "groups": 8,
+      "lo": -0.192,
+      "hi": 0.75
+     }
+    },
+    "ciB1": {
+     "episode": {
+      "groups": 15,
+      "lo": -0.216,
+      "hi": 0.719
+     },
+     "block": {
+      "groups": 8,
+      "lo": -0.181,
+      "hi": 0.749
+     }
+    }
+   },
+   "brier5": {
+    "vsB0": 0.349,
+    "vsB1": 0.355,
+    "ciB1": {
+     "episode": {
+      "groups": 15,
+      "lo": 0.115,
+      "hi": 0.749
+     },
+     "block": {
+      "groups": 8,
+      "lo": 0.146,
+      "hi": 0.796
+     }
+    }
+   }
+  },
+  "infl:0": {
+   "label": "인플레 과열",
+   "state": "꺼짐→켜짐",
+   "n": 2060,
+   "fallbackN": 0,
+   "rps": {
+    "vsB0": 0.516,
+    "vsB1": 0.47,
+    "B1vsB0": 0.087,
+    "ciB0": {
+     "episode": {
+      "groups": 14,
+      "lo": 0.407,
+      "hi": 0.633
+     },
+     "block": {
+      "groups": 37,
+      "lo": 0.393,
+      "hi": 0.647
+     }
+    },
+    "ciB1": {
+     "episode": {
+      "groups": 14,
+      "lo": 0.349,
+      "hi": 0.587
+     },
+     "block": {
+      "groups": 37,
+      "lo": 0.355,
+      "hi": 0.599
+     }
+    }
+   },
+   "brier5": {
+    "vsB0": 0.499,
+    "vsB1": 0.455,
+    "ciB1": {
+     "episode": {
+      "groups": 14,
+      "lo": 0.336,
+      "hi": 0.564
+     },
+     "block": {
+      "groups": 37,
+      "lo": 0.346,
+      "hi": 0.577
+     }
+    }
+   }
+  },
+  "regime:1": {
+   "label": "복귀·이탈",
+   "state": "보유→기술적 이탈",
+   "n": 1893,
+   "fallbackN": 0,
+   "rps": {
+    "vsB0": 0.017,
+    "vsB1": 0.117,
+    "B1vsB0": -0.114,
+    "ciB0": {
+     "episode": {
+      "groups": 18,
+      "lo": -0.114,
+      "hi": 0.155
+     },
+     "block": {
+      "groups": 37,
+      "lo": -0.125,
+      "hi": 0.153
+     }
+    },
+    "ciB1": {
+     "episode": {
+      "groups": 18,
+      "lo": -0.036,
+      "hi": 0.251
+     },
+     "block": {
+      "groups": 37,
+      "lo": -0.026,
+      "hi": 0.258
+     }
+    }
+   },
+   "brier5": {
+    "vsB0": 0.02,
+    "vsB1": 0.121,
+    "ciB1": {
+     "episode": {
+      "groups": 18,
+      "lo": -0.027,
+      "hi": 0.252
+     },
+     "block": {
+      "groups": 37,
+      "lo": -0.018,
+      "hi": 0.261
+     }
+    }
+   }
+  },
+  "regime:0": {
+   "label": "복귀·이탈",
+   "state": "이탈→복귀",
+   "n": 225,
+   "fallbackN": 67,
+   "rps": {
+    "vsB0": 0.12,
+    "vsB1": 0.023,
+    "B1vsB0": 0.099,
+    "ciB0": {
+     "episode": {
+      "groups": 16,
+      "lo": -0.052,
+      "hi": 0.299
+     },
+     "block": {
+      "groups": 17,
+      "lo": -0.073,
+      "hi": 0.316
+     }
+    },
+    "ciB1": {
+     "episode": {
+      "groups": 16,
+      "lo": -0.13,
+      "hi": 0.193
+     },
+     "block": {
+      "groups": 17,
+      "lo": -0.146,
+      "hi": 0.223
+     }
+    }
+   },
+   "brier5": {
+    "vsB0": 0.143,
+    "vsB1": 0.061,
+    "ciB1": {
+     "episode": {
+      "groups": 16,
+      "lo": -0.099,
+      "hi": 0.217
+     },
+     "block": {
+      "groups": 17,
+      "lo": -0.111,
+      "hi": 0.246
+     }
+    }
+   }
+  }
+ },
+ "ppiPit": {
+  "from": "1997-05-09",
+  "days": 7439,
+  "ibDiffDays": 18,
+  "zDiffDays": 599,
+  "revisedRebuildMatchesEngine": 1,
+  "tradesRevisedOnly": [
+   "2022-03-28 reentry"
+  ],
+  "tradesPitOnly": [
+   "2022-03-30 reentry"
+  ]
+ }
+}
