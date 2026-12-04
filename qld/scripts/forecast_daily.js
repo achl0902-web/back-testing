@@ -1,53 +1,60 @@
 #!/usr/bin/env node
 // 매일 빌드(scripts/build.py)에서 부른다: node scripts/forecast_daily.js RAW.json LOG.json
 //   RAW: 빌드가 만든 신호 자료(d0·dd·px·rq·tb·fx·ms·ib·weekDone), LOG: 지금까지의 예측 기록(data/forecast_log.json)
-// 출력(JSON 한 줄): forecast(오늘 예측·보정·성적, status.json에 들어감), log(오늘 예측을 넣은 기록), calib(과거 채점 요약)
+// 출력(JSON 한 줄): forecast(오늘 예측, status.json·페이지), log(오늘 예측을 넣은 기록), calib(검증 요약, data/forecast_calib.json)
 // 파일은 쓰지 않는다. 언제 저장할지는 build.py가 정한다(오래된 자료·연구용 빌드에서는 저장하지 않음).
+//
+// 방법(src/fsim.js, src/fselect.js): 2003년부터 2거래일마다 후보 모델 전부로 예측을 다시 만들고(약 70초),
+// 항목·지금 상태마다 지난 5년 결과가 다 나온 예측의 확률 점수가 가장 좋은 모델로 오늘을 예측한다. 날마다 다시 고른다.
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..');
-const E = require(path.join(ROOT, 'src', 'engine.js')), F = require(path.join(ROOT, 'src', 'forecast.js'));
+const F = require(path.join(ROOT, 'src', 'forecast.js')), X = require(path.join(ROOT, 'src', 'fsim.js')), G = require(path.join(ROOT, 'src', 'fselect.js'));
 const raw = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
-let log = []; try { log = JSON.parse(fs.readFileSync(process.argv[3], 'utf8')); } catch (e) { }
+let log = []; try { log = JSON.parse(fs.readFileSync(process.argv[3], 'utf8')).filter(r => r.v === 2); } catch (e) { }   // v1(단일 경로) 기록은 버린다
 
-const D = E.prepData(raw); D.name = 'DAILY';
-if (!D.ib) throw new Error('inflation block (ib) missing');
-const rs = F.regimeSeries(D), A = F.actualStates(D, D.ib, rs), t = D.n - 1;
-const st = { regime: rs.reg[t] ? 'in' : 'out', lastEntry: rs.lastEntry[t] };
-const pred = F.predictAt(raw, t, st);
-const thr = F.trendThreshold(raw, t, st);
+const S = X.prepare(raw), D = S.D, t = D.n - 1, day = Array.from(D.day), H = X.H;
+const g = G.buildGrid(S, '2003-01-01', 2);
+const cons = {}; for (const [m, v] of Object.entries(S.EV.ppi_consensus || {})) if (v && isFinite(v.mom)) cons[m] = v.mom;
+const fc = X.forecastAll(S, t, { cons });
+const thr = F.trendThreshold(raw, t, { regime: S.rs.reg[t] ? 'in' : 'out', lastEntry: S.rs.lastEntry[t] });
+const LBL = Object.fromEntries(F.ITEMS);
+// 신호일 tt에서 h거래일 뒤의 날짜(자료에 있으면 실제 거래일, 없으면 달력)
+function dateAfter(tt, h) { if (h == null || h > H) return null; const k = Array.from(D.day.slice(tt + 1, tt + 1 + h));
+  return F.ISO(k.length >= h ? k[h - 1] : F.sessionsAfter(k.length ? k[k.length - 1] : D.day[tt], h - k.length).pop()); }
 
-// 오늘 예측을 기록에 넣는다(같은 신호일이면 바꿔 쓴다: 두 번째 실행이 늦게 들어온 자료로 다시 계산할 때)
-const rec = Object.assign(F.compact(pred), thr ? { thr } : {});
-log = log.filter(r => r.date !== rec.date && r.date < rec.date).concat([rec]);
-
-// 과거 채점(2010~, 매 거래일): 그날까지의 자료로 다시 낸 예측 vs 실제. 약 30초
-const retro = [];
-const t0 = E.idxOfDay(D, F.DAY('2010-01-01'), true);
-for (let j = t0; j < t; j++) {
-  const known = Array.from(D.day.slice(j + 1, j + 1 + F.H));
-  const fut = known.length < F.H ? known.concat(F.sessionsAfter(known.length ? known[known.length - 1] : D.day[j], F.H - known.length)) : known;
-  const p = F.predictAt(raw, j, { regime: rs.reg[j] ? 'in' : 'out', lastEntry: rs.lastEntry[j] }, { future: fut });
-  retro.push(F.score(F.compact(p), D, A));
+const items = [], calib = { built: new Date().toISOString().slice(0, 10), from: '2003-01-01', step: 2, scoredFrom: '2010-01-01', items: {} };
+for (const [k] of F.ITEMS) {
+  const now = S.A[k][t], sel = G.selectProb(g, k, now, t), r = G.pick(fc, k, sel.cand);
+  const sk = G.probSkill(g, k, now, day), other = G.probSkill(g, k, now ? 0 : 1, day);
+  calib.items[k] = { now, [now ? 'on' : 'off']: sk, [now ? 'off' : 'on']: other };
+  items.push({ k, label: LBL[k], now, cand: sel.cand, candLabel: sel.cand.split(':').map(c => X.LABEL[c] || c).join(' + '), selN: sel.n, fallback: !!sel.fallback,
+    p: r.p, date: dateAfter(t, r.p), q1: dateAfter(t, r.q1), q3: dateAfter(t, r.q3), cdf: r.cdf, skill: sk.skill ?? null, skillN: sk.n, mae: sk.mae ?? null });
 }
-const retroS = F.summarize(retro);
-const liveScored = log.map(r => F.score(r, D, A)), liveS = F.summarize(liveScored);
+// 앞날 창 안의 일정
+const last = fc.fut[H - 1], ev = [];
+for (const [kind, nm] of [['fomc', 'FOMC 결정'], ['cpi', 'CPI'], ['ppi', 'PPI'], ['jobs', '고용']]) for (const s of S.EV[kind] || []) { const d = F.DAY(s); if (d > D.day[t] && d <= last) ev.push({ date: s, kind, name: nm }); }
+ev.sort((a, b) => a.date < b.date ? -1 : 1);
 
-// 보정: 실제 기록(live)의 날짜 예측이 10건 이상 채점되면 그쪽 오차 중앙값, 그 전에는 과거 채점 값
-const use = {}, src = {};
-for (const [k] of F.ITEMS) { const L = liveS[k]; const live = L && L.n >= 10; use[k] = { adj: live ? L.adj : retroS[k].adj }; src[k] = live ? 'live' : 'retro'; }
-const adj = F.adjusted(pred, use);
+// 기록과 채점(같은 신호일이면 덮어씀). 결과가 나온 기록은 항목별로 확률 점수·날짜 오차를 낸다
+const rec = { v: 2, date: fc.date, items: Object.fromEntries(items.map(x => [x.k, { now: x.now, cand: x.cand, p: x.p, cdf: x.cdf }])), ...(thr ? { thr } : {}) };
+log = log.filter(r => r.date < rec.date).concat([rec]);
+function liveScore(r) {
+  const tt = day.indexOf(F.DAY(r.date)); if (tt < 0) return null; const o = {};
+  for (const [k] of F.ITEMS) { const it = r.items[k]; if (!it) continue;
+    let a = null; for (let h = 1; h <= H; h++) { if (tt + h > t) break; if (S.A[k][tt + h] !== it.now) { a = h; break; } }
+    const seen = t - tt;
+    if (a == null && seen < H) { o[k] = { st: it.p <= seen ? 'late' : 'wait', seen }; continue; }
+    const A = a ?? H + 1, br = X.CK.reduce((s, h, q) => s + (it.cdf[q] - (A <= h ? 1 : 0)) ** 2, 0) / X.CK.length;
+    o[k] = { st: 'done', a: A, err: A - it.p, brier: +br.toFixed(3) };
+  }
+  return o;
+}
+const scored = log.map(r => liveScore(r));
+const live = Object.fromEntries(F.ITEMS.map(([k]) => { const d = scored.map(x => x && x[k]).filter(x => x && x.st === 'done');
+  return [k, { n: d.length, hit: d.filter(x => Math.abs(x.err) <= 1).length, brier: d.length ? +(d.reduce((s, x) => s + x.brier, 0) / d.length).toFixed(3) : null }]; }));
+const recent = log.slice(-10).reverse().map(r => { const sc = liveScore(r), tt = day.indexOf(F.DAY(r.date));
+  return { date: r.date, items: Object.fromEntries(F.ITEMS.map(([k]) => [k, { now: r.items[k]?.now, date: dateAfter(tt, r.items[k]?.p), res: sc && sc[k] }])) }; });
 
-const items = F.ITEMS.map(([k, label]) => {
-  const it = pred.items[k], R = retroS[k], L = liveS[k];
-  return { k, label, now: it.now, at: it.at, date: it.date, adjDate: adj[k], adj: use[k].adj, src: src[k],
-           retro: { n: R.n, hit: R.hit, hit5: R.hit5, median: R.median, mae: R.mae, none: R.none, miss: R.miss },
-           live: { n: L.n, hit: L.hit, hit5: L.hit5, median: L.median, mae: L.mae, wait: L.wait, none: L.none, miss: L.miss } };
-});
-// 최근 예측 10개와 채점 결과(페이지 기록 표)
-const recent = log.slice(-10).reverse().map(r => { const sc = F.score(r, D, A);
-  return { date: r.date, items: Object.fromEntries(F.ITEMS.map(([k]) => { const it = r.items[k] || {}; return [k, { now: it.now, date: it.date, res: sc && sc[k] }]; })) }; });
-
-const forecast = { date: pred.date, s: Math.round(pred.s * 1e4) / 1e4, mu: 0.0004, H: F.H, regime: st.regime, items, trend: thr, recent,
-  logN: log.length, retroFrom: F.ISO(D.day[t0]), retroTo: F.ISO(D.day[t - 1]) };
-const calib = { built: new Date().toISOString().slice(0, 10), from: forecast.retroFrom, to: forecast.retroTo, step: 1, scale: 1, summary: retroS };
+const forecast = { v: 2, date: fc.date, H, ck: X.CK, vxn: isFinite(S.vxn[t]) ? +S.vxn[t].toFixed(1) : null, items, trend: thr, events: ev,
+  cons: Object.keys(cons).length ? S.EV.ppi_consensus : null, cpiDates: S.cpiOK, recent, live, logN: log.length, scoredFrom: calib.scoredFrom };
 console.log(JSON.stringify({ forecast, log, calib }));

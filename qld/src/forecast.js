@@ -1,5 +1,6 @@
-// 최종 전략 v2 앞날 예측: 전일 종가까지의 자료로 "앞으로 평범한 장이 이어지면" 각 축·인플레 과열·복귀(또는 이탈)가
-// 언제 바뀌는지 계산하고, 예측 기록을 실제 결과와 맞춰 채점·보정한다. 쓰는 곳: scripts/build.py(매일), scripts/forecast_backfill.js(과거 채점).
+// 앞날 예측 공용 도구와 '한 경로' 기준 예측(엔진 prepData로 계산). 매일 예측은 src/fsim.js(후보 모델·몬테카를로)와
+// src/fselect.js(워크포워드 선택)가 하고, 이 파일의 predictAt은 fsim 결정 경로(alt-H)가 엔진과 같은지 확인하는 기준(테스트)과
+// ③ 추세 기준 종가(trendThreshold)에 쓴다. 거래일 달력·인플레 입력·실제 상태·국면 계산도 여기 있다.
 //
 // 가정한 앞날 (기본 경로)
 //   - 나스닥100: 하루 수익률 = mu ± s 를 번갈아(+부터). s = 신호일까지 252거래일 |일간 수익률|의 중앙값 × scale, mu = 0.0004(연 10%쯤)
@@ -69,7 +70,7 @@ function scaleAt(raw, t, scale) {
 // raw를 신호일 t에서 자르고 H거래일의 기본 경로를 붙인다. future: 앞으로의 거래일(일 번호), 없으면 달력으로 만든다
 function extend(raw, t, o = {}) {
   const day0 = raw.d0 + raw.dd.slice(0, t).reduce((a, b) => a + b, 0);
-  const fut = o.future || sessionsAfter(day0, H), s = scaleAt(raw, t, o.scale ?? 1);
+  const fut = o.future || sessionsAfter(day0, H), s = o.sigma != null ? o.sigma : scaleAt(raw, t, o.scale ?? 1);
   const x = { d0: raw.d0, dd: raw.dd.slice(0, t), weekDone: true };
   for (const k of ['px', 'rq', 'tb', 'fx', 'ms']) x[k] = raw[k] ? raw[k].slice(0, t + 1) : null;
   let p = raw.px[t], prev = day0;
@@ -185,4 +186,4 @@ function adjusted(pred, S) {
 }
 const compact = p => ({ date: p.date, s: Math.round(p.s * 1e5) / 1e5, items: Object.fromEntries(Object.entries(p.items).map(([k, v]) => [k, { now: v.now, at: v.at, date: v.date }])) });
 
-module.exports = { H, ITEMS, predictAt, regimeSeries, trendThreshold, actualStates, score, summarize, adjusted, compact, inflZ, blockOf, sessionsAfter, isSession, ISO, DAY };
+module.exports = { levelAsOf, readCsv, INFL, MU, H, ITEMS, predictAt, regimeSeries, trendThreshold, actualStates, score, summarize, adjusted, compact, inflZ, blockOf, sessionsAfter, isSession, ISO, DAY };

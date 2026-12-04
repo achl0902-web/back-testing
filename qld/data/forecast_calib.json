@@ -1,87 +1,158 @@
 {
  "built": "2026-12-04",
- "from": "2010-01-04",
- "to": "2026-12-02",
- "step": 1,
- "scale": 1,
- "summary": {
+ "from": "2003-01-01",
+ "step": 2,
+ "scoredFrom": "2010-01-01",
+ "items": {
   "vol": {
-   "label": "① 변동성",
-   "n": 573,
-   "hit": 236,
-   "hit5": 319,
-   "late": 9,
-   "none": 3663,
-   "miss": 1079,
-   "wait": 19,
-   "median": 4,
-   "mae": 10.4,
-   "adj": 4
+   "now": 1,
+   "on": {
+    "n": 207,
+    "skill": 0.2,
+    "brier": 0.148,
+    "clim": 0.185,
+    "mae": 12.5,
+    "used": {
+     "mc-V8": 133,
+     "mc-H0": 3,
+     "mc-V6F": 66,
+     "mc-V10": 5
+    }
+   },
+   "off": {
+    "n": 1844,
+    "skill": 0.18,
+    "brier": 0.103,
+    "clim": 0.125,
+    "mae": 8.6,
+    "used": {
+     "mc-D": 562,
+     "mc-V6F": 180,
+     "mc-V8": 859,
+     "mc-V10": 243
+    }
+   }
   },
   "crash": {
-   "label": "② 급락",
-   "n": 117,
-   "hit": 77,
-   "hit5": 104,
-   "late": 3,
-   "none": 4134,
-   "miss": 1143,
-   "wait": 4,
-   "median": 0,
-   "mae": 2.9,
-   "adj": 0
+   "now": 0,
+   "off": {
+    "n": 2081,
+    "skill": 0.12,
+    "brier": 0.111,
+    "clim": 0.125,
+    "mae": 9.6,
+    "used": {
+     "mc-D": 976,
+     "mc-V6F": 10,
+     "mc-V60": 110,
+     "mc-V8": 266,
+     "mc-V6": 20,
+     "mc-H": 58,
+     "mc-V10": 641
+    }
+   },
+   "on": {
+    "n": 0
+   }
   },
   "trend": {
-   "label": "③ 추세",
-   "n": 343,
-   "hit": 116,
-   "hit5": 158,
-   "late": 18,
-   "none": 3904,
-   "miss": 1014,
-   "wait": 8,
-   "median": 0,
-   "mae": 14.6,
-   "adj": 0
+   "now": 1,
+   "on": {
+    "n": 89,
+    "skill": 0.38,
+    "brier": 0.135,
+    "clim": 0.218,
+    "mae": 7.6,
+    "used": {
+     "mc-V60": 2,
+     "mc-V6": 34,
+     "mc-V8": 31,
+     "mc-H": 22
+    }
+   },
+   "off": {
+    "n": 1924,
+    "skill": 0.19,
+    "brier": 0.085,
+    "clim": 0.105,
+    "mae": 7.8,
+    "used": {
+     "mc-D": 592,
+     "mc-V10": 358,
+     "mc-V8": 279,
+     "mc-H": 465,
+     "mc-V6F": 125,
+     "mc-V60": 20,
+     "mc-V6": 85
+    }
+   }
   },
   "expand": {
-   "label": "④ 급팽창",
-   "n": 237,
-   "hit": 174,
-   "hit5": 207,
-   "late": 0,
-   "none": 4011,
-   "miss": 1642,
-   "wait": 7,
-   "median": 0,
-   "mae": 2.1,
-   "adj": 0
+   "now": 1,
+   "on": {
+    "n": 0
+   },
+   "off": {
+    "n": 2019,
+    "skill": 0.19,
+    "brier": 0.116,
+    "clim": 0.143,
+    "mae": 11.3,
+    "used": {
+     "mc-V8": 808,
+     "mc-V10": 1137,
+     "mc-H": 37,
+     "mc-H0": 37
+    }
+   }
   },
   "infl": {
-   "label": "인플레 과열",
-   "n": 225,
-   "hit": 91,
-   "hit5": 144,
-   "late": 2,
-   "none": 4027,
-   "miss": 409,
-   "wait": 3,
-   "median": -1,
-   "mae": 7.1,
-   "adj": -1
+   "now": 1,
+   "on": {
+    "n": 0
+   },
+   "off": {
+    "n": 2060,
+    "skill": 0.5,
+    "brier": 0.029,
+    "clim": 0.057,
+    "mae": 2.6,
+    "used": {
+     "mc": 2060
+    }
+   }
   },
   "regime": {
-   "label": "복귀·이탈",
-   "n": 475,
-   "hit": 120,
-   "hit5": 198,
-   "late": 6,
-   "none": 3766,
-   "miss": 945,
-   "wait": 14,
-   "median": 5,
-   "mae": 11.1,
-   "adj": 5
+   "now": 0,
+   "off": {
+    "n": 158,
+    "skill": 0.23,
+    "brier": 0.116,
+    "clim": 0.15,
+    "mae": 9.6,
+    "used": {
+     "mc-V10:mc": 78,
+     "mc-H0:mc": 17,
+     "mc-D:flat": 37,
+     "mc-V10:flat": 26
+    }
+   },
+   "on": {
+    "n": 1893,
+    "skill": 0.01,
+    "brier": 0.101,
+    "clim": 0.102,
+    "mae": 8.5,
+    "used": {
+     "mc-V10:flat": 352,
+     "mc-D:flat": 497,
+     "mc-V6F:flat": 265,
+     "mc-V6:flat": 70,
+     "mc-V8:flat": 446,
+     "mc-H:flat": 50,
+     "mc-H0:flat": 213
+    }
+   }
   }
  }
 }

@@ -355,11 +355,10 @@ status = dict(date=last, strategy='v2', regime=s['regime'], next=s['next'],
               macroNow={m['k']: m['z'] for m in macro_now}, macro_ok=macro_ok,
               built=built, sources=used, added_rows=added)
 status.update(fresh=fresh, stale=fresh['stale'])
-if fc_out:  # 웹 '오늘' 화면용 요약 (전체 기록·채점표는 페이지와 data/forecast_log.json)
+if fc_out:  # 웹 '오늘' 화면용 요약 (전체 표·검증·기록은 페이지와 data/forecast_log.json·forecast_calib.json)
     f = fc_out['forecast']
-    status['forecast'] = dict(date=f['date'], s=f['s'], H=f['H'], trend=f['trend'],
-                              items=[{k: x[k] for k in ('k', 'label', 'now', 'date', 'adjDate', 'adj', 'src')} | dict(hit=(x['live'] if x['src'] == 'live' else x['retro']))
-                                     for x in f['items']])
+    status['forecast'] = dict(v=2, date=f['date'], H=f['H'], ck=f['ck'], vxn=f['vxn'], trend=f['trend'], events=f['events'][:6],
+                              items=[{k: x[k] for k in ('k', 'label', 'now', 'date', 'q1', 'q3', 'cdf', 'skill', 'cand', 'candLabel')} for x in f['items']])
 status['title'] = (f"[QLD] {last} 다음 거래일 " + ('이탈: QLD 전량 매도 → SGOV' if action and action['type'] == 'exit' else '복귀: SGOV 전량 → QLD')
                    if action else f"[QLD] {last} {NAME[status['regime']]}")
 
