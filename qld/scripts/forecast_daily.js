@@ -14,6 +14,7 @@ const fs = require('fs'), path = require('path'), crypto = require('crypto'), cp
 const ROOT = path.join(__dirname, '..');
 const F = require(path.join(ROOT, 'src', 'forecast.js')), X = require(path.join(ROOT, 'src', 'fsim.js')), G = require(path.join(ROOT, 'src', 'fselect.js'));
 const VF = require(path.join(ROOT, 'src', 'fverify.js')), P4 = require(path.join(ROOT, 'src', 'fphase4.js')), M3 = require(path.join(ROOT, 'src', 'fm3.js'));
+const FH = require(path.join(ROOT, 'src', 'fhealth.js'));
 const MODEL = 'fsim-2.1';   // 예측 방식이 바뀌면 올린다(원장·채점이 버전을 구분)
 const raw = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
 let log = []; try { log = JSON.parse(fs.readFileSync(process.argv[3], 'utf8')).filter(r => r.v === 2); } catch (e) { }   // v1(단일 경로) 기록은 버린다
@@ -130,6 +131,13 @@ const last = fc.fut[H - 1], ev = [];
 for (const [kind, nm] of [['fomc', 'FOMC 결정'], ['cpi', 'CPI'], ['ppi', 'PPI'], ['jobs', '고용']]) for (const s of S.EV[kind] || []) { const d = F.DAY(s); if (d > D.day[t] && d <= last) ev.push({ date: s, kind, name: nm }); }
 ev.sort((a, b) => a.date < b.date ? -1 : 1);
 
+// Operational checks must not change or promote the displayed model.
+let operational = null;
+if (shadow) {
+  try { operational = FH.check({items,bottleneck,shadow,ck:X.CK,nmc:N,confirmed,H}); }
+  catch(e) { operational = {ok:false,errors:['contract check: '+String(e.message||e)]}; }
+  if (!operational.ok) console.error('shadow operational check:',JSON.stringify(operational.errors));
+}
 // ---------- 예측 원장: 지우지 않고 덧붙인다 ----------
 // 같은 신호일에 다시 돌아도 입력·모델·결과가 같으면 새 줄을 만들지 않고, 하나라도 다르면 rev를 올려 덧붙인다(첫 발행 rev 0은 그대로 남음)
 let gitSha = process.env.GITHUB_SHA || null; if (!gitSha) try { gitSha = cp.execSync('git rev-parse HEAD', { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(); } catch (e) { }
@@ -138,7 +146,7 @@ const inputHash = crypto.createHash('sha256').update(JSON.stringify({ d0: raw.d0
   weekDone: raw.weekDone, ev: S.EV, vxn: lastObs('VXNCLS'), dxy: lastObs('Y_DXY'), ppi: lastObs('PPIACO'), oil: lastObs('DCOILWTICO') })).digest('hex').slice(0, 16);
 const recItems = Object.fromEntries(items.map(x => [x.k, { now: x.now, start: x.start, cand: x.cand, p: x.p, cdf: x.cdf }]));
 // Shadow M3는 rec.shadow에 따로(표시 모델 items와 섞지 않음). 앞으로 같은 발행 기록끼리 실제 결과로 비교한다
-const recShadow = shadow ? { model: M3.MODEL, items: Object.fromEntries(shadow.items.map(x => [x.k, { now: x.now, start: x.start, cand: x.cand, mix: { a: x.mix.a, b: x.mix.b, w: x.mix.w }, p: x.p, cdf: x.cdf }])) } : null;
+const recShadow = shadow ? { model: M3.MODEL, operational, items: Object.fromEntries(shadow.items.map(x => [x.k, { now: x.now, start: x.start, cand: x.cand, mix: { a: x.mix.a, b: x.mix.b, w: x.mix.w }, p: x.p, cdf: x.cdf }])) } : null;
 const same = log.filter(r => r.date === F.ISO(D.day[t])), prevRev = same.length ? same[same.length - 1] : null;
 let rec;
 if (prevRev && prevRev.model === MODEL && prevRev.inputHash === inputHash && JSON.stringify(prevRev.items) === JSON.stringify(recItems) && JSON.stringify(prevRev.shadow || null) === JSON.stringify(recShadow)) rec = prevRev;
@@ -154,7 +162,7 @@ function scoreRec(r, part) {
     let a = null;
     if (k === 'regime' && st === 1) { const b = X.actualTechExit(S, tt); a = b != null && b <= H ? b : null; }   // 보유 중 = 기술적 이탈로 채점(예측 대상과 같은 사건)
     else for (let h = 1; h <= Math.min(H, seen); h++) if (S.A[k][tt + h] !== st) { a = h; break; }
-    const hz = X.CK.map((h, q) => (a != null && a <= h) || seen >= h ? { h, p: it.cdf[q], y: a != null && a <= h ? 1 : 0 } : null);
+    const hz = X.CK.map((h, q) => seen >= h ? { h, p: it.cdf[q], y: a != null && a <= h ? 1 : 0 } : null);
     o[k] = { a, seen, hz, err: a != null || seen >= H ? (a ?? H + 1) - it.p : null };
   }
   return o;
@@ -164,7 +172,7 @@ function summarizeLive(recs, part) {
   const sc = recs.map(r => scoreRec(r, part));
   return Object.fromEntries(F.ITEMS.map(([k]) => {
     const hz = X.CK.map((h, q) => { const v = sc.map(s => s && s[k] && s[k].hz[q]).filter(Boolean); return { h, n: v.length, brier: v.length ? +(v.reduce((s, x) => s + (x.p - x.y) ** 2, 0) / v.length).toFixed(3) : null }; });
-    const d = sc.map(s => s && s[k]).filter(x => x && x.err != null);
+    const d = sc.map(s => s && s[k]).filter(x => x && x.seen >= H && x.err != null);
     return [k, { n: d.length, hit: d.filter(x => Math.abs(x.err) <= 1).length, hz, brier: hz[X.CK.indexOf(20)].brier }];
   }));
 }
@@ -173,7 +181,10 @@ const liveLatest = summarizeLive(Object.values(latestOf));
 // Shadow 비교: M3가 함께 기록된 첫 발행 기록만, 두 모델을 같은 기록에서 채점
 const withShadow = Object.values(firstOf).filter(r => r.shadow);
 const liveCompare = { n: withShadow.length, from: withShadow.length ? withShadow.map(r => r.date).sort()[0] : null, fsim21: summarizeLive(withShadow), m3: summarizeLive(withShadow, 'shadow') };
-if (shadow) shadow.live = liveCompare;
+if (shadow) {
+  shadow.live = liveCompare;
+  shadow.operational = {...operational, ...FH.readiness(log, day.map(F.ISO), 5)};
+}
 const recent = Object.values(latestOf).sort((a, b) => a.date < b.date ? 1 : -1).slice(0, 10).map(r => { const sc = scoreRec(r), tt = day.indexOf(F.DAY(r.date));
   return { date: r.date, rev: r.rev ?? 0, items: Object.fromEntries(F.ITEMS.map(([k]) => { const s = sc && sc[k];
     const res = !s ? null : s.err != null ? { st: 'done', a: s.a ?? H + 1, err: s.err } : r.items[k] && r.items[k].p <= s.seen ? { st: 'late', seen: s.seen } : { st: 'wait', seen: s.seen };
@@ -184,7 +195,7 @@ const forecast = { v: 2, date: fc.date, H, ck: X.CK, nmc: N, nmcGrid: X.NMC, mod
   cons: Object.keys(cons).length ? S.EV.ppi_consensus : null, cpiDates: S.cpiOK, recent, live, liveLatest, logN: log.length, scoredFrom: calib.scoredFrom,
   shadow };
 calib.phase2 = VR;
-if (VR3) { calib.shadow = { model: M3.MODEL, verify: VR3, live: liveCompare }; }
+if (VR3) { calib.shadow = { model: M3.MODEL, verify: VR3, live: liveCompare, operational: shadow?.operational }; }
 TIME.total = +((Date.now() - T00) / 1000).toFixed(1); calib.timing = TIME; if (shadow) shadow.timing = TIME;
 console.error('forecast timing ' + JSON.stringify(TIME));
 console.log(JSON.stringify({ forecast, log, calib }));

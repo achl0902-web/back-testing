@@ -275,9 +275,18 @@ if infl_ok and not RESEARCH_ONLY:
     try:
         tmpf = os.path.join(tempfile.mkdtemp(), 'fc_raw.json')
         json.dump({k: data[k] for k in ('d0', 'dd', 'px', 'rq', 'tb', 'fx', 'ms', 'ib', 'weekDone')}, open(tmpf, 'w'))
-        fr = subprocess.run(['node', P('scripts', 'forecast_daily.js'), tmpf, P('data', 'forecast_log.json')], capture_output=True, text=True, timeout=900)  # Shadow M3 격자(1988~) 추가로 약 3.5분(2026-12-05)
-        if fr.returncode != 0: raise RuntimeError(fr.stderr[-800:])
-        fc_out = json.loads(fr.stdout.strip().splitlines()[-1])
+        def run_forecast(env):
+            fr = subprocess.run(['node', P('scripts', 'forecast_daily.js'), tmpf, P('data', 'forecast_log.json')], capture_output=True, text=True, timeout=900, env=env)
+            if fr.returncode != 0: raise RuntimeError(fr.stderr[-800:])
+            return json.loads(fr.stdout.strip().splitlines()[-1])
+        try:
+            fc_out = run_forecast(os.environ.copy())
+        except Exception as shadow_error:
+            if os.environ.get('FC_M3') == '0': raise
+            print('Shadow forecast failed; retrying unchanged fsim-2.1:', type(shadow_error).__name__, shadow_error, file=sys.stderr)
+            fc_out = run_forecast(dict(os.environ, FC_M3='0'))
+            fc_out['forecast']['shadowFailure'] = True
+
     except Exception as e:
         print('forecast unavailable:', type(e).__name__, e, file=sys.stderr)
 fc_js = json.dumps(fc_out['forecast'] if fc_out else None, ensure_ascii=False, separators=(',', ':'))
@@ -363,9 +372,11 @@ if fc_out:  # 웹 '오늘' 화면용 요약 (전체 표·검증·기록은 페�
     status['forecast'] = dict(v=2, date=f['date'], H=f['H'], ck=f['ck'], nmc=f.get('nmc'), bottleneck=f.get('bottleneck'), vxn=f['vxn'], trend=f['trend'], events=f['events'][:6],
                               nmcGrid=f.get('nmcGrid'), model=f.get('model'), rev=f.get('rev'), issuedAt=f.get('issuedAt'), quantile=f.get('quantile'),
                               items=[{k: x[k] for k in ITEM_KEYS if k in x} for x in f['items']])
+    if f.get('shadowFailure'): status['forecast']['shadowFailure'] = True
     sh = f.get('shadow')
     if sh:  # Shadow M3(2026-12-05): 표시하지 않는 병행 예측. 같은 항목 필드 + mix(구성 모델·가중치), 병목은 basis·validity 포함
         status['forecast']['shadow'] = dict(model=sh['model'], method=sh['method'], display=False, prereg=sh.get('prereg'), grid=sh['grid'], bottleneck=sh.get('bottleneck'),
+                                            live=sh.get('live'), timing=sh.get('timing'), operational=sh.get('operational'),
                                             items=[{k: x[k] for k in ITEM_KEYS + ('mix',) if k in x} for x in sh['items']])
 status['title'] = (f"[QLD] {last} 다음 거래일 " + ('이탈: QLD 전량 매도 → SGOV' if action and action['type'] == 'exit' else '복귀: SGOV 전량 → QLD')
                    if action else f"[QLD] {last} {NAME[status['regime']]}")
