@@ -49,6 +49,7 @@ test('병목 계산의 원래 복귀 확률은 선택 후보의 CDF와 동일하
   const f=X.forecastAll(S,t,{nmc:30,keepPaths:'mc-V10'}), r=f.res['mc-V10'];
   for(const [mode,ib] of [['flat',[f.inflF.ib]],['mc',f.inflM.map(x=>x.ib)]]) {
     const a=X.reentryBottleneck(r.paths,ib,r['regime:'+mode].p);
-    assert.deepStrictEqual(a.horizons.map(x=>Math.round(x.count/x.n*100)/100),r['regime:'+mode].cdf);
+    assert.deepStrictEqual(a.horizons.map(x=>x.count),r['regime:'+mode].cnt);   // cdf는 반올림하지 않으므로(2026-12-04) 개수로 비교
+    assert.deepStrictEqual(a.horizons.map(x=>x.count/x.n),r['regime:'+mode].cdf);
   }
 });

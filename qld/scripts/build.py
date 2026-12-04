@@ -357,8 +357,11 @@ status = dict(date=last, strategy='v2', regime=s['regime'], next=s['next'],
 status.update(fresh=fresh, stale=fresh['stale'])
 if fc_out:  # 웹 '오늘' 화면용 요약 (전체 표·검증·기록은 페이지와 data/forecast_log.json·forecast_calib.json)
     f = fc_out['forecast']
+    ITEM_KEYS = ('k', 'label', 'now', 'date', 'q1', 'q3', 'cdf', 'skill', 'cand', 'candLabel', 'fallback', 'selN', 'skillN', 'mae',
+                 'cnt', 'mcse', 'start', 'reliability', 'next', 'confirmed', 'scope')   # 뒤 7개는 1단계(2026-12-04)에서 추가
     status['forecast'] = dict(v=2, date=f['date'], H=f['H'], ck=f['ck'], nmc=f.get('nmc'), bottleneck=f.get('bottleneck'), vxn=f['vxn'], trend=f['trend'], events=f['events'][:6],
-                              items=[{k: x[k] for k in ('k', 'label', 'now', 'date', 'q1', 'q3', 'cdf', 'skill', 'cand', 'candLabel', 'fallback', 'selN', 'skillN', 'mae')} for x in f['items']])
+                              nmcGrid=f.get('nmcGrid'), model=f.get('model'), rev=f.get('rev'), issuedAt=f.get('issuedAt'), quantile=f.get('quantile'),
+                              items=[{k: x[k] for k in ITEM_KEYS if k in x} for x in f['items']])
 status['title'] = (f"[QLD] {last} 다음 거래일 " + ('이탈: QLD 전량 매도 → SGOV' if action and action['type'] == 'exit' else '복귀: SGOV 전량 → QLD')
                    if action else f"[QLD] {last} {NAME[status['regime']]}")
 

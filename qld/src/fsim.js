@@ -15,7 +15,8 @@ const fs = require('fs'), path = require('path');
 const E = require('./engine.js'), F = require('./forecast.js'), K = require('../research/lib/catalog.js'), M = require('../research/lib/macro.js');
 const H = F.H, ITEMS = F.ITEMS.map(x => x[0]);                 // vol crash trend expand infl regime
 const P = Object.assign({}, E.DEFAULTS, { strategy: true, inflBlock: true, __merged: true });
-const TAIL = 81, NMC = 100, SQ = Math.sqrt(252), CK = [5, 10, 20, 40, 60];   // 확률을 내는 거래일 수
+const TAIL = 81, NMC = 100, NMC_LIVE = 5000, SQ = Math.sqrt(252),   // NMC: 과거 검증 격자, NMC_LIVE: 오늘 표시
+      CK = [5, 10, 20, 40, 60];   // 확률을 내는 거래일 수
 
 const PRICE = [
   // id, shock, sigma, mu, events
@@ -55,7 +56,7 @@ function prepare(raw, opt = {}) {
   const cf = path.join(__dirname, '..', 'research', 'data', 'vintage', 'CPIAUCSL_first.csv');
   if (fs.existsSync(cf)) { for (const r of fs.readFileSync(cf, 'utf8').trim().split('\n').slice(1)) { const rs = r.split(',')[2]; if (rs) cpi.add(F.DAY(rs)); } cpiOK = cpi.size > 100; }
   for (const s of EV.cpi || []) cpi.add(F.DAY(s));
-  const rs = F.regimeSeries(D), A = F.actualStates(D, D.ib, rs);
+  const rs = F.regimeSeries(D, raw), A = F.actualStates(D, D.ib, rs);   // 마지막 날은 오늘 종가 신호까지 반영(rs.hold = 지금 보유)
   return { raw, D, ret, wkEnd, W, vxn, z, fomc, cpi, cpiOK, EV, rs, A };
 }
 
@@ -180,6 +181,14 @@ function reentryBottleneck(paths, inflPaths, median) {
   return { method: 'single-gate-waiver-v1', before, horizons: CK.map(row) };
 }
 
+// 경로별 처음 바뀐 날(1..H, 안 바뀌면 H+1) → 분위수·확률. 분위수 = 누적확률이 처음 f 이상이 되는 거래일(그 안에 안 되면 H+1).
+// cdf는 반올림하지 않은 비율, cnt는 그 개수(화면에서만 반올림)
+function summarizeFlips(a) {
+  const s = Float64Array.from(a).sort(), N = s.length, q = f => s[Math.max(0, Math.ceil(f * N - 1e-9) - 1)];
+  const cnt = CK.map(h => { let c = 0; for (const x of s) if (x <= h) c++; else break; return c; }), cdf = cnt.map(c => c / N);
+  return { p: q(0.5), q1: q(0.25), q3: q(0.75), pr: cdf[cdf.length - 1], cdf, cnt, n: N };
+}
+
 // ---------- 신호일 t의 모든 후보 예측 ----------
 // 결과: res[candidate][item] = {p: 중앙값 바뀌는 날(1..H, 안 바뀌면 H+1), q1, q3, pr: H일 안에 바뀔 확률}
 //   축 4개·인플레는 각자 가격 후보·인플레 후보로, 복귀·이탈은 (가격 후보, 인플레 후보) 조합으로
@@ -202,9 +211,7 @@ function forecastAll(S, t, opt = {}) {
       if (reg === 0) { if (votes <= P.reMaxVotes && pp.ma[h] && pp.calm[h] && !ib[h]) return h + 1; }
       else if (votes >= P.votes && (j - le >= P.hold || votes >= P.strongVotes)) return h + 1; }
     return H + 1; };
-  const summ = a => { const s = Float64Array.from(a).sort(), q = f => s[Math.min(s.length - 1, Math.floor(f * s.length))];
-    const cdf = CK.map(h => Math.round(s.filter(x => x <= h).length / s.length * 100) / 100);
-    return { p: q(0.5), q1: q(0.25), q3: q(0.75), pr: cdf[cdf.length - 1], cdf }; };
+  const summ = summarizeFlips;
   const res = {};
   // 인플레 항목(가격과 무관)
   const infl = { flat: summ([firstFlip(inflF.ib, now.infl)]), mc: summ(inflM.map(x => firstFlip(x.ib, now.infl))) };
@@ -227,4 +234,4 @@ function actualFlip(S, k, t) {
   for (let h = 1; h <= H; h++) { if (t + h > D.n - 1) return null; if (A[k][t + h] !== v0) return h; }
   return H + 1;
 }
-module.exports = { CK, prepare, forecastAll, actualFlip, inflPath, inflBase, pricePath, PRICE, INFLM, LABEL, ITEMS, H, NMC, reentryBottleneck };
+module.exports = { summarizeFlips, NMC_LIVE, CK, prepare, forecastAll, actualFlip, inflPath, inflBase, pricePath, PRICE, INFLM, LABEL, ITEMS, H, NMC, reentryBottleneck };

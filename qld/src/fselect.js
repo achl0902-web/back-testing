@@ -91,19 +91,27 @@ function selectProb(g, it, now, tCut) {
   let best = null; for (const c of MCANDS[it]) { const b = brier(g, it, c, past); if (!best || b < best.b - 1e-12) best = { cand: c, b }; }
   return { cand: best.cand, n: past.length, brier: +(best.b / (past.length * X.CK.length)).toFixed(4) };
 }
-// 워크포워드 검증: from 이후 각 격자에서 그 시점 선택으로 낸 확률을 채점. 기후값(지난 5년 같은 상태의 실제 빈도)과 비교한 개선율
-function probSkill(g, it, now, day, from = '2010-01-01', every = 10) {
+// 워크포워드 검증(실전과 같은 규칙): from 이후 같은 상태의 모든 격자에서, 그 시점 selectProb와 똑같이 고른 모델의 확률을 채점한다.
+//   매 격자마다 다시 고르고(실전은 매일), 표본 60건 미만이라 기본 모델을 쓴 격자도 빼지 않는다.
+//   기후값 = 그 시점 지난 5년 같은 상태 예측의 실제 빈도 (k+0.5)/(n+1) (표본이 적어도 정의되게 0.5 쪽으로 당김)
+//   rel: 20거래일 확률 구간(10%p)별 낸 확률 평균·실제 빈도·건수 = 이 모델이 이만큼 냈을 때 실제는 얼마였나(모델 불확실성의 대략적 지표)
+function probSkill(g, it, now, day, from = '2010-01-01') {
   const rows = []; for (let j = 0; j < g.ts.length; j++) if (g.N[it][j] === now && g.A[it][j] > 0) rows.push(j);
-  const d0 = F.DAY(from); let bs = 0, bc = 0, n = 0, sel = null, last = -1e9, pe = 0; const used = {};
+  const d0 = F.DAY(from), q20 = X.CK.indexOf(20); let bs = 0, bc = 0, n = 0, pe = 0, nf = 0; const used = {};
+  const rel = Array.from({ length: 10 }, () => ({ p: 0, y: 0, n: 0 }));
   for (const i of rows) {
     const t = g.ts[i]; if (day[t] < d0) continue;
-    const past = pastRows(g, it, now, t, rows); if (past.length < MINP) continue;
-    if (i - last >= every || !sel) { let best = null; for (const c of MCANDS[it]) { const b = brier(g, it, c, past); if (!best || b < best.b - 1e-12) best = { c, b }; } sel = best.c; last = i; }
+    const past = pastRows(g, it, now, t, rows); let sel;
+    if (past.length < MINP) { sel = MDEF[it]; nf++; }
+    else { let best = null; for (const c of MCANDS[it]) { const b = brier(g, it, c, past); if (!best || b < best.b - 1e-12) best = { c, b }; } sel = best.c; }
     used[sel] = (used[sel] || 0) + 1; n++; const a = g.A[it][i];
-    X.CK.forEach((h, q) => { const y = a <= h ? 1 : 0, cl = past.filter(j => g.A[it][j] <= h).length / past.length; bs += (g.C[it][sel][q][i] - y) ** 2; bc += (cl - y) ** 2; });
+    X.CK.forEach((h, q) => { const y = a <= h ? 1 : 0; let k = 0; for (const j of past) if (g.A[it][j] <= h) k++;
+      const cl = (k + 0.5) / (past.length + 1), p = g.C[it][sel][q][i]; bs += (p - y) ** 2; bc += (cl - y) ** 2;
+      if (q === q20) { const r = rel[Math.min(9, Math.floor(p * 10))]; r.p += p; r.y += y; r.n++; } });
     pe += Math.abs(a - g.P[it][sel][i]);
   }
   if (!n) return { n: 0 };
-  return { n, skill: +(1 - bs / bc).toFixed(2), brier: +(bs / (n * X.CK.length)).toFixed(3), clim: +(bc / (n * X.CK.length)).toFixed(3), mae: +(pe / n).toFixed(1), used };
+  return { n, fallbackN: nf, skill: +(1 - bs / bc).toFixed(2), brier: +(bs / (n * X.CK.length)).toFixed(3), clim: +(bc / (n * X.CK.length)).toFixed(3), mae: +(pe / n).toFixed(1), used,
+    rel: rel.map((r, b) => ({ lo: b / 10, hi: (b + 1) / 10, n: r.n, pred: r.n ? +(r.p / r.n).toFixed(3) : null, obs: r.n ? +(r.y / r.n).toFixed(3) : null })) };
 }
 module.exports.MCANDS = MCANDS; module.exports.MDEF = MDEF; module.exports.selectProb = selectProb; module.exports.probSkill = probSkill;
