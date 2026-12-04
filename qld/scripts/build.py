@@ -253,21 +253,39 @@ hold_js = json.dumps({k: v for k, v in data.items() if k not in ('ms', 'macroNow
 now_utc = dt.datetime.now(dt.timezone.utc)
 exp = expected_session(now_utc)
 missing = []
-k = dt.date.fromisoformat(last) + dt.timedelta(days=1)
+observed = {iso(n) for n in days}
+k = dt.date.fromisoformat(base_last) + dt.timedelta(days=1)
 while k <= exp:
-    if is_session(k): missing.append(k.isoformat())
+    if is_session(k) and k.isoformat() not in observed: missing.append(k.isoformat())
     k += dt.timedelta(days=1)
 STALE = len(missing) > 0 and '--offline' not in sys.argv
-series_last = {nm: (max(s) if s else None) for nm, s in [('ndx', ndx), ('qqq', qqq), ('fx', fx), ('tb', tb), ('vix', vix)]}
+series_last = {nm: max((d for d in s if d <= cutoff), default=None) for nm, s in [('ndx', ndx), ('qqq', qqq), ('fx', fx), ('tb', tb), ('vix', vix)]}
+missing_series = [nm for nm in ('ndx', 'qqq') if last > base_last and series_last[nm] != last]
+if missing_series and '--offline' not in sys.argv: STALE = True
 def file_last(name):
     try:
         with open(P('data', 'macro', f'{name}.csv')) as fh: return fh.read().strip().rsplit('\n', 1)[-1].split(',')[0][:10]
     except Exception: return None
 macro_last = {k: file_last(k) for k in ['BAA10Y', 'AAA10Y', 'T10Y3M', 'DFF', 'STLFSI4', 'NFCIRISK', 'VIXCLS', 'VXVCLS', 'ICSA', 'SAHMREALTIME', 'Y_DXY', 'Y_RUT', 'Y_SPX', 'Y_COPPER', 'Y_GOLD']}
-fresh = dict(data_last=last, expected_last=exp.isoformat(), stale=STALE, missing_sessions=missing[:10], series_last=series_last,
+# Consumer-side expiry: the next completed trading session invalidates this snapshot,
+# even when the producer job did not run. Use the same cutoff as expected_session().
+from zoneinfo import ZoneInfo
+valid_until = dt.datetime.combine(nxt, dt.time(16, 30), tzinfo=ZoneInfo('America/New_York')).isoformat()
+fresh = dict(data_last=last, expected_last=exp.isoformat(), stale=STALE, missing_sessions=missing[:10], missing_series=missing_series, valid_until=valid_until, series_last=series_last,
              series_source=SRC, macro_last=macro_last, checked=now_utc.strftime('%Y-%m-%dT%H:%MZ'))
 if STALE: print(f'STALE: data ends {last}, last NYSE session {exp} (missing {len(missing)})', file=sys.stderr)
 RESEARCH_ONLY = '--research' in sys.argv  # research/refresh_data.py: rebuild data only, never touch status.json or alert.md
+prev = {}
+if not RESEARCH_ONLY:
+    status_path = P('data', 'status.json')
+    if os.path.exists(status_path):
+        with open(status_path) as fh: prev = json.load(fh)
+        if not isinstance(prev, dict): raise ValueError('invalid previous status')
+    if prev.get('date') and prev['date'] > last:
+        raise RuntimeError(f'refusing older build: saved {prev["date"]}, input {last}')
+    subprocess.run(['node', '-e', 'require(process.argv[1]).readLedger(process.argv[2])', P('src', 'fledger.js'), P('data', 'forecast_log.json')], check=True)
+    if not infl_ok or not macro_ok or ms_l[-1] is None or not infl_now or any(z is None for z in infl_now['z']):
+        raise RuntimeError('required macro/inflation data unavailable; preserving previous published data')
 
 # ---------- 앞날 예측 (src/forecast.js): 전일 종가 기준으로 각 축·인플레 과열·복귀가 언제 바뀔지, 예측 기록 채점·보정 ----------
 fc_out = None
@@ -289,6 +307,7 @@ if infl_ok and not RESEARCH_ONLY:
 
     except Exception as e:
         print('forecast unavailable:', type(e).__name__, e, file=sys.stderr)
+        raise
 fc_js = json.dumps(fc_out['forecast'] if fc_out else None, ensure_ascii=False, separators=(',', ':'))
 assert '</script' not in fc_js
 built = dt.datetime.now(KST).strftime('%Y-%m-%d %H:%M KST')
@@ -394,15 +413,6 @@ save_research()
 if RESEARCH_ONLY:
     print(json.dumps(dict(date=last, stale=STALE, expected=fresh['expected_last']), ensure_ascii=False)); sys.exit(0)
 
-prev = {}
-try: prev = json.load(open(P('data', 'status.json')))
-except Exception: pass
-if prev.get('date') and prev['date'] > last:
-    # never downgrade the saved daily status with older data (e.g. a build without access to fresh prices)
-    print(f"status kept: saved status is {prev['date']}, this build only reaches {last}", file=sys.stderr)
-    json.dump(prev, open(P('site', 'status.json'), 'w'), ensure_ascii=False, indent=1)
-    sys.exit(0)
-
 # ---------- alert ----------
 try: os.remove(P('alert.md'))  # a leftover from an earlier local run must not be sent again
 except FileNotFoundError: pass
@@ -414,22 +424,32 @@ msgs = []
 if STALE:
     status['title'] = f"[QLD] 데이터 지연: 마지막 종가 {last} (정상이면 {fresh['expected_last']})"
     if not (prev.get('stale') and (prev.get('fresh') or {}).get('data_last') == last):
-        msgs.append(f"**데이터가 오래됐습니다.** 마지막 종가 {last}, 정상이라면 {fresh['expected_last']}까지 있어야 합니다(빠진 거래일 {len(missing)}일: {', '.join(missing[:5])}). "
+        msgs.append(f"**데이터가 오래됐거나 일부 누락됐습니다.** 마지막 종가 {last}, 정상이라면 {fresh['expected_last']}까지 있어야 합니다(빠진 거래일 {len(missing)}일: {', '.join(missing[:5])}; 누락 시리즈: {', '.join(missing_series) or '없음'}). "
                     f"이 상태로는 매수·매도 알림을 보내지 않습니다. 데이터가 복구되면 다음 실행에서 정상 신호를 다시 계산합니다.")
         msgs.append('시리즈별 최신 날짜: ' + ' · '.join(f"{k} {v or '–'}({SRC.get(k, '저장값')})" for k, v in series_last.items()))
 else:
-    if prev.get('date') != last and action:
+    if action and (prev.get('date') != last or prev.get('stale') or (prev.get('action') or {}).get('type') != action['type']):
         msgs.append(('**다음 거래일 종가에 QLD를 모두 팔아 SGOV로 옮깁니다.**' if action['type'] == 'exit' else '**다음 거래일 종가에 SGOV를 모두 QLD로 옮깁니다.**')
                     + f" 사유: {action['msg'].split(' → ')[0]}")
     if prev.get('strategy') != 'v2':
         msgs.append(f"알림 기준이 **최종 전략 v2**(v1 + 인플레 과열 시 복귀 금지)로 바뀌었습니다. 현재 상태: **{NAME[status['regime']]}**.")
         if not action: status['title'] = f"[QLD] {last} 알림 기준 변경: 최종 전략 v2 · {NAME[status['regime']]}"
-json.dump(status, open(P('data', 'status.json'), 'w'), ensure_ascii=False, indent=1)
-json.dump(status, open(P('site', 'status.json'), 'w'), ensure_ascii=False, indent=1)
-if fc_out and not STALE:  # 오래된 자료로 낸 예측은 기록하지 않는다
-    with open(P('data', 'forecast_log.json'), 'w') as fh:
-        fh.write('[\n' + ',\n'.join(json.dumps(r, ensure_ascii=False, separators=(',', ':')) for r in fc_out['log']) + '\n]\n')
-    json.dump(fc_out['calib'], open(P('data', 'forecast_calib.json'), 'w'), ensure_ascii=False, indent=1)
+def atomic_write(path, text):
+    with tempfile.NamedTemporaryFile(mode='w', encoding='utf-8', dir=os.path.dirname(path), delete=False) as fh:
+        tmp = fh.name
+        fh.write(text)
+        fh.flush()
+        os.fsync(fh.fileno())
+    os.replace(tmp, path)
+
+if fc_out and not STALE:
+    with open(P('data', 'forecast_log.json')) as fh: old_log = json.load(fh)
+    if fc_out['log'][:len(old_log)] != old_log:
+        raise RuntimeError('forecast ledger prefix changed; refusing publication')
+    atomic_write(P('data', 'forecast_log.json'), '[\n' + ',\n'.join(json.dumps(r, ensure_ascii=False, separators=(',', ':')) for r in fc_out['log']) + '\n]\n')
+    atomic_write(P('data', 'forecast_calib.json'), json.dumps(fc_out['calib'], ensure_ascii=False, indent=1))
+atomic_write(P('data', 'status.json'), json.dumps(status, ensure_ascii=False, indent=1))
+atomic_write(P('site', 'status.json'), json.dumps(status, ensure_ascii=False, indent=1))
 if msgs:
     lines = [f"- {m}" for m in msgs]
     lines.append(f"\n신호: 기술 {status['votes']}/4축" + (f" ({'·'.join(a for a, on in zip(AX, status['axes']) if on)})" if status['votes'] else '')
@@ -440,5 +460,5 @@ if msgs:
     lines.append('규칙(최종 전략 v2): 기술 4축 중 2개 이상(복귀 후 40거래일은 3개) 또는 매크로 경보 50% 신규 돌파 → 전량 SGOV. '
                  '축 1개 이하 · 20일선 위 · 10일 변동성 < 60일 변동성이고 인플레 과열(달러·PPI·유가 중 2개 이상 z>1.5)이 아닐 때 → 전량 QLD.')
     lines.append(f"데이터 출처: {', '.join(used) or '저장값'} · 점검 {fresh['checked']}")
-    open(P('alert.md'), 'w').write(f"**{last} 종가 기준**\n\n" + '\n'.join(lines) + '\n')
+    open(P('alert.md'), 'w').write(f"**참고용 백테스트 가상 전략 · 실계좌 매매 지시 아님 · {last} 종가 기준**\n\n" + '\n'.join(lines) + '\n')
 print(json.dumps(status, ensure_ascii=False))
