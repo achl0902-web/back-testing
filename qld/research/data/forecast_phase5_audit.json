@@ -1,0 +1,522 @@
+{
+  "baseline": "c53ccdcd8d0e0cf92a0039c29f1ff7b868a769c0",
+  "researchCommit": "080589e8e0b7e1c08058483168c1cdf6053f0522",
+  "run": 47452262370,
+  "asof": "2026-12-04",
+  "settings": {
+    "nmc": 1000,
+    "reps": 5000,
+    "minPast": 30,
+    "purge": 60
+  },
+  "gate": {
+    "votes": {
+      "excludedWarmup": 109,
+      "all": {
+        "n": 161,
+        "episodes": 13,
+        "blocks": 13,
+        "b0": 0.190423,
+        "b1": 0.188575,
+        "b1mae": 19.602484,
+        "base": {
+          "rps": 0.130805,
+          "vsB0": 0.313081,
+          "vsB1": 0.30635,
+          "ciB1": {
+            "episode": {
+              "groups": 13,
+              "lo": 0.077,
+              "hi": 0.515
+            },
+            "block": {
+              "groups": 13,
+              "lo": 0.074,
+              "hi": 0.538
+            }
+          },
+          "mae": 11.223602,
+          "coverage": 0.57764,
+          "p20": 0.747261,
+          "observed20": 0.565217
+        },
+        "m3": {
+          "rps": 0.13286,
+          "vsB0": 0.302292,
+          "vsB1": 0.295454,
+          "ciB1": {
+            "episode": {
+              "groups": 13,
+              "lo": 0.074,
+              "hi": 0.513
+            },
+            "block": {
+              "groups": 13,
+              "lo": 0.065,
+              "hi": 0.526
+            }
+          },
+          "mae": 11.608696,
+          "coverage": 0.552795,
+          "p20": 0.751747,
+          "observed20": 0.565217
+        }
+      },
+      "earlier": {
+        "n": 29,
+        "episodes": 1,
+        "blocks": 2,
+        "b0": 0.281255,
+        "b1": 0.273878,
+        "b1mae": 37.965517,
+        "base": {
+          "rps": 0.174583,
+          "vsB0": 0.379273,
+          "vsB1": 0.362553,
+          "ciB1": {
+            "episode": {
+              "groups": 1,
+              "lo": 0.363,
+              "hi": 0.363
+            },
+            "block": {
+              "groups": 2,
+              "lo": 0.062,
+              "hi": 0.485
+            }
+          },
+          "mae": 16.896552,
+          "coverage": 0.62069,
+          "p20": 0.540655,
+          "observed20": 0.344828
+        },
+        "m3": {
+          "rps": 0.187793,
+          "vsB0": 0.332305,
+          "vsB1": 0.314321,
+          "ciB1": {
+            "episode": {
+              "groups": 1,
+              "lo": 0.314,
+              "hi": 0.314
+            },
+            "block": {
+              "groups": 2,
+              "lo": 0.03,
+              "hi": 0.43
+            }
+          },
+          "mae": 18.103448,
+          "coverage": 0.62069,
+          "p20": 0.527827,
+          "observed20": 0.344828
+        }
+      },
+      "later": {
+        "n": 132,
+        "episodes": 12,
+        "blocks": 11,
+        "b0": 0.170467,
+        "b1": 0.169834,
+        "b1mae": 15.568182,
+        "base": {
+          "rps": 0.121187,
+          "vsB0": 0.289088,
+          "vsB1": 0.286437,
+          "ciB1": {
+            "episode": {
+              "groups": 12,
+              "lo": 0.003,
+              "hi": 0.564
+            },
+            "block": {
+              "groups": 11,
+              "lo": -0.018,
+              "hi": 0.616
+            }
+          },
+          "mae": 9.977273,
+          "coverage": 0.568182,
+          "p20": 0.792652,
+          "observed20": 0.613636
+        },
+        "m3": {
+          "rps": 0.120791,
+          "vsB0": 0.291412,
+          "vsB1": 0.28877,
+          "ciB1": {
+            "episode": {
+              "groups": 12,
+              "lo": 0.01,
+              "hi": 0.572
+            },
+            "block": {
+              "groups": 11,
+              "lo": -0.02,
+              "hi": 0.625
+            }
+          },
+          "mae": 10.181818,
+          "coverage": 0.537879,
+          "p20": 0.800941,
+          "observed20": 0.613636
+        }
+      }
+    },
+    "ma20": {
+      "excludedWarmup": 59,
+      "all": {
+        "n": 224,
+        "episodes": 18,
+        "blocks": 17,
+        "b0": 0.064683,
+        "b1": 0.063644,
+        "b1mae": 5.508929,
+        "base": {
+          "rps": 0.058831,
+          "vsB0": 0.090468,
+          "vsB1": 0.075619,
+          "ciB1": {
+            "episode": {
+              "groups": 18,
+              "lo": 0.005,
+              "hi": 0.157
+            },
+            "block": {
+              "groups": 17,
+              "lo": 0.013,
+              "hi": 0.147
+            }
+          },
+          "mae": 5.035714,
+          "coverage": 0.602679,
+          "p20": 0.888116,
+          "observed20": 0.919643
+        },
+        "m3": {
+          "rps": 0.058261,
+          "vsB0": 0.09928,
+          "vsB1": 0.084575,
+          "ciB1": {
+            "episode": {
+              "groups": 18,
+              "lo": 0.01,
+              "hi": 0.155
+            },
+            "block": {
+              "groups": 17,
+              "lo": 0.004,
+              "hi": 0.149
+            }
+          },
+          "mae": 4.959821,
+          "coverage": 0.59375,
+          "p20": 0.88045,
+          "observed20": 0.919643
+        }
+      },
+      "earlier": {
+        "n": 89,
+        "episodes": 5,
+        "blocks": 5,
+        "b0": 0.07658,
+        "b1": 0.074041,
+        "b1mae": 6.438202,
+        "base": {
+          "rps": 0.067925,
+          "vsB0": 0.113015,
+          "vsB1": 0.082598,
+          "ciB1": {
+            "episode": {
+              "groups": 5,
+              "lo": 0.012,
+              "hi": 0.245
+            },
+            "block": {
+              "groups": 5,
+              "lo": -0.018,
+              "hi": 0.202
+            }
+          },
+          "mae": 5.94382,
+          "coverage": 0.617978,
+          "p20": 0.871315,
+          "observed20": 0.853933
+        },
+        "m3": {
+          "rps": 0.065673,
+          "vsB0": 0.142428,
+          "vsB1": 0.113019,
+          "ciB1": {
+            "episode": {
+              "groups": 5,
+              "lo": 0.057,
+              "hi": 0.227
+            },
+            "block": {
+              "groups": 5,
+              "lo": 0.011,
+              "hi": 0.199
+            }
+          },
+          "mae": 5.651685,
+          "coverage": 0.651685,
+          "p20": 0.860471,
+          "observed20": 0.853933
+        }
+      },
+      "later": {
+        "n": 135,
+        "episodes": 13,
+        "blocks": 12,
+        "b0": 0.056839,
+        "b1": 0.056789,
+        "b1mae": 4.896296,
+        "base": {
+          "rps": 0.052835,
+          "vsB0": 0.070441,
+          "vsB1": 0.069621,
+          "ciB1": {
+            "episode": {
+              "groups": 13,
+              "lo": -0.044,
+              "hi": 0.176
+            },
+            "block": {
+              "groups": 12,
+              "lo": -0.022,
+              "hi": 0.169
+            }
+          },
+          "mae": 4.437037,
+          "coverage": 0.592593,
+          "p20": 0.899193,
+          "observed20": 0.962963
+        },
+        "m3": {
+          "rps": 0.053374,
+          "vsB0": 0.060955,
+          "vsB1": 0.060126,
+          "ciB1": {
+            "episode": {
+              "groups": 13,
+              "lo": -0.058,
+              "hi": 0.168
+            },
+            "block": {
+              "groups": 12,
+              "lo": -0.059,
+              "hi": 0.164
+            }
+          },
+          "mae": 4.503704,
+          "coverage": 0.555556,
+          "p20": 0.893621,
+          "observed20": 0.962963
+        }
+      }
+    },
+    "calm": {
+      "excludedWarmup": 70,
+      "all": {
+        "n": 234,
+        "episodes": 17,
+        "blocks": 19,
+        "b0": 0.085332,
+        "b1": 0.082716,
+        "b1mae": 7.07265,
+        "base": {
+          "rps": 0.062675,
+          "vsB0": 0.265516,
+          "vsB1": 0.242291,
+          "ciB1": {
+            "episode": {
+              "groups": 17,
+              "lo": 0.123,
+              "hi": 0.412
+            },
+            "block": {
+              "groups": 19,
+              "lo": 0.133,
+              "hi": 0.401
+            }
+          },
+          "mae": 5.239316,
+          "coverage": 0.594017,
+          "p20": 0.893282,
+          "observed20": 0.837607
+        },
+        "m3": {
+          "rps": 0.070287,
+          "vsB0": 0.176317,
+          "vsB1": 0.150271,
+          "ciB1": {
+            "episode": {
+              "groups": 17,
+              "lo": -0.041,
+              "hi": 0.394
+            },
+            "block": {
+              "groups": 19,
+              "lo": -0.045,
+              "hi": 0.395
+            }
+          },
+          "mae": 5.773504,
+          "coverage": 0.576923,
+          "p20": 0.925732,
+          "observed20": 0.837607
+        }
+      },
+      "earlier": {
+        "n": 64,
+        "episodes": 4,
+        "blocks": 4,
+        "b0": 0.105414,
+        "b1": 0.10283,
+        "b1mae": 9.40625,
+        "base": {
+          "rps": 0.081356,
+          "vsB0": 0.228226,
+          "vsB1": 0.208829,
+          "ciB1": {
+            "episode": {
+              "groups": 4,
+              "lo": -0.016,
+              "hi": 0.758
+            },
+            "block": {
+              "groups": 4,
+              "lo": -0.025,
+              "hi": 0.565
+            }
+          },
+          "mae": 6.984375,
+          "coverage": 0.5,
+          "p20": 0.916422,
+          "observed20": 0.765625
+        },
+        "m3": {
+          "rps": 0.101415,
+          "vsB0": 0.037933,
+          "vsB1": 0.013753,
+          "ciB1": {
+            "episode": {
+              "groups": 4,
+              "lo": -0.277,
+              "hi": 0.759
+            },
+            "block": {
+              "groups": 4,
+              "lo": -0.336,
+              "hi": 0.57
+            }
+          },
+          "mae": 7.859375,
+          "coverage": 0.5,
+          "p20": 0.954342,
+          "observed20": 0.765625
+        }
+      },
+      "later": {
+        "n": 170,
+        "episodes": 13,
+        "blocks": 15,
+        "b0": 0.077772,
+        "b1": 0.075144,
+        "b1mae": 6.194118,
+        "base": {
+          "rps": 0.055642,
+          "vsB0": 0.284544,
+          "vsB1": 0.25953,
+          "ciB1": {
+            "episode": {
+              "groups": 13,
+              "lo": 0.142,
+              "hi": 0.397
+            },
+            "block": {
+              "groups": 15,
+              "lo": 0.147,
+              "hi": 0.434
+            }
+          },
+          "mae": 4.582353,
+          "coverage": 0.629412,
+          "p20": 0.884571,
+          "observed20": 0.864706
+        },
+        "m3": {
+          "rps": 0.058567,
+          "vsB0": 0.246931,
+          "vsB1": 0.220602,
+          "ciB1": {
+            "episode": {
+              "groups": 13,
+              "lo": 0.071,
+              "hi": 0.398
+            },
+            "block": {
+              "groups": 15,
+              "lo": 0.072,
+              "hi": 0.436
+            }
+          },
+          "mae": 4.988235,
+          "coverage": 0.605882,
+          "p20": 0.914961,
+          "observed20": 0.864706
+        }
+      }
+    },
+    "infl": {
+      "excludedWarmup": 34,
+      "all": null,
+      "earlier": null,
+      "later": null
+    }
+  },
+  "ppi": {
+    "from": "2002-01-02",
+    "to": "2026-12-04",
+    "n": 6268,
+    "unknown": 4,
+    "months": 382,
+    "lateReleaseMonths": 12,
+    "vintageOverlap": 0,
+    "vintageGap": 1,
+    "meanAbsZDiff": 0.035596,
+    "ppiThresholdDiffDays": 44,
+    "ibDiffDays": 19,
+    "firstDiff": "2008-02-21",
+    "lastDiff": "2026-03-24",
+    "ruleOnly": [],
+    "pitOnly": [],
+    "scope": "PPI-only label/strategy sensitivity; uncovered days left unchanged; no full PIT forecast claim"
+  },
+  "stored": {
+    "P1": 0.314,
+    "P1base": 0.311,
+    "P1diffCi": [
+      -0.0197,
+      0.0186
+    ],
+    "P2": 0.2349,
+    "P2base": 0.2048,
+    "P2diffCi": [
+      0.0026,
+      0.0704
+    ],
+    "live": 1,
+    "readiness": {
+      "ok": true,
+      "errors": [],
+      "required": 5,
+      "consecutive": 1,
+      "dates": [
+        "2026-12-04"
+      ],
+      "ready": false
+    }
+  }
+}
