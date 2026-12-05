@@ -16,7 +16,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - run: python3 -m py_compile qld/scripts/build.py
+      - run: python3 -m pip install pandas
+      - run: python3 -m py_compile qld/scripts/build.py qld/scripts/history_quality.py qld/scripts/fetch_macro.py
+      - run: python3 -m unittest discover -s qld/scripts -p 'test_history_quality.py'
+      - run: node qld/research/lib/test_tax.js
       - run: python3 -m unittest discover -s qld/scripts -p 'test_forecast_public.py'
       - run: node --test qld/src/*.test.js
 
@@ -34,3 +37,34 @@ jobs:
         with:
           node-version: '20'
       - run: node qld/scripts/phase3_compare.js .phase3-baseline
+
+  audit-remediation:
+    if: github.event_name == 'pull_request' && github.head_ref == 'fix/qld-audit-remediation'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 9f0608fbaa6c0b0498694e5c3ddb95f520848b14
+          path: frozen
+      - uses: actions/checkout@v4
+        with:
+          ref: 8e1bdba6ee5aee5dda17b07bfd433d9b64968e5e
+          path: independent
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pandas
+      - run: node independent/qld/independent_audit/baseline.cjs frozen audit-output
+      - run: node qld/scripts/check_remediation.cjs audit-output/raw.json audit-output/baseline.json frozen audit-output/fixed.json
+      - run: python qld/scripts/check_remediation.py audit-output/raw.json audit-output/baseline.json audit-output/fixed.json independent/qld/independent_audit
+      - name: Build offline historical comparison from frozen complete data and actual FRED source
+        run: |
+          cp frozen/qld/research/data/ndx_ms.json qld/data/base.json
+          curl --fail --retry 2 --max-time 45 'https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQ100&cosd=1985-10-01&coed=2026-12-04' -o qld/data/macro/NASDAQ100.csv
+          python qld/scripts/build.py --offline --research
+          node qld/scripts/check_history_page.cjs qld/site/index.html

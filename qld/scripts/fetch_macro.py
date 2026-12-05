@@ -13,7 +13,7 @@ log = []
 UA = {'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36',
       'Accept': 'text/csv,text/plain,*/*'}
 
-FRED = ['BAA10Y', 'AAA10Y', 'BAMLH0A0HYM2', 'BAMLC0A0CM', 'T10Y3M', 'T10Y2Y', 'DGS10', 'DGS2', 'DGS3MO', 'DFF',
+FRED = ['NASDAQ100', 'BAA10Y', 'AAA10Y', 'BAMLH0A0HYM2', 'BAMLC0A0CM', 'T10Y3M', 'T10Y2Y', 'DGS10', 'DGS2', 'DGS3MO', 'DFF',
         'VIXCLS', 'VXNCLS', 'VXVCLS', 'STLFSI4', 'NFCI', 'ANFCI', 'NFCIRISK', 'ICSA', 'CCSA', 'SAHMREALTIME', 'UNRATE',
         'DTWEXBGS', 'DCOILWTICO', 'TEDRATE',
         # inflation / real-rate block (S08)
@@ -34,12 +34,19 @@ def write_merged(path, header, rows):
         for r in csv.reader(open(path)):
             if r and r[0][:4].isdigit(): old[r[0]] = r[1] if len(r) > 1 else ''
     new = {r[0]: (r[1] if len(r) > 1 else '') for r in rows if r and r[0][:4].isdigit()}
-    old.update(new)
-    with open(path, 'w') as f: f.write(header + '\n' + ''.join(f'{d},{v}\n' for d, v in sorted(old.items())))
+    # A temporary missing value must not overwrite an already observed number.
+    import math
+    def valid(v):
+        try: return math.isfinite(float(v))
+        except (ValueError, TypeError): return False
+    old.update({d:v for d,v in new.items() if valid(v) or d not in old})
+    tmp = path + '.tmp'
+    with open(tmp, 'w') as f: f.write(header + '\n' + ''.join(f'{d},{v}\n' for d, v in sorted(old.items())))
+    os.replace(tmp, path)
     return len(old)
 
 for s in FRED:
-    if fails >= 3:
+    if fails >= 3 and s != 'NASDAQ100':
         log.append(f'FRED {s}: skipped after 3 consecutive failures'); continue
     done = False
     for u in URLS:
@@ -59,7 +66,7 @@ for s in FRED:
             time.sleep(2)
         if done:
             break
-    fails = 0 if done else fails + 1
+    if s != 'NASDAQ100': fails = 0 if done else fails + 1
 
 # ---------- direct official sources (not via FRED) ----------
 DIRECT = {

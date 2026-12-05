@@ -148,11 +148,16 @@ vxl = list(base.get('vix') or [None] * len(px))
 dd = list(base['dd'])
 prev_date, prev_px = base_last, px[-1]
 added = 0
+qqq_proxy_dates = []
 for d in sorted(k for k in ndx if base_last < k <= cutoff):
     p = ndx[d]
     if not (p > 0) or dt.date.fromisoformat(d).weekday() >= 5:
         continue
-    r = qqq[d] / qqq[prev_date] - 1 if (d in qqq and prev_date in qqq) else p / prev_px - 1 + 0.003 / 252
+    if d in qqq and prev_date in qqq and qqq[d] > 0 and qqq[prev_date] > 0:
+        r = qqq[d] / qqq[prev_date] - 1
+    else:
+        r = p / prev_px - 1 + 0.003 / 252
+        qqq_proxy_dates.append(d)
     n = (dt.date.fromisoformat(d) - dt.date(1970, 1, 1)).days
     dd.append(n - days[-1]); days.append(n)
     px.append(round(p, 2)); rq.append(float('%.7g' % r))
@@ -249,6 +254,15 @@ except Exception as e:
 if not infl_ok: ib_l = None
 data.update(ib=ib_l, inflNow=infl_now)
 data_js = json.dumps({k: v for k, v in data.items() if k != 'etf'}, separators=(',', ':'))
+# Historical sensitivity vectors only: today's status, forecast, and stored research inputs remain untouched.
+history = None
+if macro_ok and infl_ok:
+    try:
+        import history_quality
+        history = history_quality.prepare(ROOT, idx, px, mz, ib_l)
+    except Exception as e:
+        print('historical sensitivity unavailable:', type(e).__name__, str(e), file=sys.stderr)
+page_data_js = json.dumps(dict({k:v for k,v in data.items() if k != 'etf'}, history=history), separators=(',', ':'), allow_nan=False)
 hold_js = json.dumps({k: v for k, v in data.items() if k not in ('ms', 'macroNow', 'vix', 'ib', 'inflNow')}, separators=(',', ':'))
 now_utc = dt.datetime.now(dt.timezone.utc)
 exp = expected_session(now_utc)
@@ -261,18 +275,31 @@ while k <= exp:
 STALE = len(missing) > 0 and '--offline' not in sys.argv
 series_last = {nm: max((d for d in s if d <= cutoff), default=None) for nm, s in [('ndx', ndx), ('qqq', qqq), ('fx', fx), ('tb', tb), ('vix', vix)]}
 missing_series = [nm for nm in ('ndx', 'qqq') if last > base_last and series_last[nm] != last]
+if qqq_proxy_dates: missing_series.append('qqq-return-proxy')
 if missing_series and '--offline' not in sys.argv: STALE = True
 def file_last(name):
+    # Use the last finite observation by the signal date, not blank/future rows.
+    import math
     try:
-        with open(P('data', 'macro', f'{name}.csv')) as fh: return fh.read().strip().rsplit('\n', 1)[-1].split(',')[0][:10]
-    except Exception: return None
-macro_last = {k: file_last(k) for k in ['BAA10Y', 'AAA10Y', 'T10Y3M', 'DFF', 'STLFSI4', 'NFCIRISK', 'VIXCLS', 'VXVCLS', 'ICSA', 'SAHMREALTIME', 'Y_DXY', 'Y_RUT', 'Y_SPX', 'Y_COPPER', 'Y_GOLD']}
+        with open(P('data', 'macro', f'{name}.csv')) as fh:
+            dates = []
+            for row in csv.reader(fh):
+                if len(row) < 2: continue
+                try:
+                    day = dt.date.fromisoformat(row[0][:10]).isoformat()
+                    if day <= last and math.isfinite(float(row[1])): dates.append(day)
+                except (ValueError, TypeError): pass
+            return max(dates, default=None)
+    except OSError: return None
+macro_last = {k: file_last(k) for k in ['BAA10Y', 'AAA10Y', 'T10Y3M', 'DFF', 'STLFSI4', 'NFCIRISK', 'VIXCLS', 'VXVCLS', 'ICSA', 'SAHMREALTIME', 'Y_DXY', 'Y_RUT', 'Y_SPX', 'Y_COPPER', 'Y_GOLD', 'PPIACO', 'DCOILWTICO']}
+# Diagnostic only: publication delays can be legitimate.
+macro_age_days = {k: ((dt.date.fromisoformat(last) - dt.date.fromisoformat(v)).days if v else None) for k,v in macro_last.items()}
 # Consumer-side expiry: the next completed trading session invalidates this snapshot,
 # even when the producer job did not run. Use the same cutoff as expected_session().
 from zoneinfo import ZoneInfo
 valid_until = dt.datetime.combine(nxt, dt.time(16, 30), tzinfo=ZoneInfo('America/New_York')).isoformat()
 fresh = dict(data_last=last, expected_last=exp.isoformat(), stale=STALE, missing_sessions=missing[:10], missing_series=missing_series, valid_until=valid_until, series_last=series_last,
-             series_source=SRC, macro_last=macro_last, checked=now_utc.strftime('%Y-%m-%dT%H:%MZ'))
+             series_source=SRC, qqq_proxy_dates=qqq_proxy_dates[:20], macro_last=macro_last, macro_age_days=macro_age_days, checked=now_utc.strftime('%Y-%m-%dT%H:%MZ'))
 if STALE: print(f'STALE: data ends {last}, last NYSE session {exp} (missing {len(missing)})', file=sys.stderr)
 RESEARCH_ONLY = '--research' in sys.argv  # research/refresh_data.py: rebuild data only, never touch status.json or alert.md
 prev = {}
@@ -313,7 +340,7 @@ assert '</script' not in fc_js
 built = dt.datetime.now(KST).strftime('%Y-%m-%d %H:%M KST')
 eng = open(P('src', 'engine.js')).read()
 ui_js, ui_css = open(P('src', 'ui.js')).read(), open(P('src', 'ui.css')).read()  # 두 페이지 공통 화면 코드
-assert '</script' not in data_js and '</script' not in eng and '</script' not in ui_js
+assert '</script' not in page_data_js and '</script' not in eng and '</script' not in ui_js
 
 
 def fill(tpl, data):
@@ -322,7 +349,7 @@ def fill(tpl, data):
                .replace('__FORECAST__', fc_js).replace('__FRESH__', json.dumps(dict(stale=fresh['stale'], last=last, expected=fresh['expected_last'], missing=len(missing), builtUtc=fresh['checked']))))
 
 
-page = fill(open(P('src', 'page_tpl.html')).read(), data_js)
+page = fill(open(P('src', 'page_tpl.html')).read(), page_data_js)
 html = ('<!doctype html><html lang="ko"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
         '<meta name="description" content="QLD 적립 전략 백테스터: 하락장 방어 규칙과 단순 적립을 세후 원화 기준으로 비교합니다.">'
