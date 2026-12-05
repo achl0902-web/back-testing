@@ -1,5 +1,5 @@
 {
- "built": "2026-12-04",
+ "built": "2026-12-05",
  "model": "fsim-2.1",
  "from": "2003-01-01",
  "step": 2,
@@ -3673,12 +3673,12 @@
   }
  },
  "timing": {
-  "grid": 29.6,
-  "verify": 12,
-  "gridM3": 47.3,
-  "prepareM3": 5.1,
+  "grid": 35.3,
+  "verify": 13,
+  "gridM3": 55.2,
+  "prepareM3": 6,
   "verifyM3": 0.2,
-  "live": 0.5,
-  "total": 100.9
+  "live": 0.6,
+  "total": 117.3
  }
 }
