@@ -17,6 +17,7 @@ jobs:
         with:
           node-version: '20'
       - run: python3 -m py_compile qld/scripts/build.py
+      - run: python3 -m unittest discover -s qld/scripts -p 'test_forecast_public.py'
       - run: node --test qld/src/*.test.js
 
   equivalence:
