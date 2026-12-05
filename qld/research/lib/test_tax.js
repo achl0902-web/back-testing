@@ -25,7 +25,7 @@ function indep(D, { exitAt = -1, enterAt = -1, harvest = false, lossHarvest = fa
     cash += got * P(i) * (1 - FEE); };
   for (let i = 0; i < D.n; i++) {
     if (pending > 0 && D.month[i] >= 6 && (i === 0 || D.month[i - 1] < 6 || D.year[i] !== D.year[i - 1])) {
-      const usd = pending / FX; if (cash < usd) sellSh((usd - cash + 1e-9) / P(i), i); // short of cash: sell QLD (FIFO) to pay
+      const usd = pending / FX; if (cash < usd) sellSh((usd - cash) / ((1 - FEE) * P(i)), i); // short of cash: sell QLD (FIFO) to pay
       cash -= usd; paid += pending; pending = 0; }
     if (i === exitAt) { sellSh(lots.reduce((t, l) => t + l[0], 0), i); out = true; }
     if (i === enterAt) { out = false; buy(cash, i); }

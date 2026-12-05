@@ -117,7 +117,7 @@ details.adv > div { display: grid; gap: 10px; margin-top: 10px; }
       <div>
         <h3>QLD를 모두 파는 때 (이탈)</h3>
         <ol>
-          <li><b>기술 4축 중 2개 이상이 켜질 때.</b> ① 변동성: 20일 하방 변동성 30% 초과 또는 상방 35% 초과 ② 급락: 10거래일 −8% 이하 ③ 추세: 주봉 RSI 45 미만 ④ 급팽창: 10일 변동성이 60일 변동성의 1.6배 초과</li>
+          <li><b>기술 4축 중 2개 이상이 켜질 때.</b> ① 변동성: 20일 하방 변동성 30% 초과 또는 상방 35% 초과 ② 급락: 10거래일 −8% 미만 ③ 추세: 주봉 RSI 45 미만 ④ 급팽창: 10일 변동성이 60일 변동성의 1.6배 초과</li>
           <li><b>또는 매크로 경보가 50%를 새로 넘을 때.</b> 신용 스프레드·금융 스트레스·실업수당 등 14개 지표 중 평소(지난 3년)보다 확연히 나쁜 지표의 비율입니다.</li>
           <li><b>파는 금액은 전량</b>이고, 이탈 중 적립금은 SGOV에 쌓습니다.</li>
         </ol>
@@ -139,7 +139,7 @@ details.adv > div { display: grid; gap: 10px; margin-top: 10px; }
   </section>
 
   <section class="panel" id="sVal">
-    <div class="chart-head"><h2>검증 성적</h2><span class="hint">주 100만원, 세후, 1월에 시작하는 모든 적립 구간 (2026-10-23 데이터)</span></div>
+    <div class="chart-head"><h2>과거 연구 기록</h2><span class="hint">2026-10-23 당시 계산·데이터 · 아래 최신 계산과 다를 수 있음</span></div>
     <div class="tablewrap"><table id="valTable">
       <thead><tr><th scope="col">구간</th><th scope="col">단순 적립</th><th scope="col">최종 전략 v2</th><th scope="col">v1</th></tr></thead>
       <tbody>
@@ -162,11 +162,12 @@ details.adv > div { display: grid; gap: 10px; margin-top: 10px; }
         <li>v2 채택(2026-10-24): 연구 조합 스텝 S26 A(월초 규칙 + 인플레 복귀 금지)가 1960~85년 확인을 통과해 채택했다가, 같은 날 과최적화 점검에서 월초 규칙은 새 시대 효과가 0이라 빼고 두 시대 모두에서 확인된 인플레 복귀 금지(S12 B)만 남겼습니다(사용자 결정).</li>
         <li>사례 구간 IRR (단순 적립 / 최종 v1): 2000년 −14.5 / 22.4, 2008년 12.6 / 37.8, 2022년 18.8 / 29.0, 2020년 62.1 / 53.9, 2025년 33.4 / 30.3.</li>
         <li>노출 조절(변동성 계단표, TQQQ·QQQ·SGOV)은 중앙값은 비슷하거나 높지만 최악 구간이 크게 나빠 기본 전략에서 내렸습니다.</li>
-        <li>매크로 경보 지표 중 금융스트레스·NFCI는 2010~11년에 공개된 지수라 그 이전 성적에는 사후 효과가 섞여 있습니다. 실제로 발표되던 2012년 이후 시작 구간에서도 매크로는 최악 구간을 1~3%p 개선했습니다(2026-10-20 점검).</li>
+        <li>STLFSI4는 2022년 공개된 버전, NFCI는 2011년 공개된 지수입니다. 과거 소급값과 현재 개정값은 당시 실제 공개 자료와 다를 수 있습니다. 2026-12-05 독립 감사에서 일부 최초 발표치와 공개 시점을 반영하면 2006년 이후 장기 XIRR 우열이 역전되었습니다. 전체 PIT 검증은 미완료입니다.</li>
       </ul>
     </details>
   </section>
 
+  <p class="hint">독립 감사(2026-12-05): 보정 데이터 기준 국소 PBO 47.1%(81개 설정), 닷컴·금융위기 구간이 순 로그 초과수익의 102.1%를 설명했습니다. 방어 효과는 관찰됐지만 장기 초과수익은 입증되지 않았습니다. <a href="https://github.com/achl0902-web/back-testing/pull/23">감사 결과</a></p>
   <div class="layout">
     <form class="panel controls" id="ctl" autocomplete="off">
       <fieldset>
@@ -200,6 +201,7 @@ details.adv > div { display: grid; gap: 10px; margin-top: 10px; }
 
       <fieldset>
         <legend><h2>전략</h2></legend>
+        <div class="field"><label for="historyMode">과거 데이터 기준 (오늘·알림과 별도)</label><select id="historyMode"><option value="original">운영 기준 · 소급/개정 포함</option><option value="ndx">FRED 나스닥100 대조</option><option value="pit">부분 PIT 매크로 보정</option><option value="combined">FRED + 부분 PIT</option></select><p class="hint" id="historyNote" aria-live="polite"></p></div>
         <div class="field"><label for="rule">비교할 전략</label>
           <select id="rule">
             <option value="final">최종 전략 v2: v1 + 인플레 과열 복귀 금지 (기본)</option>
@@ -303,8 +305,8 @@ details.adv > div { display: grid; gap: 10px; margin-top: 10px; }
         <summary>데이터와 가정</summary>
         <ul>
           <li>데이터: 1985년 10월 ~ __LASTDATE__ 나스닥100 일간 종가, QQQ 배당 포함 수익률(1999년 3월 이전은 지수 + 연 0.3%로 근사), 미국 3개월 국채금리, 원/달러 일간 환율.</li>
-          <li>QLD 수익률: QQQ 일간 수익률의 2배 − (3개월 금리 + 0.5%) 차입비용 − 연 0.95% 보수. QLD 상장(2006년) 이전은 이 합성값입니다. SGOV: 3개월 국채금리 − 0.1%, 분배금에 배당소득세 15.4% 차감 후 재투자.</li>
-          <li>낙폭 세 가지: <b>MDD(시간가중)</b> = 적립·입출금 영향을 뺀 수익률 지수(매일 평가액 ÷ (전날 평가액 + 그날 입금))의 고점 대비 최대 하락으로, 전략끼리 위험을 비교할 때 쓰는 값. <b>평가액 최대 낙폭</b> = 계좌 평가액(원화)의 고점 대비 최대 하락(적립금이 계속 들어와 시간가중보다 얕게 보일 수 있음). <b>원금 대비 최악</b> = (평가액 ÷ 그때까지 넣은 원금 − 1)의 최솟값.</li>
+          <li>QLD 수익률: QQQ 일간 수익률의 2배 − (3개월 금리 + 0.5%) 차입비용 − 연 0.95% 보수. 이 페이지에서는 상장 이후도 합성값입니다. 실제 QLD·SGOV를 사용한 별도 독립 감사에서 2020~2026년 주 50만원 세후 XIRR은 v2 21.28%, 단순 적립 19.50%였습니다(공통 신호·배당락일 현금 가정). SGOV: 3개월 국채금리 − 0.1%, 분배금에 배당소득세 15.4% 차감 후 재투자.</li>
+          <li>낙폭 세 가지: <b>MDD(시간가중)</b> = 적립·입출금 영향을 뺀 수익률 지수((매일 종가 평가액 − 그날 입금) ÷ 전날 평가액)의 고점 대비 최대 하락으로, 전략끼리 위험을 비교할 때 쓰는 값. <b>평가액 최대 낙폭</b> = 계좌 평가액(원화)의 고점 대비 최대 하락(적립금이 계속 들어와 시간가중보다 얕게 보일 수 있음). <b>원금 대비 최악</b> = (평가액 ÷ 그때까지 넣은 원금 − 1)의 최솟값.</li>
           <li>데이터 신선도: 빌드할 때 마지막 정상 거래일(미국 휴장일 반영)과 데이터의 마지막 종가를 비교해, 하루라도 늦으면 맨 위에 경고를 띄우고 매수·매도 알림을 보내지 않습니다.</li>
           <li>매매: 신호는 종가 기준, 체결은 다음 거래일 종가. 적립은 매주 첫 거래일에 원화를 환전 스프레드를 내고 달러로 바꿔 매수합니다.</li>
           <li>세금: 종목별 선입선출로 원화 취득가 대비 양도차익을 계산하고, 연 기본공제 차감 후 세율 적용, 다음 해 6월에 SGOV(부족하면 QLD)를 팔아 납부합니다. 하베스팅: 12월 마지막 거래일에 남은 공제 한도만큼 차익을 실현하고 즉시 재매수합니다.</li>
@@ -332,6 +334,15 @@ __UI_JS__
   const D = prepData(RAW);
   const { $, toDate, ymd, krw, pct, axisKrw, css, makeChart, makeBrush, subLabel, watchMini } = UI;
   const MNOW = RAW.macroNow || [];
+  const H = RAW.history, historyCache = new Map([['original', D]]);
+  let HD = D;
+  function historicalData(mode) {
+    if (historyCache.has(mode)) return historyCache.get(mode);
+    const src = Object.assign({}, RAW);
+    if ((mode === 'ndx' || mode === 'combined') && H?.px) src.px = H.px;
+    if ((mode === 'pit' || mode === 'combined') && H?.ms && H?.ib) { src.ms = H.ms; src.ib = H.ib; }
+    const data = prepData(src); historyCache.set(mode, data); return data;
+  }
 
   // month list
   const months = [];
@@ -349,9 +360,12 @@ __UI_JS__
   function setDefaults() {
     rS.value = mIdx(DEF_UI.start); rE.value = months.length - 1;
     for (const k of RANGES) $(k).value = DEF_UI[k];
-    $('rule').value = DEF_UI.rule; $('harvest').checked = DEF_UI.harvest;
+    $('rule').value = DEF_UI.rule; $('harvest').checked = DEF_UI.harvest; $('historyMode').value = 'original';
   }
   setDefaults();
+  $('historyMode').querySelector('option[value="ndx"]').disabled = !H?.px;
+  $('historyMode').querySelector('option[value="pit"]').disabled = !(H?.ms && H?.ib);
+  $('historyMode').querySelector('option[value="combined"]').disabled = !(H?.px && H?.ms && H?.ib);
   const NAMES = { final: '최종 전략 v2', v1: '최종 전략 v1', tech: '기술 4축만', kelly: '노출 조절', off: '규칙 없음' };
   const V2X = { inflBlock: true }; // 최종 전략 v2 = v1 + 인플레 과열 복귀 금지 (D04: 월초 규칙은 뺌)
   // reference exposure rule (the former page default): 20-day vol steps 25/35/45% -> 2.5/2/1/0x, raise only 3%p below a boundary
@@ -540,7 +554,7 @@ __UI_JS__
     $('nextBox').hidden = !next; if (next) $('nextBox').innerHTML = next;
     const rows = [
       ['① 변동성', `↓${pct(D.vols.down20[j], 0)} ↑${pct(D.vols.up20[j], 0)}`, `↓30%, ↑35% 초과`, ax[0]],
-      ['② 급락', pct(D.r10[j]), `10일 −8% 이하`, ax[1]],
+      ['② 급락', pct(D.r10[j]), `10일 −8% 미만`, ax[1]],
       ['③ 추세', `RSI ${D.rsiw[j].toFixed(1)}`, `주봉 45 미만`, ax[2]],
       ['④ 급팽창', `${(D.vols.rv10[j] / D.v60[j]).toFixed(2)}배`, `1.6배 초과`, ax[3]],
     ];
@@ -581,9 +595,9 @@ __UI_JS__
     for (const k of ks) if (JSON.stringify(a[k]) !== JSON.stringify(b[k])) return false; return true; };
   let cmpKey = '';
   function renderCompare(i0, i1, cur) {
-    const base = baseParams(), key = JSON.stringify([i0, i1, base, techParams()]);
+    const base = baseParams(), key = JSON.stringify([i0, i1, base, techParams(), $('historyMode').value]);
     if (key === cmpKey) return; cmpKey = key;
-    const run = q => sameParams(q, cur.p) ? Object.assign({}, cur.S) : runBT(D, i0, i1, q, false);
+    const run = q => sameParams(q, cur.p) ? Object.assign({}, cur.S) : runBT(HD, i0, i1, q, false);
     const rows = [['final', '최종 전략 v2'], ['v1', '최종 전략 v1'], ['tech', '기술 4축만'], ['kelly', '노출 조절 (참고)']].map(([k, n]) => { const r = run(k === 'final' ? Object.assign({}, DEFAULTS, base, CHAMP, { strategy: true }) : k === 'v1' ? Object.assign({}, DEFAULTS, base, CHAMP_V1, { strategy: true }) : paramsFor(k, base)); r.trades = k === 'kelly' ? r.nReb : r.exits; return [n, r]; });
     const B = Object.assign({}, cur.B); B.trades = 0; rows.push([baseName(base), B]);
     const best = Math.max(...rows.map(r => r[1].irr));
@@ -615,17 +629,20 @@ __UI_JS__
 
   function render() {
     const p = params(); labels(p);
+    const mode = $('historyMode').value; HD = historicalData(mode);
+    const nd = H?.meta?.ndx, vt = H?.meta?.vintage;
+    $('historyNote').textContent = mode === 'original' ? '기존 소급/개정 데이터 기준 · 완전한 당시 공개 자료가 아님. 오늘과 알림은 항상 운영 기준입니다.' : [mode !== 'pit' && nd ? `FRED 일치 날짜 ${nd.matched.toLocaleString()}일 대체, 미대조 ${nd.retained}일 원본 유지. QQQ 수익률은 동일.` : '', mode !== 'ndx' && vt ? `부분 PIT: ICSA·NFCIRISK·STLFSI4 최초 발표치, PPI 빈티지, 일부 공개 전 제외. PPI z 미확보 ${vt.ppi_z_unknown.toLocaleString()}일은 투표 제외(안전 확인 아님).` : '', '검증용 민감도이며 오늘·알림에는 적용하지 않습니다.'].filter(Boolean).join(' ');
     let a = +rS.value, b = +rE.value; if (b - a < 12) { if (document.activeElement === rS) { a = Math.max(0, b - 12); rS.value = a; } else { b = Math.min(months.length - 1, a + 12); rE.value = b; } labels(p); }
     const i0 = months[a].i0, i1 = months[b].i1;
     $('zeroNote').hidden = p.initialKRW > 0 || p.weeklyKRW > 0;
     if (!(p.initialKRW > 0 || p.weeklyKRW > 0)) return;
-    const S = runBT(D, i0, i1, p, true), B = runBT(D, i0, i1, Object.assign({}, p, { strategy: false }), false);
-    const Rf = runBT(D, i0, i1, paramsFor(refRule(p._rule), baseParams()), false);
+    const S = runBT(HD, i0, i1, p, true), B = runBT(HD, i0, i1, Object.assign({}, p, { strategy: false }), false);
+    const Rf = runBT(HD, i0, i1, paramsFor(refRule(p._rule), baseParams()), false);
     last = { S, B, i0, i1, p };
-    const yrs = (D.day[i1] - D.day[i0]) / 365.25, KEL = p._rule === 'kelly';
+    const yrs = (HD.day[i1] - HD.day[i0]) / 365.25, KEL = p._rule === 'kelly';
     $('mini').innerHTML = `<span><b>${NAMES[p._rule]}</b> <span class="num">연 ${pct(S.irr)} · MDD ${pct(S.mddTwr, 0)} · ${krw(S.finalAfter)}</span></span>`
       + `<span><b>${baseName(p)}</b> <span class="num">연 ${pct(B.irr)} · MDD ${pct(B.mddTwr, 0)} · ${krw(B.finalAfter)}</span></span>`;
-    $('periodNote').textContent = `${ymd(D.day[i0])} ~ ${ymd(D.day[i1])}, ${yrs.toFixed(1)}년, 납입 ${krw(S.contributed)}`;
+    $('periodNote').textContent = `${ymd(HD.day[i0])} ~ ${ymd(HD.day[i1])}, ${yrs.toFixed(1)}년, 납입 ${krw(S.contributed)}`;
     $('kpi').querySelector('tbody').innerHTML = [
       row('세후 청산가치', S.finalAfter, Rf.finalAfter, B.finalAfter, krw, dKrw, 'up'),
       row('수익 배수 (세후 ÷ 납입)', S.finalAfter / S.contributed, Rf.finalAfter / Rf.contributed, B.finalAfter / B.contributed, v => v.toFixed(2) + '배', (x, y) => ({ v: x - y, txt: ((x - y) >= 0 ? '+' : '−') + Math.abs(x - y).toFixed(2) }), 'up'),
@@ -636,8 +653,8 @@ __UI_JS__
       row('기간 중 낸 양도세', S.taxesPaid, Rf.taxesPaid, B.taxesPaid, krw, dKrw, 'down'),
       KEL ? row('비중 조정 횟수', S.nReb, Rf.exits, 0, v => v + '회', dInt, null) : row('이탈 횟수', S.exits, Rf.exits, B.exits, v => v + '회', dInt, null),
     ].join('');
-    const idx = []; for (let i = i0; i <= i1; i++) if (i === i1 || D.week[i + 1] !== D.week[i]) idx.push(i);
-    const x = idx.map(i => D.day[i]), pickA = arr => idx.map(i => arr[i - i0]), nm = NAMES[p._rule];
+    const idx = []; for (let i = i0; i <= i1; i++) if (i === i1 || HD.week[i + 1] !== HD.week[i]) idx.push(i);
+    const x = idx.map(i => HD.day[i]), pickA = arr => idx.map(i => arr[i - i0]), nm = NAMES[p._rule];
     valCfg = { x, log: logScale, yfmt: axisKrw, tfmt: krw,
       series: [{ name: '납입 원금', color: '--s-paid', v: pickA(S.contr), dash: [5, 4], w: 1.5 }, { name: baseName(p), color: '--s-dca', v: pickA(B.vals) }, { name: NAMES[refRule(p._rule)], color: '--s-x2', v: pickA(Rf.vals), w: 1.25 }, { name: nm, color: '--s-strat', v: pickA(S.vals) }] };
     chV.set(valCfg);
@@ -646,7 +663,7 @@ __UI_JS__
       series: [{ name: baseName(p), color: '--s-dca', v: pickA(ddOf(B.twr)) }, { name: NAMES[refRule(p._rule)], color: '--s-x2', v: pickA(ddOf(Rf.twr)), w: 1.25 }, { name: nm, color: '--s-strat', v: pickA(ddOf(S.twr)) }] });
     const bands = []; let cur = null;
     for (const i of idx) { const e = S.expo[i - i0]; const kind = !p.strategy || KEL ? null : e < 0.02 ? '--band-out' : null;
-      if (kind && cur && cur.color === kind) cur.to = D.day[i]; else { if (cur) bands.push(cur); cur = kind ? { from: D.day[i], to: D.day[i], color: kind } : null; } }
+      if (kind && cur && cur.color === kind) cur.to = HD.day[i]; else { if (cur) bands.push(cur); cur = kind ? { from: HD.day[i], to: HD.day[i], color: kind } : null; } }
     if (cur) bands.push(cur);
     const tp = p._rule === 'final' || p._rule === 'v1' || p._rule === 'tech' ? p : champP();
     $('volTitle').textContent = KEL ? '노출 (나스닥100 배수)' : '신호와 이탈 구간';
@@ -660,7 +677,7 @@ __UI_JS__
       series: [{ name: '켜진 기술 축', color: '--fg', v: idx.map(i => votesAt(tp, i)), w: 1.25 }], extra: p.strategy ? expoTip : null });
     chMac.set({ x, log: false, yMin: 0, yMax: 1, yfmt: v => Math.round(v * 100) + '%', tfmt: v => isFinite(v) ? pct(v, 0) : '–', bands,
       hlines: [{ y: p.useMacro && p.rule === 'final' ? p.macroTh : 0.5, label: `이탈 ${Math.round((p.useMacro && p.rule === 'final' ? p.macroTh : 0.5) * 100)}%`, color: '--bad' }],
-      series: [{ name: '매크로 경보 비율', color: '--fg', v: idx.map(i => D.ms[i]), w: 1.5 }] });
+      series: [{ name: '매크로 경보 비율', color: '--fg', v: idx.map(i => HD.ms[i]), w: 1.5 }] });
     clearTimeout(lateTimer); lateTimer = setTimeout(() => { renderLog(); renderCompare(i0, i1, last); }, 0);
   }
   let lateTimer = 0;

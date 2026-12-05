@@ -145,7 +145,7 @@ function runBT(D, i0, i1, p, wantLog) {
   const KELLY = p.strategy && p.rule === 'kelly';
   const LX = KELLY ? D.lx3 : D.lx, LV = KELLY ? 3 : 2;
   const px = [LX, D.ix, D.lx3];
-  let cash = 0, realized = 0, pending = 0, contributed = 0, taxesPaid = 0, fees = 0;
+  let cash = 0, realized = 0, pending = 0, dueTax = 0, contributed = 0, taxesPaid = 0, fees = 0;
   let tgtE = 2, nReb = 0, lastTgt = NaN, regime = 'in', vpk = 0, exits = 0, partial = false, lastEntry = -1e9, outSince = 0, fKeep = 1, halfPending = false, slow = false, qT = 1;
   const log = [];
   const L = (i, type, msg) => { if (wantLog) log.push({ d: D.day[i], type, msg }); };
@@ -203,23 +203,24 @@ function runBT(D, i0, i1, p, wantLog) {
   for (let i = i0; i <= i1; i++) {
     const k = i - i0;
     if (i > i0) cash *= 1 + Math.max(D.tb[i] - p.cashHaircut, 0) * (1 - p.divTax) / 252;
-    const startVal = (i > i0) ? valKRW(i) : 0;
-    // tax payment in June
-    if (pending > 0 && D.month[i] >= 6 && (i === i0 || D.month[i - 1] < 6 || D.year[i] !== D.year[i - 1])) {
-      const usd = pending / D.fx[i];
-      if (cash < usd) { const short = usd - cash; const qv = sharesOf(1) * D.ix[i];
-        if (qv > 0) sell(1, Math.min(short + 1e-9, qv), i);
-        if (cash < usd && sharesOf(2) > 0) sell(2, Math.min(usd - cash + 1e-9, sharesOf(2) * D.lx3[i]), i);
-        if (cash < usd) sell(0, usd - cash + 1e-9, i); }
-      cash -= usd; taxesPaid += pending; L(i, 'tax', `양도세 납부 ${fmt(pending)}`); pending = 0;
+    // Pay tax from net proceeds (gross up for the sell fee). An insolvent account carries an explicit payable, never negative cash.
+    if (pending > 0 && D.month[i] >= 6 && (i === i0 || D.month[i - 1] < 6 || D.year[i] !== D.year[i - 1])) { dueTax += pending; pending = 0; }
+    if (dueTax > 1e-7) {
+      const usd = dueTax / D.fx[i];
+      for (const a of [1, 2, 0]) if (cash < usd - 1e-10 && sharesOf(a) > 0) sell(a, Math.min((usd - cash) / (1 - p.fee), sharesOf(a) * px[a][i]), i);
+      const paid = Math.min(cash, usd);
+      cash = Math.max(0, cash - paid); const paidKRW = paid * D.fx[i]; taxesPaid += paidKRW; dueTax = Math.max(0, dueTax - paidKRW);
+      if (dueTax < 1e-7) dueTax = 0;
+      if (paidKRW > 0) L(i, 'tax', `양도세 납부 ${fmt(paidKRW)}` + (dueTax > 0 ? ` · 미납 ${fmt(dueTax)}` : ''));
     }
-    const j = i > i0 ? i - 1 : i0;
-    const check = !p.weeklyCheck || (i > i0 && D.week[i] !== D.week[i - 1]);
+    // Even on the selected first day use the preceding close. No preceding bar means no signal.
+    const j = Math.max(0, i - 1);
+    const check = i > 0 && (!p.weeklyCheck || (i > i0 && D.week[i] !== D.week[i - 1]));
     const VS = (D.vols && D.vols[p.volMeasure]) || D.rv;
     if (KELLY) {
       // on each check day (signal from the previous close), rebalance only when the holding is off target by more than the band
-      const chk = i === i0 || p.check === 'd' || (p.check === 'w' ? D.week[i] !== D.week[i - 1]
-        : D.month[i] !== D.month[i - 1] && (D.month[i] - 1) % (+String(p.check).slice(1) || 1) === 0);
+      const chk = i > 0 && (i === i0 || p.check === 'd' || (p.check === 'w' ? D.week[i] !== D.week[i - 1]
+        : D.month[i] !== D.month[i - 1] && (D.month[i] - 1) % (+String(p.check).slice(1) || 1) === 0));
       if (chk) {
         const e = i > i0 ? targetFrom(D, p, j, tgtE) : Math.max(0, Math.min(p.maxLev, kellyTarget(D, p, j)));
         lastTgt = e;
@@ -374,11 +375,11 @@ function runBT(D, i0, i1, p, wantLog) {
       if (KELLY) { const [wa, wb] = mixOf(tgtE); toQ = wa; toP = wb; }
       else if (p.strategy && p.contribAlways) { toQ = 1; toP = 0; }
       else if (p.strategy && p.rule === 'final' && !p.exitSig && regime === 'in' && (p.slowSig || p.slowMA > 0) && slow) { toQ = 0; toP = 1; }
-      else if (p.strategy && p.rule === 'final' && !p.exitSig && regime === 'in' && p.boostSig && p.boostSig[i > i0 ? i - 1 : i0]) { toQ = 0; toP = 0; buy(2, usd, i); }
+      else if (p.strategy && p.rule === 'final' && !p.exitSig && regime === 'in' && p.boostSig && (i > 0 && p.boostSig[j])) { toQ = 0; toP = 0; buy(2, usd, i); }
       else if (p.strategy && p.rule === 'final' && !p.exitSig && regime === 'in' && p.qldTarget) { toQ = qT; toP = 0; }
-      else if (p.strategy && p.rule === 'final' && !p.exitSig && regime === 'in' && p.pauseSig && p.pauseSig[i > i0 ? i - 1 : i0]) { toQ = 0; toP = 0; }
+      else if (p.strategy && p.rule === 'final' && !p.exitSig && regime === 'in' && p.pauseSig && (i > 0 && p.pauseSig[j])) { toQ = 0; toP = 0; }
       //   contribSig (S22): research hook (0/1 by signal day); while out of the market, contributions buy QLD on days it is set
-      else if (p.strategy && p.rule === 'final' && !p.exitSig && regime === 'out' && p.contribSig) { toQ = p.contribSig[i > i0 ? i - 1 : i0] ? 1 : (p.contribOut || 0); toP = (1 - toQ) * p.parkQQQ; }
+      else if (p.strategy && p.rule === 'final' && !p.exitSig && regime === 'out' && p.contribSig) { toQ = (i > 0 && p.contribSig[j]) ? 1 : (p.contribOut || 0); toP = (1 - toQ) * p.parkQQQ; }
       else if (p.strategy && p.rule === 'final' && !p.exitSig && regime === 'out') { toQ = p.contribOut || 0; toP = (1 - toQ) * p.parkQQQ; }
       else if (p.strategy && regime === 'out') { toQ = partial ? 1 - p.exitFrac : 0; toP = (1 - toQ) * p.parkQQQ; }
       else if (p.strategy && regime === 'staged') { toQ = p.reentryFrac; toP = (1 - p.reentryFrac) * p.parkQQQ; }
@@ -410,15 +411,15 @@ function runBT(D, i0, i1, p, wantLog) {
     expo[k] = v > 0 ? (sharesOf(0) * LX[i] + sharesOf(2) * D.lx3[i]) * D.fx[i] / v : 0;
     expoTot[k] = v > 0 ? (LV * sharesOf(0) * LX[i] + sharesOf(1) * D.ix[i] + 3 * sharesOf(2) * D.lx3[i]) * D.fx[i] / v : 0; tgtS[k] = lastTgt;
     if (k === 0) twr[k] = 1; else {
-      const base = prevVal + flowToday;
-      twr[k] = twr[k - 1] * (base > 0 ? v / base : 1);
+      // Contribution is executed at the close; remove it from end value, not add it to beginning value.
+      twr[k] = twr[k - 1] * (prevVal > 0 ? (v - flowToday) / prevVal : 1);
     }
     prevVal = v;
   }
   // liquidation
   const i = i1; let gainLiq = 0;
   for (let a = 0; a < 3; a++) for (const [sh, ck] of lots[a]) gainLiq += sh * (px[a][i] * D.fx[i] * (1 - p.fee) - ck);
-  const liqTax = Math.max(realized + gainLiq - p.deduct, 0) * p.taxRate + pending;
+  const liqTax = Math.max(realized + gainLiq - p.deduct, 0) * p.taxRate + pending + dueTax;
   const finalAfter = (sharesOf(0) * LX[i] * (1 - p.fee) + sharesOf(1) * D.ix[i] * (1 - p.fee) + sharesOf(2) * D.lx3[i] * (1 - p.fee) + cash) * D.fx[i] - liqTax;
   flows.push([D.day[i], finalAfter]);
   const irr = xirr(flows);
@@ -430,7 +431,7 @@ function runBT(D, i0, i1, p, wantLog) {
   }
   const yrs = (D.day[i1] - D.day[i0]) / 365.25;
   return { regime, vpk, finalAfter, finalPre: vals[n1 - 1], contributed, irr, twrCagr: Math.pow(twr[n1 - 1], 1 / yrs) - 1,
-    mddValue: mddV, mddTwr: mddT, nReb, tgtE, expoTot, tgtS, hold: [sharesOf(0) * LX[i1], sharesOf(1) * D.ix[i1], cash], worstVsPaid: worst, taxesPaid, liqTax, fees, exits, log,
+    mddValue: mddV, mddTwr: mddT, nReb, tgtE, expoTot, tgtS, hold: [sharesOf(0) * LX[i1], sharesOf(1) * D.ix[i1], cash], worstVsPaid: worst, taxesPaid, liqTax, unpaidTax: dueTax, fees, exits, log,
     vals, contr, expo, twr };
 }
 
@@ -455,12 +456,12 @@ function holdBT(D, i0, i1, p) {
     A.forEach(([key, px], a) => { const x = sh[a] * px[i]; v += x; ex += LEV[key] * x; if (key === 't') vt = x; });
     v *= D.fx[i];
     vals[k] = v; contr[k] = contributed; expo[k] = v > 0 ? ex * D.fx[i] / v : 0; wT[k] = v > 0 ? vt * D.fx[i] / v : 0;
-    if (k === 0) twr[k] = 1; else { const base = prevVal + inKRW; twr[k] = twr[k - 1] * (base > 0 ? v / base : 1); }
+    if (k === 0) twr[k] = 1; else { twr[k] = twr[k - 1] * (prevVal > 0 ? (v - inKRW) / prevVal : 1); }
     prevVal = v;
   }
   const i = i1; let gain = 0, gross = 0;
   A.forEach(([key, px], a) => { const net = sh[a] * px[i] * (1 - p.fee) * D.fx[i]; gross += net; gain += net - cost[a]; });
-  const liqTax = Math.max(gain - p.deduct, 0) * p.taxRate, finalAfter = gross - liqTax;
+  const liqTax = Math.max(gain - p.deduct, 0) * p.taxRate + unpaidTax, finalAfter = gross - liqTax;
   flows.push([D.day[i], finalAfter]);
   let pk = 0, mddV = 0, pkT = 0, mddT = 0, worst = 0;
   for (let k = 0; k < n1; k++) {
@@ -487,7 +488,7 @@ function mixBT(D, i0, i1, px, p) {
   const sh = [0, 0], basis = [0, 0]; // basis = total KRW cost of current shares
   const n1 = i1 - i0 + 1, vals = new Float64Array(n1), contr = new Float64Array(n1), twr = new Float64Array(n1), expo = new Float64Array(n1), wT = new Float64Array(n1), expoInv = new Float64Array(n1), cashW = new Float64Array(n1);
   const fmtK = x => { const a = Math.abs(x), s = x < 0 ? '−' : ''; return a >= 1e8 ? s + (a / 1e8).toFixed(2) + '억원' : s + Math.round(a / 1e4).toLocaleString('ko-KR') + '만원'; };
-  const flows = []; let stage = 0, lowNoted = false, nTrim = 0, nUp = 0, cash = 0, cashMax = 0, contributed = 0, prevVal = 0, fees = 0, realized = 0, taxesPaid = 0, nReb = 0;
+  const flows = []; let stage = 0, lowNoted = false, nTrim = 0, nUp = 0, cash = 0, cashMax = 0, contributed = 0, prevVal = 0, fees = 0, realized = 0, taxesPaid = 0, unpaidTax = 0, nReb = 0;
   const log = [];
   const valUSD = i => sh[0] * P[0][i] + sh[1] * P[1][i] + cash;
   const expoAt = i => { const v = valUSD(i); return v > 0 ? (LV[0] * sh[0] * P[0][i] + LV[1] * sh[1] * P[1][i]) / v : p.target; };
@@ -600,11 +601,17 @@ function mixBT(D, i0, i1, px, p) {
     if (lastOfYear && i !== i1) {
       const tax = Math.max(realized - p.deduct, 0) * p.taxRate; realized = 0;
       if (tax > 0) log.push({ d: D.day[i], type: 'tax', msg: `${D.year[i]}년 실현 차익 양도세 ${fmtK(tax)}` });
-      if (tax > 0) { let usd = tax / D.fx[i]; const c = Math.min(cash, usd); cash -= c; usd -= c; const v = sh[0] * P[0][i] + sh[1] * P[1][i]; if (usd > 0 && v > 0) { const fr = Math.min(1, usd / v); for (const a of [0, 1]) sell(a, sh[a] * P[a][i] * fr, i); } taxesPaid += tax; }
+      unpaidTax += tax;
+      if (unpaidTax > 0) {
+        const usd = unpaidTax / D.fx[i], v = sh[0] * P[0][i] + sh[1] * P[1][i];
+        if (cash < usd && v > 0) { const fr = Math.min(1, (usd - cash) / ((1 - p.fee) * v)); for (const a of [0, 1]) cash += sell(a, sh[a] * P[a][i] * fr, i); }
+        const paid = Math.min(cash, usd); cash = Math.max(0, cash - paid); taxesPaid += paid * D.fx[i]; unpaidTax = Math.max(0, unpaidTax - paid * D.fx[i]);
+        if (unpaidTax < 1e-7) unpaidTax = 0;
+      }
     }
     const v = valUSD(i) * D.fx[i]; cashMax = Math.max(cashMax, v > 0 ? cash * D.fx[i] / v : 0);
     vals[k] = v; contr[k] = contributed; expo[k] = expoAt(i); expoInv[k] = invAt(i); cashW[k] = v > 0 ? cash * D.fx[i] / v : 0; wT[k] = v > 0 ? sh[0] * P[0][i] * D.fx[i] / v : 0;
-    if (k === 0) twr[k] = 1; else { const base = prevVal + inKRW; twr[k] = twr[k - 1] * (base > 0 ? v / base : 1); }
+    if (k === 0) twr[k] = 1; else { twr[k] = twr[k - 1] * (prevVal > 0 ? (v - inKRW) / prevVal : 1); }
     prevVal = v;
   }
   const i = i1; let gross = cash * D.fx[i], gain = realized;

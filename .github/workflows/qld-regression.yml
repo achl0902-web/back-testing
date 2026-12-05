@@ -16,7 +16,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - run: python3 -m py_compile qld/scripts/build.py
+      - run: python3 -m pip install pandas
+      - run: python3 -m py_compile qld/scripts/build.py qld/scripts/history_quality.py qld/scripts/fetch_macro.py
+      - run: python3 -m unittest discover -s qld/scripts -p 'test_history_quality.py'
+      - run: node qld/research/lib/test_tax.js
       - run: python3 -m unittest discover -s qld/scripts -p 'test_forecast_public.py'
       - run: node --test qld/src/*.test.js
 
