@@ -278,16 +278,28 @@ missing_series = [nm for nm in ('ndx', 'qqq') if last > base_last and series_las
 if qqq_proxy_dates: missing_series.append('qqq-return-proxy')
 if missing_series and '--offline' not in sys.argv: STALE = True
 def file_last(name):
+    # Use the last finite observation by the signal date, not blank/future rows.
+    import math
     try:
-        with open(P('data', 'macro', f'{name}.csv')) as fh: return fh.read().strip().rsplit('\n', 1)[-1].split(',')[0][:10]
-    except Exception: return None
+        with open(P('data', 'macro', f'{name}.csv')) as fh:
+            dates = []
+            for row in csv.reader(fh):
+                if len(row) < 2: continue
+                try:
+                    day = dt.date.fromisoformat(row[0][:10]).isoformat()
+                    if day <= last and math.isfinite(float(row[1])): dates.append(day)
+                except (ValueError, TypeError): pass
+            return max(dates, default=None)
+    except OSError: return None
 macro_last = {k: file_last(k) for k in ['BAA10Y', 'AAA10Y', 'T10Y3M', 'DFF', 'STLFSI4', 'NFCIRISK', 'VIXCLS', 'VXVCLS', 'ICSA', 'SAHMREALTIME', 'Y_DXY', 'Y_RUT', 'Y_SPX', 'Y_COPPER', 'Y_GOLD', 'PPIACO', 'DCOILWTICO']}
+# Diagnostic only: publication delays can be legitimate.
+macro_age_days = {k: ((dt.date.fromisoformat(last) - dt.date.fromisoformat(v)).days if v else None) for k,v in macro_last.items()}
 # Consumer-side expiry: the next completed trading session invalidates this snapshot,
 # even when the producer job did not run. Use the same cutoff as expected_session().
 from zoneinfo import ZoneInfo
 valid_until = dt.datetime.combine(nxt, dt.time(16, 30), tzinfo=ZoneInfo('America/New_York')).isoformat()
 fresh = dict(data_last=last, expected_last=exp.isoformat(), stale=STALE, missing_sessions=missing[:10], missing_series=missing_series, valid_until=valid_until, series_last=series_last,
-             series_source=SRC, qqq_proxy_dates=qqq_proxy_dates[:20], macro_last=macro_last, checked=now_utc.strftime('%Y-%m-%dT%H:%MZ'))
+             series_source=SRC, qqq_proxy_dates=qqq_proxy_dates[:20], macro_last=macro_last, macro_age_days=macro_age_days, checked=now_utc.strftime('%Y-%m-%dT%H:%MZ'))
 if STALE: print(f'STALE: data ends {last}, last NYSE session {exp} (missing {len(missing)})', file=sys.stderr)
 RESEARCH_ONLY = '--research' in sys.argv  # research/refresh_data.py: rebuild data only, never touch status.json or alert.md
 prev = {}

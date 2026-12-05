@@ -11,8 +11,10 @@ def read(p):
 def align(s,idx,lag=0,stale=90):
     if not len(s): return pd.Series(np.nan,index=idx)
     s=s.copy();s.index=s.index+pd.Timedelta(days=lag);s=s[~s.index.duplicated(keep="last")].sort_index()
-    a=s.reindex(idx.union(s.index)).ffill().reindex(idx)
-    a[idx>s.index.max()+pd.Timedelta(days=stale)]=np.nan
+    grid=idx.union(s.index)
+    a=s.reindex(grid).ffill().reindex(idx)
+    seen=pd.Series(s.index,index=s.index).reindex(grid).ffill().reindex(idx)
+    a[(idx-seen)>pd.Timedelta(days=stale)]=np.nan
     return a
 def z(a):
     r=a.rolling(756,min_periods=252)

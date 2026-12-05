@@ -46,7 +46,7 @@ def write_merged(path, header, rows):
     return len(old)
 
 for s in FRED:
-    if fails >= 3:
+    if fails >= 3 and s != 'NASDAQ100':
         log.append(f'FRED {s}: skipped after 3 consecutive failures'); continue
     done = False
     for u in URLS:
@@ -66,7 +66,7 @@ for s in FRED:
             time.sleep(2)
         if done:
             break
-    fails = 0 if done else fails + 1
+    if s != 'NASDAQ100': fails = 0 if done else fails + 1
 
 # ---------- direct official sources (not via FRED) ----------
 DIRECT = {

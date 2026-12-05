@@ -461,7 +461,7 @@ function holdBT(D, i0, i1, p) {
   }
   const i = i1; let gain = 0, gross = 0;
   A.forEach(([key, px], a) => { const net = sh[a] * px[i] * (1 - p.fee) * D.fx[i]; gross += net; gain += net - cost[a]; });
-  const liqTax = Math.max(gain - p.deduct, 0) * p.taxRate + unpaidTax, finalAfter = gross - liqTax;
+  const liqTax = Math.max(gain - p.deduct, 0) * p.taxRate, finalAfter = gross - liqTax;
   flows.push([D.day[i], finalAfter]);
   let pk = 0, mddV = 0, pkT = 0, mddT = 0, worst = 0;
   for (let k = 0; k < n1; k++) {
@@ -616,7 +616,7 @@ function mixBT(D, i0, i1, px, p) {
   }
   const i = i1; let gross = cash * D.fx[i], gain = realized;
   for (const a of [0, 1]) { const net = sh[a] * P[a][i] * (1 - p.fee) * D.fx[i]; gross += net; gain += net - basis[a]; }
-  const liqTax = Math.max(gain - p.deduct, 0) * p.taxRate, finalAfter = gross - liqTax;
+  const liqTax = Math.max(gain - p.deduct, 0) * p.taxRate + unpaidTax, finalAfter = gross - liqTax;
   flows.push([D.day[i], finalAfter]);
   let pk = 0, mddV = 0, pkT = 0, mddT = 0, worst = 0;
   for (let k = 0; k < n1; k++) {
@@ -625,7 +625,7 @@ function mixBT(D, i0, i1, px, p) {
     if (contr[k] > 0) worst = Math.min(worst, vals[k] / contr[k] - 1);
   }
   const yrs = (D.day[i1] - D.day[i0]) / 365.25;
-  return { finalPre: vals[n1 - 1], finalAfter, liqTax, taxesPaid, contributed, irr: xirr(flows), twrCagr: Math.pow(twr[n1 - 1], 1 / yrs) - 1,
+  return { finalPre: vals[n1 - 1], finalAfter, liqTax, taxesPaid, unpaidTax, contributed, irr: xirr(flows), twrCagr: Math.pow(twr[n1 - 1], 1 / yrs) - 1,
     mddTwr: mddT, mddValue: mddV, worstVsPaid: worst, fees, nReb, nTrim, nUp, log, cashMax, cashEnd: cash, vals, contr, twr, expo, wT, expoInv, cashW };
 }
 
