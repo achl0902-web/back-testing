@@ -28,6 +28,7 @@ jobs:
       - run: python qld/independent_audit/independent.py audit-output/raw.json audit-output/baseline.json audit-output
       - run: python -m pip install yfinance
       - run: python qld/independent_audit/actual_etf.py audit-output/raw.json frozen audit-output/actual
+      - run: python qld/independent_audit/pit_audit.py audit-output/raw.json frozen audit-output/pit
       - uses: actions/upload-artifact@v4
         if: always()
         with:
