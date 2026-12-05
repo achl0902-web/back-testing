@@ -1,0 +1,33 @@
+name: QLD independent reproduction (read-only)
+on:
+  pull_request:
+    paths:
+      - 'qld/independent_audit/**'
+      - '.github/workflows/qld-independent-audit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 9f0608fbaa6c0b0498694e5c3ddb95f520848b14
+          path: frozen
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python -m unittest discover -s qld/independent_audit -p 'test_*.py' -v
+      - run: node qld/independent_audit/baseline.cjs frozen audit-output
+      - run: python qld/independent_audit/independent.py audit-output/raw.json audit-output/baseline.json audit-output
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qld-independent-reconciliation
+          path: audit-output/
