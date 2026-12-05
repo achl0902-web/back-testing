@@ -33,7 +33,7 @@ def share(Z):
     return ((Z>1).sum(axis=1)/n).where(n>=5).round(3)
 def clean(a):return [None if pd.isna(x) else float(x) for x in a]
 def countdiff(a,b):
-    a=pd.Series(a);b=pd.Series(b)
+    a=pd.Series(a).reset_index(drop=True);b=pd.Series(b).reset_index(drop=True)
     m=(a.notna()!=b.notna())|((a-b).abs()>1e-8)
     return int(m.sum())
 def first(folder,n,idx,lag,transform=None):
@@ -63,7 +63,6 @@ def first(folder,n,idx,lag,transform=None):
     frame=frame.sort_values(["a","obs"]);frame=frame[frame.obs==frame.obs.cummax()]
     s=pd.Series(frame.v.values,index=pd.DatetimeIndex(frame.a))
     aligned=align(s,idx,0)
-    latest=read(folder.parent.parent.parent/"data"/"macro"/(n+".csv")) if False else None
     meta=dict(rows=len(x),obs_first=str(x.date.min().date()),obs_last=str(x.date.max().date()),release_first=str(x.realtime_start.min().date()),release_last=str(x.realtime_start.max().date()),late=int((x.realtime_start>x.date+pd.Timedelta(days=lag)).sum()),valid_days=int(aligned.notna().sum()),hash=hashlib.sha256(p.read_bytes()).hexdigest())
     return aligned,meta
 def ppi_vintage(folder,idx):
