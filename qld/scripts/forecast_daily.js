@@ -15,6 +15,7 @@ const ROOT = path.join(__dirname, '..');
 const F = require(path.join(ROOT, 'src', 'forecast.js')), X = require(path.join(ROOT, 'src', 'fsim.js')), G = require(path.join(ROOT, 'src', 'fselect.js'));
 const VF = require(path.join(ROOT, 'src', 'fverify.js')), P4 = require(path.join(ROOT, 'src', 'fphase4.js')), M3 = require(path.join(ROOT, 'src', 'fm3.js'));
 const FH = require(path.join(ROOT, 'src', 'fhealth.js'));
+const FG = require(path.join(ROOT, 'src', 'fgates.js'));
 const MODEL = 'fsim-2.1';   // 예측 방식이 바뀌면 올린다(원장·채점이 버전을 구분)
 const raw = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
 const L = require(path.join(ROOT, 'src', 'fledger.js'));
@@ -39,6 +40,7 @@ const LBL = Object.fromEntries(F.ITEMS);
 function dateAfter(tt, h) { if (h == null || h > H) return null; if (h === 0) return F.ISO(D.day[tt]); const k = Array.from(D.day.slice(tt + 1, tt + 1 + h));
   return F.ISO(k.length >= h ? k[h - 1] : F.sessionsAfter(k.length ? k[k.length - 1] : D.day[tt], h - k.length).pop()); }
 
+const tradeAfter = h => { const signal = dateAfter(t,h); return signal ? F.ISO(F.sessionsAfter(F.DAY(signal),1)[0]) : null; };
 // 항목마다 시작 상태(오늘 종가 신호까지 처리한 뒤)와 모델 선택. 복귀·이탈의 now는 지금 실제 보유(체결 기준)
 const sels = {}; for (const [k] of F.ITEMS) { const st = S.A[k][t]; sels[k] = { start: st, sel: G.selectProb(g, k, st, t) }; }
 const regPrice = sels.regime.sel.cand.split(':')[0];
@@ -68,7 +70,7 @@ for (const [k] of F.ITEMS) {
     episodes: vr.rps.ciB1.episode.groups, blocks: vr.rps.ciB1.block.groups,
     beatsB1: vr.rps.ciB1.episode.lo > 0 && vr.rps.ciB1.block.lo > 0 } : null;
   if (isReg) Object.assign(it, { next: start, confirmed: confirmed ? { type: confirmed, signalDate: F.ISO(D.day[t]), tradeDate: dateAfter(t, 1) } : null,
-    scope: start ? 'technical-exit-only' : 'reentry' });
+    scope: start ? 'technical-exit-only' : 'reentry', tradeDate: tradeAfter(r.p) });
   items.push(it);
 }
 // 복귀 병목: 고른 복귀 모델과 같은 5,000개 경로. 표시 확률과 개수가 하나라도 다르면 싣지 않는다
@@ -85,6 +87,7 @@ if (reg && reg.start === 0 && !confirmed) {
       bottleneck.validity = M3.validity(); }
   }
 }
+const reentryGates = reg.start === 0 && !confirmed ? FG.build(S,t,fc,MODEL,[{cand:reg.cand,w:1}],N,h=>dateAfter(t,h)) : null;
 // ---------- Shadow M3: 오늘 예측(표시하지 않음, 원장에 따로 기록) ----------
 let shadow = null;
 if (sel3) {
@@ -106,7 +109,7 @@ if (sel3) {
       ciB0: { episode: [vr.rps.ciB0.episode.lo, vr.rps.ciB0.episode.hi], block: [vr.rps.ciB0.block.lo, vr.rps.ciB0.block.hi] },
       episodes: vr.rps.ciB1.episode.groups, blocks: vr.rps.ciB1.block.groups, beatsB1: vr.rps.ciB1.episode.lo > 0 && vr.rps.ciB1.block.lo > 0,
       from: VR3.from, period: 'M3 개발 구간(2010~)', base: vr.base, confirm: vr.confirm } : null;
-    if (isReg) Object.assign(it, { next: start, confirmed: confirmed ? { type: confirmed, signalDate: F.ISO(D.day[t]), tradeDate: dateAfter(t, 1) } : null, scope: start ? 'technical-exit-only' : 'reentry' });
+    if (isReg) Object.assign(it, { next: start, confirmed: confirmed ? { type: confirmed, signalDate: F.ISO(D.day[t]), tradeDate: dateAfter(t, 1) } : null, scope: start ? 'technical-exit-only' : 'reentry', tradeDate: tradeAfter(m.p) });
     sitems.push(it);
   }
   // M3 복귀 병목: 구성 모델마다 같은 5,000경로로 조건 완화 효과를 계산(혼합 중앙값을 넘김)해 혼합 가중치로 섞는다
@@ -126,7 +129,7 @@ if (sel3) {
       }
     }
   }
-  shadow = { model: M3.MODEL, method: 'M3', cfg: M3.CFG, prereg: '41687b8', display: false, grid: { from: M3FROM, step: M3STEP, n: g3.ts.length, nmc: g3.nmc }, items: sitems, bottleneck: sbn };
+  shadow = { model: M3.MODEL, method: 'M3', cfg: M3.CFG, prereg: '41687b8', display: false, grid: { from: M3FROM, step: M3STEP, n: g3.ts.length, nmc: g3.nmc }, items: sitems, bottleneck: sbn, reentryGates: sr.start === 0 && !confirmed ? FG.build(S,t,fc,M3.MODEL,s.a===s.b?[{cand:s.a,w:1}]:[{cand:s.a,w:s.w},{cand:s.b,w:1-s.w}],N,h=>dateAfter(t,h)) : null };
 }
 // 앞날 창 안의 일정
 const last = fc.fut[H - 1], ev = [];
@@ -193,7 +196,7 @@ const recent = Object.values(latestOf).sort((a, b) => a.date < b.date ? 1 : -1).
     return [k, { now: r.items[k]?.now, date: dateAfter(tt, r.items[k]?.p), res }]; })) }; });
 
 const forecast = { v: 2, date: fc.date, H, ck: X.CK, nmc: N, nmcGrid: X.NMC, model: MODEL, rev: rec.rev ?? 0, issuedAt: rec.issuedAt ?? null, quantile: 'first-h-cdf-ge',
-  bottleneck, vxn: isFinite(S.vxn[t]) ? +S.vxn[t].toFixed(1) : null, items, trend: thr, events: ev,
+  bottleneck, reentryGates, vxn: isFinite(S.vxn[t]) ? +S.vxn[t].toFixed(1) : null, items, trend: thr, events: ev,
   cons: Object.keys(cons).length ? S.EV.ppi_consensus : null, cpiDates: S.cpiOK, recent, live, liveLatest, logN: log.length, scoredFrom: calib.scoredFrom,
   shadow };
 calib.phase2 = VR;
