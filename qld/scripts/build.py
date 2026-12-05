@@ -383,20 +383,9 @@ status = dict(date=last, strategy='v2', regime=s['regime'], next=s['next'],
               macroNow={m['k']: m['z'] for m in macro_now}, macro_ok=macro_ok,
               built=built, sources=used, added_rows=added)
 status.update(fresh=fresh, stale=fresh['stale'])
-if fc_out:  # 웹 '오늘' 화면용 요약 (전체 표·검증·기록은 페이지와 data/forecast_log.json·forecast_calib.json)
-    f = fc_out['forecast']
-    ITEM_KEYS = ('k', 'label', 'now', 'date', 'q1', 'q3', 'cdf', 'skill', 'cand', 'candLabel', 'fallback', 'selN', 'skillN', 'mae',
-                 'cnt', 'mcse', 'start', 'reliability', 'next', 'confirmed', 'scope',   # 1단계(2026-12-04) 추가
-                 'verify')                                                            # 2단계(2026-12-04) 추가
-    status['forecast'] = dict(v=2, date=f['date'], H=f['H'], ck=f['ck'], nmc=f.get('nmc'), bottleneck=f.get('bottleneck'), vxn=f['vxn'], trend=f['trend'], events=f['events'][:6],
-                              nmcGrid=f.get('nmcGrid'), model=f.get('model'), rev=f.get('rev'), issuedAt=f.get('issuedAt'), quantile=f.get('quantile'),
-                              items=[{k: x[k] for k in ITEM_KEYS if k in x} for x in f['items']])
-    if f.get('shadowFailure'): status['forecast']['shadowFailure'] = True
-    sh = f.get('shadow')
-    if sh:  # Shadow M3(2026-12-05): 표시하지 않는 병행 예측. 같은 항목 필드 + mix(구성 모델·가중치), 병목은 basis·validity 포함
-        status['forecast']['shadow'] = dict(model=sh['model'], method=sh['method'], display=False, prereg=sh.get('prereg'), grid=sh['grid'], bottleneck=sh.get('bottleneck'),
-                                            live=sh.get('live'), timing=sh.get('timing'), operational=sh.get('operational'),
-                                            items=[{k: x[k] for k in ITEM_KEYS + ('mix',) if k in x} for x in sh['items']])
+if fc_out:  # web Today projection, tested separately from data collection
+    from forecast_public import public_forecast
+    status['forecast'] = public_forecast(fc_out['forecast'])
 status['title'] = (f"[QLD] {last} 다음 거래일 " + ('이탈: QLD 전량 매도 → SGOV' if action and action['type'] == 'exit' else '복귀: SGOV 전량 → QLD')
                    if action else f"[QLD] {last} {NAME[status['regime']]}")
 
