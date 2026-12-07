@@ -1,4 +1,4 @@
-fetched 2026-12-06 06:58 UTC
+fetched 2026-12-07 08:41 UTC
 FRED NASDAQ100: TimeoutError The read operation timed out via https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQ100
 FRED NASDAQ100: TimeoutError The read operation timed out via https://fred.stlouisfed.org/series/NASDAQ100/downloaddata/NASDAQ100.csv
 FRED BAA10Y: skipped after 3 consecutive failures
@@ -76,20 +76,20 @@ FRED-API TB3MS: ok 1115 rows 1934-01-01..2026-11-01
 FRED-API FEDFUNDS: ok 869 rows 1954-07-01..2026-11-01
 FRED-API M2SL: ok 814 rows 1959-01-01..2026-10-01
 FRED-API WALCL: ok 1251 rows 2002-12-18..2026-12-02
-YAHOO N225 ^N225: ok 11537 rows 1980-01-04..2026-12-04 (Adj Close)
-YAHOO GDAXI ^GDAXI: ok 9847 rows 1987-12-30..2026-12-04 (Adj Close)
-YAHOO KS11 ^KS11: ok 7380 rows 1996-12-11..2026-12-04 (Adj Close)
-YAHOO FTSE ^FTSE: ok 10845 rows 1984-01-03..2026-12-04 (Adj Close)
-YAHOO HSI ^HSI: ok 9855 rows 1986-12-31..2026-12-04 (Adj Close)
-YAHOO STOXX50E ^STOXX50E: ok 4936 rows 2007-03-30..2026-12-04 (Adj Close)
+YAHOO N225 ^N225: ok 11538 rows 1980-01-04..2026-12-07 (Adj Close)
+YAHOO GDAXI ^GDAXI: ok 9848 rows 1987-12-30..2026-12-07 (Adj Close)
+YAHOO KS11 ^KS11: ok 7381 rows 1996-12-11..2026-12-07 (Adj Close)
+YAHOO FTSE ^FTSE: ok 10846 rows 1984-01-03..2026-12-07 (Adj Close)
+YAHOO HSI ^HSI: ok 9856 rows 1986-12-31..2026-12-07 (Adj Close)
+YAHOO STOXX50E ^STOXX50E: ok 4937 rows 2007-03-30..2026-12-07 (Adj Close)
 YAHOO MOVE ^MOVE: ok 5950 rows 2002-11-12..2026-12-04 (Adj Close)
 YAHOO TNX ^TNX: ok 11764 rows 1980-01-02..2026-12-04 (Adj Close)
 YAHOO TLT TLT: ok 6128 rows 2002-07-30..2026-12-04 (Adj Close)
 YAHOO SOX ^SOX: ok 8203 rows 1994-05-04..2026-12-04 (Adj Close)
 YAHOO VIX3M ^VIX3M: ok 5130 rows 2006-07-17..2026-12-04 (Adj Close)
-YAHOO DXY DX-Y.NYB: ok 11957 rows 1980-01-02..2026-12-04 (Adj Close)
-YAHOO COPPER HG=F: ok 6596 rows 2000-08-30..2026-12-04 (Adj Close)
-YAHOO GOLD GC=F: ok 6592 rows 2000-08-30..2026-12-04 (Adj Close)
+YAHOO DXY DX-Y.NYB: ok 11958 rows 1980-01-02..2026-12-07 (Adj Close)
+YAHOO COPPER HG=F: ok 6597 rows 2000-08-30..2026-12-07 (Adj Close)
+YAHOO GOLD GC=F: ok 6593 rows 2000-08-30..2026-12-07 (Adj Close)
 YAHOO RUT ^RUT: ok 9884 rows 1987-09-10..2026-12-04 (Adj Close)
 YAHOO SPX ^GSPC: ok 11828 rows 1980-01-02..2026-12-04 (Adj Close)
 YAHOO QQQ QQQ: ok 6979 rows 1999-03-10..2026-12-04 (Adj Close)

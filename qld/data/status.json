@@ -77,7 +77,7 @@
   "cugold": -0.38
  },
  "macro_ok": true,
- "built": "2026-12-05 17:17 KST",
+ "built": "2026-12-07 17:43 KST",
  "sources": [
   "yahoo(5/5)"
  ],
@@ -103,6 +103,7 @@
    "tb": "yahoo",
    "vix": "yahoo"
   },
+  "qqq_proxy_dates": [],
   "macro_last": {
    "BAA10Y": "2026-12-03",
    "AAA10Y": "2026-12-03",
@@ -118,9 +119,30 @@
    "Y_RUT": "2026-12-04",
    "Y_SPX": "2026-12-04",
    "Y_COPPER": "2026-12-04",
-   "Y_GOLD": "2026-12-04"
+   "Y_GOLD": "2026-12-04",
+   "PPIACO": "2026-10-01",
+   "DCOILWTICO": "2026-12-01"
   },
-  "checked": "2026-12-05T08:15Z"
+  "macro_age_days": {
+   "BAA10Y": 1,
+   "AAA10Y": 1,
+   "T10Y3M": 0,
+   "DFF": 1,
+   "STLFSI4": 7,
+   "NFCIRISK": 7,
+   "VIXCLS": 1,
+   "VXVCLS": 1,
+   "ICSA": 6,
+   "SAHMREALTIME": 33,
+   "Y_DXY": 0,
+   "Y_RUT": 0,
+   "Y_SPX": 0,
+   "Y_COPPER": 0,
+   "Y_GOLD": 0,
+   "PPIACO": 64,
+   "DCOILWTICO": 3
+  },
+  "checked": "2026-12-07T08:41Z"
  },
  "stale": false,
  "forecast": {
@@ -487,8 +509,8 @@
   ],
   "nmcGrid": 100,
   "model": "fsim-2.1",
-  "rev": 7,
-  "issuedAt": "2026-12-05T08:17:41.917Z",
+  "rev": 8,
+  "issuedAt": "2026-12-07T08:43:23.861Z",
   "quantile": "first-h-cdf-ge",
   "items": [
    {
@@ -1743,13 +1765,13 @@
     }
    },
    "timing": {
-    "grid": 29.9,
-    "verify": 12.7,
-    "gridM3": 46.3,
-    "prepareM3": 5.2,
+    "grid": 37.2,
+    "verify": 15.2,
+    "gridM3": 57.3,
+    "prepareM3": 6.2,
     "verifyM3": 0.2,
-    "live": 0.5,
-    "total": 101.8
+    "live": 0.6,
+    "total": 125.3
    },
    "operational": {
     "ok": true,
