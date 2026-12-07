@@ -1,28 +1,45 @@
 /* 두 페이지(index·hold)가 함께 쓰는 스타일. 색 토큰, 기본 배치, 표, 차트, 기록. 페이지 고유 스타일은 각 템플릿에. */
 :root {
-  /* 판단 일지·시세판과 같은 톤: 60 바탕 · 30 패널 · 10 형광 포인트. 기본 블랙 라임,
-     <html data-palette>로 에스프레소 민트·스톰 오렌지·코발트 옐로(stock-advisor-web assets/theme.js가 정함). 라이트 모드 없음. */
+  /* 판단 일지·시세판과 같은 화면 모양(Look) 5종: 그래파이트(기본)·미드나이트·스톤·포슬린·에디토리얼.
+     <html data-palette>는 stock-advisor-web assets/theme.js가 정함. 이전 id(black·espresso·storm·cobalt)는 그 파일이 새 모양으로 옮긴다. */
   color-scheme: dark;
-  --bg: #000000; --surface: #121212; --sunken: #1c1c1c; --fg: #f2f2f2; --muted: #b4b4b4; --faint: #8a8a8a; --line: #262626; --control: #3a3a3a; --active: #262626;
-  --accent: #c8ff2e; --accent-ink: #000000; --link: #c8ff2e;
-  --s-strat: #c8ff2e; --s-dca: #8c8c8c; --s-paid: #5c5c5c; --s-x1: #5ab8ff; --s-x2: #d99a3c;
-  --good: #3fc07a; --good-bg: #172a1d; --warn: #e2a63b; --warn-bg: #2b2213; --bad: #e5566f; --bad-bg: #2c1a20;
-  --band-out: rgba(229, 86, 111, 0.12); --band-staged: rgba(226, 166, 59, 0.12); --sel-fill: rgba(200, 255, 46, 0.12);
+  --bg: #000000; --surface: #161618; --sunken: #1f1f21; --fg: #f5f5f7; --muted: #acacb3; --faint: #8e8e94; --line: #2a2a2d; --control: #7c7c82; --active: #2a2a2d;
+  --accent: #f5f5f7; --accent-ink: #000000; --link: #f5f5f7;
+  --s-strat: #f5f5f7; --s-dca: #8c8c8c; --s-paid: #5c5c5c; --s-x1: #5ab8ff; --s-x2: #d99a3c;
+  --good: #3fc07a; --good-bg: #172a1d; --warn: #ffd15c; --warn-bg: #2b2413; --bad: #ff6b5e; --bad-bg: #2c1a1a;
+  --band-out: rgba(255, 107, 94, 0.12); --band-staged: rgba(255, 209, 92, 0.12); --sel-fill: rgba(245, 245, 247, 0.10);
   --shadow-tip: 0 4px 14px rgba(0, 0, 0, 0.5);
   --f-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
   --f-num: "Space Grotesk", "IBM Plex Sans KR", system-ui, sans-serif;
 }
-:root[data-palette="espresso"] {
-  --bg: #140f0b; --surface: #201913; --sunken: #2b221a; --fg: #f4ede5; --muted: #c0ae9b; --faint: #a69584; --line: #3a2e24; --control: #4d3e31; --active: #3a2e24;
-  --accent: #6cf5cf; --accent-ink: #140f0b; --link: #6cf5cf; --s-strat: #6cf5cf; --sel-fill: rgba(108, 245, 207, 0.12);
+:root[data-palette="midnight"] {
+  --bg: #0a0f1c; --surface: #121a2b; --sunken: #1a2338; --fg: #e9eef8; --muted: #afbbd3; --faint: #8d9ab4; --line: #24304a; --control: #7887aa; --active: #24304a;
+  --accent: #9cc8ff; --accent-ink: #0a0f1c; --link: #9cc8ff; --s-strat: #9cc8ff; --s-x1: #b9a6ff; --sel-fill: rgba(156, 200, 255, 0.12);
+  --warn: #f5cc6a; --bad: #ff7a70; --band-out: rgba(255, 122, 112, 0.12);
 }
-:root[data-palette="storm"] {
-  --bg: #3a3e44; --surface: #17181b; --sunken: #25272b; --fg: #f3f4f6; --muted: #b9bec6; --faint: #9aa0a8; --line: #2f3237; --control: #4a4f56; --active: #2f3237;
-  --accent: #ff5f00; --accent-ink: #120800; --link: #ff8a3d; --s-strat: #ff5f00; --sel-fill: rgba(255, 95, 0, 0.14);
+:root[data-palette="stone"] {
+  --bg: #141311; --surface: #1d1b18; --sunken: #26231f; --fg: #eee9e0; --muted: #b8b1a5; --faint: #999286; --line: #34302b; --control: #857c6e; --active: #34302b;
+  --accent: #a9c7a1; --accent-ink: #141311; --link: #a9c7a1; --s-strat: #a9c7a1; --sel-fill: rgba(169, 199, 161, 0.12);
+  --warn: #e5c163; --bad: #f08468; --band-out: rgba(240, 132, 104, 0.12);
 }
-:root[data-palette="cobalt"] {
-  --bg: #18204a; --surface: #0c1029; --sunken: #1a2150; --fg: #eef0ff; --muted: #b2b8e0; --faint: #939ac6; --line: #252d5c; --control: #343d72; --active: #252d5c;
-  --accent: #ffd60a; --accent-ink: #1a1500; --link: #ffd60a; --s-strat: #ffd60a; --s-x1: #8db4ff; --sel-fill: rgba(255, 214, 10, 0.12);
+:root[data-palette="porcelain"] {
+  color-scheme: light;
+  --bg: #f6f6f3; --surface: #ffffff; --sunken: #efefec; --fg: #17181a; --muted: #4a4c50; --faint: #636569; --line: #deded9; --control: #7e8084; --active: #e6e6e2;
+  --accent: #17181a; --accent-ink: #ffffff; --link: #2563c9;
+  --s-strat: #17181a; --s-dca: #8a8c90; --s-paid: #b8babd; --s-x1: #2563c9; --s-x2: #b26a12;
+  --good: #1d7a45; --good-bg: #e3f2e8; --warn: #865900; --warn-bg: #f7efd9; --bad: #bf2e22; --bad-bg: #f9e5e2;
+  --band-out: rgba(191, 46, 34, 0.08); --band-staged: rgba(134, 89, 0, 0.08); --sel-fill: rgba(23, 24, 26, 0.06);
+  --shadow-tip: 0 4px 14px rgba(0, 0, 0, 0.12);
+}
+:root[data-palette="editorial"] {
+  color-scheme: light;
+  --bg: #f5f2ec; --surface: #fbf9f5; --sunken: #efebe3; --fg: #1a1a18; --muted: #5c5a55; --faint: #6a665e; --line: #d9d3c7; --control: #7f7a70; --active: #e9e4da;
+  --accent: #1a1a18; --accent-ink: #f5f2ec; --link: #2f5e9e;
+  --s-strat: #1a1a18; --s-dca: #8f8b83; --s-paid: #c2bcb0; --s-x1: #2f5e9e; --s-x2: #9a6b12;
+  --good: #2f6b3f; --good-bg: #e4eadf; --warn: #7e560a; --warn-bg: #f1e8d3; --bad: #b4382a; --bad-bg: #f3e1db;
+  --band-out: rgba(180, 56, 42, 0.08); --band-staged: rgba(126, 86, 10, 0.08); --sel-fill: rgba(26, 26, 24, 0.06);
+  --shadow-tip: 0 4px 14px rgba(0, 0, 0, 0.12);
+  --f-num: "Noto Serif KR", "Noto Serif CJK KR", "Nanum Myeongjo", "AppleMyungjo", serif;
 }
 * { box-sizing: border-box; }
 html, body { overflow-x: clip; }
