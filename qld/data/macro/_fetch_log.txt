@@ -1,4 +1,4 @@
-fetched 2026-12-08 05:01 UTC
+fetched 2026-12-08 05:13 UTC
 FRED NASDAQ100: TimeoutError The read operation timed out via https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQ100
 FRED NASDAQ100: TimeoutError The read operation timed out via https://fred.stlouisfed.org/series/NASDAQ100/downloaddata/NASDAQ100.csv
 FRED BAA10Y: skipped after 3 consecutive failures
@@ -87,9 +87,9 @@ YAHOO TNX ^TNX: ok 11765 rows 1980-01-02..2026-12-07 (Adj Close)
 YAHOO TLT TLT: ok 6129 rows 2002-07-30..2026-12-07 (Adj Close)
 YAHOO SOX ^SOX: ok 8204 rows 1994-05-04..2026-12-07 (Adj Close)
 YAHOO VIX3M ^VIX3M: ok 5131 rows 2006-07-17..2026-12-07 (Adj Close)
-YAHOO DXY DX-Y.NYB: ok 11958 rows 1980-01-02..2026-12-07 (Adj Close)
-YAHOO COPPER HG=F: ok 6597 rows 2000-08-30..2026-12-07 (Adj Close)
-YAHOO GOLD GC=F: ok 6593 rows 2000-08-30..2026-12-07 (Adj Close)
+YAHOO DXY DX-Y.NYB: ok 11959 rows 1980-01-02..2026-12-08 (Adj Close)
+YAHOO COPPER HG=F: ok 6598 rows 2000-08-30..2026-12-08 (Adj Close)
+YAHOO GOLD GC=F: ok 6594 rows 2000-08-30..2026-12-08 (Adj Close)
 YAHOO RUT ^RUT: ok 9885 rows 1987-09-10..2026-12-07 (Adj Close)
 YAHOO SPX ^GSPC: ok 11829 rows 1980-01-02..2026-12-07 (Adj Close)
 YAHOO QQQ QQQ: ok 6980 rows 1999-03-10..2026-12-07 (Adj Close)

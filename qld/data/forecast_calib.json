@@ -3674,12 +3674,12 @@
   }
  },
  "timing": {
-  "grid": 38.1,
-  "verify": 15.2,
-  "gridM3": 59,
-  "prepareM3": 6.4,
+  "grid": 29.9,
+  "verify": 12.6,
+  "gridM3": 46,
+  "prepareM3": 5.2,
   "verifyM3": 0.2,
-  "live": 0.7,
-  "total": 128.5
+  "live": 0.5,
+  "total": 101.2
  }
 }
