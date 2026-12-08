@@ -2,10 +2,11 @@ name: qld-daily-update
 
 on:
   schedule:
-    # 22:30 UTC Mon-Fri = 07:30 KST Tue-Sat, after the US close
-    - cron: "30 22 * * 1-5"
-    # second pass two hours later in case a data source was late (alerts are sent once per date)
-    - cron: "30 0 * * 2-6"
+    # GitHub 예약 실행은 몇 시간씩 늦거나 빠진다(2026-12-08: 22:30·00:30 둘 다 안 돎, 평소에도 3~10시간 지연).
+    # 미국장 마감 뒤(21:17 UTC)부터 한국 밤(13:17 UTC)까지 매시 시도하고, 이미 최신이면 check 작업에서 바로 끝낸다.
+    # 혼잡한 정각·30분을 피해 17분. 알림 이슈는 날짜당 한 번만 연다.
+    - cron: "17 21-23 * * 1-5"
+    - cron: "17 0-13 * * 2-6"
   workflow_dispatch: {}
   push:
     branches: [main]
@@ -22,7 +23,30 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  check:
+    # 예약 실행만: status.json 유효 기한(fresh.valid_until)이 아직 남았으면 이미 최신이라 건너뛴다
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.c.outputs.run }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: qld/data/status.json
+          sparse-checkout-cone-mode: false
+      - id: c
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, datetime as dt
+          try:
+              due = dt.datetime.fromisoformat(json.load(open("qld/data/status.json"))["fresh"]["valid_until"])
+              print("run=" + ("true" if dt.datetime.now(dt.timezone.utc) >= due else "false"))
+          except Exception:
+              print("run=true")
+          PY
+
   build:
+    needs: check
+    if: github.event_name != 'schedule' || needs.check.outputs.run == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
