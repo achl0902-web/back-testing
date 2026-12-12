@@ -11,6 +11,9 @@ test('ledger read errors fail closed, older records survive',()=>{
  const items=Object.fromEntries(['vol','crash','trend','expand','infl','regime'].map(k=>[k,{now:0,p:10,cdf:[.1,.5,.8,.9,1]}]));
  const old=[{v:1,date:'2026-12-03',legacy:true},{v:2,date:'2026-12-04',items}];
  fs.writeFileSync(p,JSON.stringify(old));assert.deepEqual(readLedger(p),old);
+ const paired={...old[1],model:'fsim-2.1',rev:1,displayModel:'fsim-3.0-m3',shadow:{model:'fsim-3.0-m3',operational:{ok:true},items}};
+ fs.writeFileSync(p,JSON.stringify([...old,paired]));assert.deepEqual(readLedger(p),[...old,paired]);
+ fs.writeFileSync(p,JSON.stringify([...old,{...paired,shadow:null}]));assert.throws(()=>readLedger(p),/invalid display ledger/);
  const duplicate=[...old,{...old[1],rev:0}]; fs.writeFileSync(p,JSON.stringify(duplicate));assert.throws(()=>readLedger(p),/duplicate/);
  const broken=structuredClone(old);broken[1].items.vol.cdf=[.2,.1,.8,.9,1];fs.writeFileSync(p,JSON.stringify(broken));assert.throws(()=>readLedger(p),/invalid forecast ledger item/);
  } finally {fs.rmSync(d,{recursive:true,force:true});}

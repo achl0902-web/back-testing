@@ -512,7 +512,7 @@ __UI_JS__
     $('fcLog').querySelector('tbody').innerHTML = FC.recent.map(r => `<tr><th scope="row">${md(r.date)}</th>${['vol', 'crash', 'trend', 'expand', 'infl', 'regime'].map(k => { const it = r.items[k];
       return `<td><span class="num">${it && it.date ? mdS(it.date) : '유지'}</span><br>${res(it && it.res)}</td>`; }).join('')}</tr>`).join('');
     const L = FC.items.filter(x => FC.live[x.k] && FC.live[x.k].n).map(x => `${x.label} ${FC.live[x.k].hit}/${FC.live[x.k].n}`).join(', ');
-    $('fcLogNote').textContent = `실제 예측 ${FC.logN}건 저장(data/forecast_log.json, 최근 10건). 칸: 예상한 날 / 결과(맞음 = ±1거래일, +3일 = 실제가 3거래일 늦게 바뀜). ` + (L ? `채점 끝난 예측 중 ±1거래일 적중: ${L}.` : '아직 채점이 끝난 예측이 없습니다.');
+    $('fcLogNote').textContent = `${FC.model} 실제 예측 ${FC.logN}건(data/forecast_log.json, 최근 10건${FC.model==='fsim-3.0-m3'?', 최초 유효 동시 발행 기준':''}). 칸: 예상한 날 / 결과(맞음 = ±1거래일, +3일 = 실제가 3거래일 늦게 바뀜). ` + (L ? `채점 끝난 예측 중 ±1거래일 적중: ${L}.` : '아직 채점이 끝난 예측이 없습니다.');
   }
 
   // ---------- today (always the champion with research defaults, whatever the sliders say) ----------

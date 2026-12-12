@@ -15,6 +15,14 @@ class PublicForecastTest(unittest.TestCase):
         self.assertEqual(out['shadow']['reentryGates']['model'],'fsim-3.0-m3')
         self.assertFalse(out['shadow']['display'])
         self.assertNotIn('mix',out['items'][0])
+        f.update(model='fsim-3.0-m3', items=f['shadow']['items'], reentryGates=f['shadow']['reentryGates'],
+                 display={'model':'fsim-3.0-m3'}, legacy={'model':'fsim-2.1','items':[row],'reentryGates':gates})
+        f['shadow']['display']=True
+        promoted=public_forecast(f)
+        self.assertEqual(promoted['items'][0]['mix'],{'w':.5})
+        self.assertEqual(promoted['legacy']['items'],[row])
+        self.assertTrue(promoted['shadow']['display'])
+        self.assertEqual(promoted['reentryGates']['model'],'fsim-3.0-m3')
         del f['shadow']; del f['reentryGates']
         self.assertIsNone(public_forecast(f)['reentryGates'])
 
