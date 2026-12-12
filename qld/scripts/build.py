@@ -325,7 +325,7 @@ if infl_ok and not RESEARCH_ONLY:
             if fr.returncode != 0: raise RuntimeError(fr.stderr[-800:])
             return json.loads(fr.stdout.strip().splitlines()[-1])
         try:
-            fc_out = run_forecast(os.environ.copy())
+            fc_out = run_forecast(dict(os.environ, FC_DISPLAY_FRESH='0' if STALE else '1'))
         except Exception as shadow_error:
             if os.environ.get('FC_M3') == '0': raise
             print('Shadow forecast failed; retrying unchanged fsim-2.1:', type(shadow_error).__name__, shadow_error, file=sys.stderr)

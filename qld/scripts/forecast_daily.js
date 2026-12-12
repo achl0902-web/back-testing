@@ -9,12 +9,13 @@
 // 한 번 돌려 내고, 복귀 병목 분석(reentryBottleneck)도 같은 5,000개 경로로 계산한다.
 //
 // Shadow Mode(2026-12-05 승인, src/fm3.js): 4단계 확인을 통과한 M3(시간감쇠 + 계층 + 점진 혼합)을 연구와 같은 1988년 격자로 함께 계산해
-// forecast.shadow와 원장(rec.shadow)에 따로 남긴다. 화면에 표시하는 예측·병목·검증(items, bottleneck)은 fsim-2.1 그대로다.
+// forecast.shadow와 원장(rec.shadow)에 따로 남긴다. 운영 게이트를 통과하면 M3 전체를 표시하며, 기존 모델은 계속 병행 기록한다.
 const fs = require('fs'), path = require('path'), crypto = require('crypto'), cp = require('child_process');
 const ROOT = path.join(__dirname, '..');
 const F = require(path.join(ROOT, 'src', 'forecast.js')), X = require(path.join(ROOT, 'src', 'fsim.js')), G = require(path.join(ROOT, 'src', 'fselect.js'));
 const VF = require(path.join(ROOT, 'src', 'fverify.js')), P4 = require(path.join(ROOT, 'src', 'fphase4.js')), M3 = require(path.join(ROOT, 'src', 'fm3.js'));
 const FH = require(path.join(ROOT, 'src', 'fhealth.js'));
+const FD = require(path.join(ROOT, 'src', 'fdisplay.js'));
 const FG = require(path.join(ROOT, 'src', 'fgates.js'));
 const MODEL = 'fsim-2.1';   // 예측 방식이 바뀌면 올린다(원장·채점이 버전을 구분)
 const raw = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
@@ -136,7 +137,7 @@ const last = fc.fut[H - 1], ev = [];
 for (const [kind, nm] of [['fomc', 'FOMC 결정'], ['cpi', 'CPI'], ['ppi', 'PPI'], ['jobs', '고용']]) for (const s of S.EV[kind] || []) { const d = F.DAY(s); if (d > D.day[t] && d <= last) ev.push({ date: s, kind, name: nm }); }
 ev.sort((a, b) => a.date < b.date ? -1 : 1);
 
-// Operational checks must not change or promote the displayed model.
+// Check the unchanged base and shadow contract before choosing any display model.
 let operational = null;
 if (shadow) {
   try { operational = FH.check({items,bottleneck,shadow,ck:X.CK,nmc:N,confirmed,H}); }
@@ -153,11 +154,18 @@ const recItems = Object.fromEntries(items.map(x => [x.k, { now: x.now, start: x.
 // Shadow M3는 rec.shadow에 따로(표시 모델 items와 섞지 않음). 앞으로 같은 발행 기록끼리 실제 결과로 비교한다
 const recShadow = shadow ? { model: M3.MODEL, operational, items: Object.fromEntries(shadow.items.map(x => [x.k, { now: x.now, start: x.start, cand: x.cand, mix: { a: x.mix.a, b: x.mix.b, w: x.mix.w }, p: x.p, cdf: x.cdf }])) } : null;
 const same = log.filter(r => r.date === F.ISO(D.day[t])), prevRev = same.length ? same[same.length - 1] : null;
+// Canonical paired ledger: model/items always identify the fsim-2.1 calculation;
+// shadow identifies M3. displayModel identifies what was actually published.
+// Preserve old revisions and compare the first eligible paired issue, not later reissues.
+const nextRev = same.length ? Math.max(...same.map(r => r.rev ?? 0)) + 1 : 0;
+const candidate = {date:F.ISO(D.day[t]),rev:nextRev,model:MODEL,shadow:recShadow};
+const display = FD.choose({fresh:ENV.FC_DISPLAY_FRESH === '1',enabled:ENV.FC_DISPLAY_M3 !== '0',
+  operational, shadow, readiness:FH.readiness(log.concat([candidate]),day.map(F.ISO),5)});
 let rec;
-if (prevRev && prevRev.model === MODEL && prevRev.inputHash === inputHash && JSON.stringify(prevRev.items) === JSON.stringify(recItems) && JSON.stringify(prevRev.shadow || null) === JSON.stringify(recShadow)) rec = prevRev;
+if (prevRev && (prevRev.displayModel || MODEL) === display.model && prevRev.model === MODEL && prevRev.inputHash === inputHash && JSON.stringify(prevRev.items) === JSON.stringify(recItems) && JSON.stringify(prevRev.shadow || null) === JSON.stringify(recShadow)) rec = prevRev;
 else {
   rec = { v: 2, date: F.ISO(D.day[t]), rev: same.length ? Math.max(...same.map(r => r.rev ?? 0)) + 1 : 0, issuedAt: new Date().toISOString(), model: MODEL, gitSha,
-    inputHash, seed: D.day[t] * 7919 + 17, nmc: N, confirmed: confirmed || null, items: recItems, ...(recShadow ? { shadow: recShadow } : {}), ...(thr ? { thr } : {}) };
+    inputHash, seed: D.day[t] * 7919 + 17, nmc: N, confirmed: confirmed || null, displayModel: display.model, items: recItems, ...(recShadow ? { shadow: recShadow } : {}), ...(thr ? { thr } : {}) };
   log = log.concat([rec]).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : (a.rev ?? 0) - (b.rev ?? 0));   // 어떤 줄도 지우지 않는다
 }
 // ---------- 채점: 기간마다 그 기간이 지난 예측 전부(바뀐 것·안 바뀐 것 모두) ----------
@@ -190,15 +198,18 @@ if (shadow) {
   shadow.live = liveCompare;
   shadow.operational = {...operational, ...FH.readiness(log, day.map(F.ISO), 5)};
 }
-const recent = Object.values(latestOf).sort((a, b) => a.date < b.date ? 1 : -1).slice(0, 10).map(r => { const sc = scoreRec(r), tt = day.indexOf(F.DAY(r.date));
+function recentFor(rows, part) { return rows.slice().sort((a, b) => a.date < b.date ? 1 : -1).slice(0, 10).map(r => { const sc = scoreRec(r,part), tt = day.indexOf(F.DAY(r.date)), ri = part === 'shadow' ? r.shadow.items : r.items;
   return { date: r.date, rev: r.rev ?? 0, items: Object.fromEntries(F.ITEMS.map(([k]) => { const s = sc && sc[k];
-    const res = !s ? null : s.err != null ? { st: 'done', a: s.a ?? H + 1, err: s.err } : r.items[k] && r.items[k].p <= s.seen ? { st: 'late', seen: s.seen } : { st: 'wait', seen: s.seen };
-    return [k, { now: r.items[k]?.now, date: dateAfter(tt, r.items[k]?.p), res }]; })) }; });
+    const res = !s ? null : s.err != null ? { st: 'done', a: s.a ?? H + 1, err: s.err } : ri[k] && ri[k].p <= s.seen ? { st: 'late', seen: s.seen } : { st: 'wait', seen: s.seen };
+    return [k, { now: ri[k]?.now, date: dateAfter(tt, ri[k]?.p), res }]; })) }; }); }
+const recent = recentFor(Object.values(latestOf));
 
-const forecast = { v: 2, date: fc.date, H, ck: X.CK, nmc: N, nmcGrid: X.NMC, model: MODEL, rev: rec.rev ?? 0, issuedAt: rec.issuedAt ?? null, quantile: 'first-h-cdf-ge',
+const baseForecast = { v: 2, date: fc.date, H, ck: X.CK, nmc: N, nmcGrid: X.NMC, model: MODEL, rev: rec.rev ?? 0, issuedAt: rec.issuedAt ?? null, quantile: 'first-h-cdf-ge',
   bottleneck, reentryGates, vxn: isFinite(S.vxn[t]) ? +S.vxn[t].toFixed(1) : null, items, trend: thr, events: ev,
   cons: Object.keys(cons).length ? S.EV.ppi_consensus : null, cpiDates: S.cpiOK, recent, live, liveLatest, logN: log.length, scoredFrom: calib.scoredFrom,
   shadow };
+const forecast = FD.project(baseForecast,display,{recent:recentFor(withShadow,'shadow'),live:liveCompare.m3,logN:withShadow.length,nmcGrid:g3?.nmc});
+calib.displayModel = display.model;
 calib.phase2 = VR;
 if (VR3) { calib.shadow = { model: M3.MODEL, verify: VR3, live: liveCompare, operational: shadow?.operational }; }
 TIME.total = +((Date.now() - T00) / 1000).toFixed(1); calib.timing = TIME; if (shadow) shadow.timing = TIME;
