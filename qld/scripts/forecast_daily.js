@@ -212,7 +212,7 @@ const forecast = FD.project(baseForecast,display,{recent:recentFor(withShadow,'s
 calib.displayModel = display.model;
 calib.phase2 = VR;
 if (VR3) { calib.shadow = { model: M3.MODEL, verify: VR3, live: liveCompare, operational: shadow?.operational }; }
-TIME.total = +((Date.now() - T00) / 1000).toFixed(1); calib.timing = TIME; if (shadow) shadow.timing = TIME;
+TIME.total = +((Date.now() - T00) / 1000).toFixed(1); calib.timing = TIME; if (shadow) shadow.timing = TIME; if (forecast.shadow) forecast.shadow.timing = TIME;
 console.error('forecast timing ' + JSON.stringify(TIME));
 // Retain every original row in its original order, including legacy formats.
 console.log(JSON.stringify({ forecast, log: allLog.includes(rec) ? allLog : allLog.concat([rec]), calib }));
