@@ -15,6 +15,7 @@ function readLedger(path) {
       && Array.isArray(it.cdf) && it.cdf.length === 5
       && it.cdf.every((p,i) => Number.isFinite(p) && p >= 0 && p <= 1 && (!i || p >= it.cdf[i-1]));
     if (!keys.every(k => validItem(r.items[k]))) throw new Error('invalid forecast ledger item: ' + key);
+    if (r.displayModel !== undefined && (r.model !== 'fsim-2.1' || !['fsim-2.1','fsim-3.0-m3'].includes(r.displayModel) || (r.displayModel === 'fsim-3.0-m3' && (r.shadow?.model !== 'fsim-3.0-m3' || r.shadow?.operational?.ok !== true || !keys.every(k => validItem(r.shadow.items?.[k])))))) throw new Error('invalid display ledger record: ' + key);
     seen.add(key);
   }
   return rows;
