@@ -1,5 +1,5 @@
 {
- "built": "2026-12-11",
+ "built": "2026-12-13",
  "model": "fsim-2.1",
  "from": "2003-01-01",
  "step": 2,
@@ -1059,6 +1059,7 @@
    }
   }
  },
+ "displayModel": "fsim-3.0-m3",
  "phase2": {
   "method": "phase2-v1",
   "knn": 50,
@@ -3678,12 +3679,12 @@
   }
  },
  "timing": {
-  "grid": 26.2,
-  "verify": 10.7,
-  "gridM3": 41.3,
-  "prepareM3": 4.7,
+  "grid": 38.3,
+  "verify": 13.8,
+  "gridM3": 60.1,
+  "prepareM3": 6.5,
   "verifyM3": 0.2,
-  "live": 0.5,
-  "total": 89.6
+  "live": 0.7,
+  "total": 127.1
  }
 }
