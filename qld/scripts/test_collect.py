@@ -1,0 +1,129 @@
+#!/usr/bin/env python3
+"""Regression/failure tests for collect.py: collection success = required sessions present."""
+import datetime as dt, os, sys, unittest
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import collect
+from collect import assess, collect as run_collect, expected_session, sessions_between
+
+D = dt.date
+# Base last 2026-12-11 (Fri); expected 2026-12-14 (Mon). Required: ndx [12-14], qqq [12-11, 12-14].
+BASE, EXP = D(2026, 12, 11), D(2026, 12, 14)
+REQ = {'ndx': sessions_between(BASE, EXP), 'qqq': [BASE] + sessions_between(BASE, EXP)}
+FULL = {'ndx': {'2026-12-11': 100.0, '2026-12-14': 101.0},
+        'qqq': {'2026-12-11': 50.0, '2026-12-14': 50.5},
+        'fx': {'2026-12-14': 1400.0}, 'tb': {'2026-12-14': 0.04}, 'vix': {'2026-12-14': 20.0}}
+
+def providers(table):
+    """table: {provider_name: {series: (data, kind)}} -> provider list recording calls."""
+    calls = []
+    def make(name):
+        def fetch(series, start):
+            calls.append((name, series))
+            return table.get(name, {}).get(series, ({}, 'adj' if series == 'qqq' else 'close'))
+        return fetch
+    return [(name, make(name)) for name in table], calls
+
+def yahoo_only(series_data):
+    return providers({'yahoo': {nm: (dict(d), 'adj' if nm == 'qqq' else 'close')
+                                 for nm, d in series_data.items()}})
+
+class CollectTest(unittest.TestCase):
+    def test_all_normal(self):
+        prov, calls = yahoo_only(FULL)
+        series, sources, _ = run_collect(REQ, '2026-11-21', prov)
+        v = assess(BASE, EXP, series, EXP)
+        self.assertFalse(v['stale']); self.assertIsNone(v['failure'])
+        self.assertEqual(sources['qqq'], 'yahoo')
+        self.assertAlmostEqual(series['qqq']['2026-12-14'] / series['qqq']['2026-12-11'] - 1, 0.01)
+
+    def test_qqq_latest_missing_triggers_fallback_for_qqq_only(self):
+        # The 2026-12-15 incident: Yahoo returns QQQ through 12-11 only, everything else fresh.
+        stale_qqq = dict(FULL, qqq={'2026-12-09': 49.0, '2026-12-10': 49.5, '2026-12-11': 50.0})
+        plain = {'2026-12-09': 98.0, '2026-12-10': 99.0, '2026-12-11': 100.0, '2026-12-14': 101.0}
+        prov, calls = providers({
+            'yahoo': {nm: (dict(d), 'adj' if nm == 'qqq' else 'close') for nm, d in stale_qqq.items()},
+            'stooq': {'qqq': (plain, 'close')}})
+        series, sources, attempts = run_collect(REQ, '2026-11-21', prov)
+        self.assertIn(('stooq', 'qqq'), calls)
+        self.assertNotIn(('stooq', 'ndx'), calls)  # only the missing series is re-fetched
+        # Chained by returns onto the adjusted level: 50 * 101/100, not the plain level 101.
+        self.assertAlmostEqual(series['qqq']['2026-12-14'], 50.5)
+        self.assertEqual(sources['qqq'], 'stooq')
+        self.assertFalse(assess(BASE, EXP, series, EXP)['stale'])
+
+    def test_yahoo_past_data_only_is_not_success(self):
+        old = {nm: {'2026-12-11': list(d.values())[0]} for nm, d in FULL.items()}
+        prov, _ = yahoo_only(old)
+        series, _, _ = run_collect(REQ, '2026-11-21', prov)
+        v = assess(BASE, EXP, series, BASE)
+        self.assertTrue(v['stale']); self.assertEqual(v['failure']['kind'], 'data')
+        self.assertEqual(v['missing'], ['2026-12-14'])
+        self.assertIn('qqq', v['missing_series'])
+
+    def test_middle_session_missing(self):
+        base, exp = D(2026, 12, 9), D(2026, 12, 14)  # sessions 12-10, 12-11, 12-14
+        req = {'ndx': sessions_between(base, exp), 'qqq': [base] + sessions_between(base, exp)}
+        gap = dict(FULL, qqq={'2026-12-09': 49.0, '2026-12-14': 50.5})  # 12-10/12-11 missing
+        prov, _ = yahoo_only(gap)
+        series, _, _ = run_collect(req, '2026-11-19', prov)
+        # Appending stops at the first incomplete session (12-10), so last appended = base.
+        v = assess(base, exp, series, base)
+        self.assertTrue(v['stale'])
+        self.assertEqual(v['missing'], ['2026-12-10', '2026-12-11', '2026-12-14'])
+
+    def test_adjustment_basis_mismatch_rejected(self):
+        # Plain-close overlap contains a dividend drop: returns disagree -> reject, stay stale.
+        stale_qqq = dict(FULL, qqq={'2026-12-09': 49.0, '2026-12-10': 49.5, '2026-12-11': 50.0})
+        plain = {'2026-12-09': 98.0, '2026-12-10': 98.7, '2026-12-11': 100.0, '2026-12-14': 101.0}
+        prov, _ = providers({
+            'yahoo': {nm: (dict(d), 'adj' if nm == 'qqq' else 'close') for nm, d in stale_qqq.items()},
+            'nasdaq': {'qqq': (plain, 'close')}})
+        series, _, attempts = run_collect(REQ, '2026-11-21', prov)
+        self.assertNotIn('2026-12-14', series['qqq'])
+        self.assertEqual(attempts['qqq'][-1][1], 'rejected:return-basis-mismatch')
+        self.assertTrue(assess(BASE, EXP, series, BASE)['stale'])
+
+    def test_all_providers_fail(self):
+        prov, _ = providers({'yahoo': {}, 'stooq': {}, 'nasdaq': {}})
+        series, _, _ = run_collect(REQ, '2026-11-21', prov)
+        v = assess(BASE, EXP, series, BASE)
+        self.assertTrue(v['stale']); self.assertEqual(v['missing_series'], ['ndx', 'qqq'])
+
+    def test_previous_stale_then_recovery_and_repeat_same_day(self):
+        # Same required set collected twice (repeat run same trading day) is idempotent.
+        prov, _ = yahoo_only(FULL)
+        s1, _, _ = run_collect(REQ, '2026-11-21', prov)
+        s2, _, _ = run_collect(REQ, '2026-11-21', prov)
+        self.assertEqual(s1, s2)
+        self.assertFalse(assess(BASE, EXP, s2, EXP)['stale'])
+
+    def test_yahoo_retry_recovers_transient(self):
+        table = {'yahoo': {}, 'yahoo-retry': {nm: (dict(d), 'adj' if nm == 'qqq' else 'close')
+                                              for nm, d in FULL.items()}}
+        prov, calls = providers(table)
+        series, sources, _ = run_collect(REQ, '2026-11-21', prov)
+        self.assertFalse(assess(BASE, EXP, series, EXP)['stale'])
+        self.assertEqual(sources['ndx'], 'yahoo-retry')
+
+class CalendarTest(unittest.TestCase):
+    def test_holiday_and_weekend(self):
+        # 2026-12-25 Fri is Christmas; Sat 12-26 12:00 UTC -> expected Thu 12-24 (early close done).
+        self.assertEqual(expected_session(dt.datetime(2026, 12, 26, 12, tzinfo=dt.timezone.utc)), D(2026, 12, 24))
+        # Thanksgiving 2026-11-26 Thu; Fri 11-27 early close 13:00 ET = 18:00 UTC, final 18:30 UTC.
+        self.assertEqual(expected_session(dt.datetime(2026, 11, 27, 18, 0, tzinfo=dt.timezone.utc)), D(2026, 11, 25))
+        self.assertEqual(expected_session(dt.datetime(2026, 11, 27, 18, 31, tzinfo=dt.timezone.utc)), D(2026, 11, 27))
+
+    def test_dst_transitions(self):
+        # DST ends 2026-11-01; Mon 11-02 close 16:00 EST = 21:00 UTC, final 21:30 UTC.
+        self.assertEqual(expected_session(dt.datetime(2026, 11, 2, 21, 0, tzinfo=dt.timezone.utc)), D(2026, 10, 30))
+        self.assertEqual(expected_session(dt.datetime(2026, 11, 2, 21, 31, tzinfo=dt.timezone.utc)), D(2026, 11, 2))
+        # DST starts 2027-03-14; Mon 03-15 close 16:00 EDT = 20:00 UTC, final 20:30 UTC.
+        self.assertEqual(expected_session(dt.datetime(2027, 3, 15, 20, 0, tzinfo=dt.timezone.utc)), D(2027, 3, 12))
+        self.assertEqual(expected_session(dt.datetime(2027, 3, 15, 20, 31, tzinfo=dt.timezone.utc)), D(2027, 3, 15))
+
+    def test_intraday_not_expected(self):
+        # During US trading hours the expected session is still the previous close.
+        self.assertEqual(expected_session(dt.datetime(2026, 12, 15, 17, 0, tzinfo=dt.timezone.utc)), D(2026, 12, 14))
+
+if __name__ == '__main__':
+    unittest.main()

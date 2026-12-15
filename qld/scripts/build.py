@@ -5,11 +5,15 @@ Run from the repository root:
     python3 scripts/build.py            # writes site/index.html, site/status.json, data/status.json
 Outputs alert.md when the daily signal deserves attention (used by the workflow to open an issue).
 
-Data for days after data/base.json's last date:
-  1st choice : Yahoo Finance via yfinance  (^NDX close, QQQ adjusted close, KRW=X, ^IRX)
-  fallback   : public GitHub mirrors        (specterz/tqqq_161ma, kydchen/qqq-tqqq-signal-dashboard, datasets/exchange-rates)
+Data for days after data/base.json's last date (see scripts/collect.py):
+  Yahoo Finance via yfinance (^NDX close, QQQ adjusted close, KRW=X, ^IRX, ^VIX), retried per
+  missing series, then Stooq, then the Nasdaq official API. A series counts as collected only
+  when it covers the required NYSE sessions; plain-close QQQ fallbacks are accepted only as
+  validated returns chained onto the adjusted series, never spliced by level.
 """
 import csv, datetime as dt, json, os, subprocess, sys, tempfile
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__))))
+import collect
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 P = lambda *a: os.path.join(ROOT, *a)
@@ -23,142 +27,43 @@ iso = lambda n: (dt.date(1970, 1, 1) + dt.timedelta(days=n)).isoformat()
 base_last = iso(days[-1])
 start = (dt.date.fromisoformat(base_last) - dt.timedelta(days=20)).isoformat()
 
-ndx, qqq, tb, fx, vix = {}, {}, {}, {}, {}
-used = []
-
-# ---------- Yahoo first; public GitHub mirrors only when Yahoo misses a series (Yahoo wins where both have data) ----------
-def num(s):
-    return float(str(s).replace(',', '').strip())
-
-def mirrors():
-    work = tempfile.mkdtemp(prefix='qldsrc-')
-    repos = {'spz': 'https://github.com/specterz/tqqq_161ma',
-             'kyd': 'https://github.com/kydchen/qqq-tqqq-signal-dashboard',
-             'fx': 'https://github.com/datasets/exchange-rates'}
-    ok = {}
-    for k, url in repos.items():
-        r = subprocess.run(['git', 'clone', '-q', '--depth', '1', url, os.path.join(work, k)],
-                           capture_output=True, text=True, timeout=900)  # Shadow M3 격자(1988~) 추가로 약 3.5분(2026-12-05)
-        ok[k] = r.returncode == 0
-    if ok['kyd']:
-        for row in json.load(open(os.path.join(work, 'kyd/data/ndx-snapshot.json'))):
-            ndx[row['date'][:10]] = float(row['value'])
-        try:
-            for row in json.load(open(os.path.join(work, 'kyd/data/vix-snapshot.json'))):
-                vix[row['date'][:10]] = float(row['value'])
-        except Exception: pass
-        for row in json.load(open(os.path.join(work, 'kyd/data/qqq-snapshot.json'))):
-            if row.get('adjClose') is not None:
-                qqq[row['date'][:10]] = float(row['adjClose'])
-    if ok['spz']:
-        with open(os.path.join(work, 'spz/data/NDX.csv'), newline='') as f:
-            for row in csv.DictReader(f):
-                try: ndx[row['Date'][:10]] = num(row['Price'])
-                except Exception: pass
-        with open(os.path.join(work, 'spz/data/tbill_dgs3mo.csv'), newline='') as f:
-            for row in csv.DictReader(f):
-                try: tb[row['observation_date'][:10]] = num(row['DGS3MO']) / 100
-                except Exception: pass
-    if ok['fx']:
-        with open(os.path.join(work, 'fx/data/daily.csv'), newline='') as f:
-            for row in csv.DictReader(f):
-                if row.get('Country') == 'South Korea':
-                    try: fx[row['Date'][:10]] = num(row['Exchange rate'])
-                    except Exception: pass
-    if any(ok.values()):
-        used.append('github-mirrors')
-
-def yahoo():
-    try:
-        import yfinance as yf
-        import pandas as pd
-    except Exception as e:
-        print('yfinance unavailable:', e, file=sys.stderr); return []
-    def col(ticker, name):
-        try:
-            df = yf.download(ticker, start=start, auto_adjust=False, progress=False, threads=False)
-            if df is None or df.empty: return {}
-            if isinstance(df.columns, pd.MultiIndex):
-                df.columns = df.columns.get_level_values(0)
-            s = df[name].dropna()
-            return {d.strftime('%Y-%m-%d'): float(v) for d, v in s.items()}
-        except Exception as e:
-            print(f'yahoo {ticker} failed:', e, file=sys.stderr); return {}
-    got = []
-    for target, ticker, name, scale in [(ndx, '^NDX', 'Close', 1), (qqq, 'QQQ', 'Adj Close', 1),
-                                        (fx, 'KRW=X', 'Close', 1), (tb, '^IRX', 'Close', 0.01), (vix, '^VIX', 'Close', 1)]:
-        d = col(ticker, name)
-        if d:
-            got.append((target, {k: v * scale for k, v in d.items()}))
-    if got: used.append(f'yahoo({len(got)}/5)')
-    return got
-
-def stooq(names):
-    """Second public source (CSV, no key) for the series Yahoo did not return: ^NDX, QQQ, USD/KRW."""
-    import urllib.request
-    out = []
-    for target, sym in [(ndx, '%5Endx'), (qqq, 'qqq.us'), (fx, 'usdkrw')]:
-        nm = {id(ndx): 'ndx', id(qqq): 'qqq', id(fx): 'fx'}[id(target)]
-        if nm not in names: continue
-        try:
-            t = urllib.request.urlopen(urllib.request.Request(f'https://stooq.com/q/d/l/?s={sym}&i=d', headers={'User-Agent': 'Mozilla/5.0'}), timeout=30).read().decode()
-            d = {}
-            for row in csv.DictReader(t.splitlines()):
-                if row.get('Date', '') >= start and row.get('Close') not in (None, '', 'N/D'): d[row['Date']] = float(row['Close'])
-            if d: out.append((target, d))
-        except Exception as e:
-            print(f'stooq {sym} failed:', e, file=sys.stderr)
-    if out: used.append(f'stooq({len(out)}/{len(names)})')
-    return out
-
-SRC = {}  # series -> source that supplied its latest date
-NAMES = lambda t: {id(ndx): 'ndx', id(qqq): 'qqq', id(fx): 'fx', id(tb): 'tb', id(vix): 'vix'}[id(t)]
-if '--offline' not in sys.argv:  # --offline: 저장된 데이터만으로 페이지를 만든다 (로컬 미리보기·비교용)
-    got = yahoo()
-    have = {NAMES(t) for t, _ in got}
-    if len(got) < 5:  # 야후가 하나라도 비었을 때만 미러 3곳을 클론한다 (클론은 몇 분 걸림)
-        mirrors()
-        for t in (ndx, qqq, fx, tb, vix):
-            if t: SRC[NAMES(t)] = 'github-mirrors'
-    miss = {'ndx', 'qqq', 'fx'} - have
-    if miss: got += stooq(miss)   # 야후가 빠뜨린 가격·환율은 Stooq로 한 번 더
-    for target, d in got:  # 야후·Stooq 값이 미러보다 우선
-        # QQQ adjusted prices are rescaled after each dividend: only ratios matter, keep the series self-consistent
-        if target is qqq: qqq.clear()
-        if not target or max(d) >= max(target): SRC[NAMES(target)] = 'yahoo' if NAMES(target) in have else 'stooq'
-        target.update(d)
+now_utc = dt.datetime.now(dt.timezone.utc)
+exp = collect.expected_session(now_utc)
+cutoff = exp.isoformat()
+base_last_date = dt.date.fromisoformat(base_last)
+want_sessions = collect.sessions_between(base_last_date, exp)
+required = {'ndx': want_sessions,
+            'qqq': ([base_last_date] if collect.is_session(base_last_date) else []) + want_sessions}
+if '--offline' in sys.argv:  # 저장된 데이터만으로 페이지를 만든다 (로컬 미리보기·비교용)
+    series = {nm: {} for nm in collect.SERIES}; SRC = {}; used = []
+else:
+    series, SRC, attempts = collect.collect(required, start)
+    used = sorted({p for nm in collect.SERIES for p, _ in attempts[nm] if _ and 'rejected' not in str(_)})
+    for nm in collect.SERIES:
+        print(f"collect {nm}: last={max(series[nm], default=None)} via {SRC.get(nm)} attempts={attempts[nm]}", file=sys.stderr)
+ndx, qqq, fx, tb, vix = (series[nm] for nm in ('ndx', 'qqq', 'fx', 'tb', 'vix'))
+dropped = sorted(k for k in ndx if k > cutoff)
+if dropped: print(f'intraday bar dropped (close not final yet): {", ".join(dropped)}', file=sys.stderr)
 
 # ---------- append new rows ----------
 def ffill(series, date, prev):
     keys = [k for k in series if k <= date]
     return series[max(keys)] if keys else prev
 
-def closed_through(now_utc):
-    """Last New York date whose close is final. A run delayed into US trading hours would otherwise take Yahoo's live
-    price as today's close (2026-12-01·12-02), and the trade alert goes out only once per date."""
-    from zoneinfo import ZoneInfo
-    ny = now_utc.astimezone(ZoneInfo('America/New_York'))
-    return (ny.date() if (ny.hour, ny.minute) >= (16, 30) else ny.date() - dt.timedelta(days=1)).isoformat()
-cutoff = closed_through(dt.datetime.now(dt.timezone.utc))
-dropped = sorted(k for k in ndx if k > cutoff)
-if dropped: print(f'intraday bar dropped (close not final yet): {", ".join(dropped)}', file=sys.stderr)
-
 px, rq, tbl, fxl = list(base['px']), list(base['rq']), list(base['tb']), list(base['fx'])
 vxl = list(base.get('vix') or [None] * len(px))
 dd = list(base['dd'])
 prev_date, prev_px = base_last, px[-1]
 added = 0
-qqq_proxy_dates = []
-for d in sorted(k for k in ndx if base_last < k <= cutoff):
-    p = ndx[d]
-    if not (p > 0) or dt.date.fromisoformat(d).weekday() >= 5:
-        continue
-    if d in qqq and prev_date in qqq and qqq[d] > 0 and qqq[prev_date] > 0:
-        r = qqq[d] / qqq[prev_date] - 1
-    else:
-        r = p / prev_px - 1 + 0.003 / 252
-        qqq_proxy_dates.append(d)
-    n = (dt.date.fromisoformat(d) - dt.date(1970, 1, 1)).days
+for sess in want_sessions:
+    d = sess.isoformat()
+    p = ndx.get(d)
+    if not p or p <= 0:
+        break  # missing session: later days must not skip over it
+    if d not in qqq or prev_date not in qqq or qqq[d] <= 0 or qqq[prev_date] <= 0:
+        break  # no real QQQ adjusted return: never substitute an NDX proxy return
+    r = qqq[d] / qqq[prev_date] - 1
+    n = (sess - dt.date(1970, 1, 1)).days
     dd.append(n - days[-1]); days.append(n)
     px.append(round(p, 2)); rq.append(float('%.7g' % r))
     tbl.append(round(ffill(tb, d, tbl[-1]), 4)); fxl.append(round(ffill(fx, d, fxl[-1]), 2))
@@ -211,31 +116,9 @@ last = iso(days[-1])
 y, m, d_ = last.split('-')
 
 # ---------- freshness: compare the data's last close with the last completed NYSE session ----------
-def nyse_holidays(yr):
-    from datetime import date, timedelta as td
-    def obs(d):  # Saturday -> Friday, Sunday -> Monday
-        return d - td(1) if d.weekday() == 5 else d + td(1) if d.weekday() == 6 else d
-    def nth(mo, wd, k):  # k-th weekday wd of month (k = -1: last)
-        if k > 0: d = date(yr, mo, 1); d += td((wd - d.weekday()) % 7); return d + td(7 * (k - 1))
-        d = date(yr, mo + 1, 1) - td(1) if mo < 12 else date(yr, 12, 31); return d - td((d.weekday() - wd) % 7)
-    a = yr % 19; b, c = divmod(yr, 100); dd_ = (19 * a + b - b // 4 - (b - (8 * b + 13) // 25) + 15) % 30
-    e = (32 + 2 * (b % 4) + 2 * (c // 4) - dd_ - c % 4) % 7; f_ = dd_ + e - 7 * ((a + 11 * dd_ + 22 * e) // 451) + 114
-    easter = date(yr, f_ // 31, f_ % 31 + 1)
-    h = {nth(1, 0, 3), nth(2, 0, 3), easter - td(2), nth(5, 0, -1), obs(date(yr, 7, 4)), nth(9, 0, 1), nth(11, 3, 4), obs(date(yr, 12, 25))}
-    if date(yr, 1, 1).weekday() != 5: h.add(obs(date(yr, 1, 1)))   # New Year on Saturday is not observed
-    if yr >= 2022: h.add(obs(date(yr, 6, 19)))
-    return h
-def is_session(d): return d.weekday() < 5 and d not in nyse_holidays(d.year)
-def expected_session(now_utc):
-    from zoneinfo import ZoneInfo
-    ny = now_utc.astimezone(ZoneInfo('America/New_York')); d = ny.date()
-    if not (is_session(d) and (ny.hour, ny.minute) >= (16, 30)):
-        d -= dt.timedelta(days=1)
-        while not is_session(d): d -= dt.timedelta(days=1)
-    return d
 # weekDone: no NYSE session follows the last close in its (Sat..Fri) week, so the weekly RSI bar may close on it
 nxt = dt.date.fromisoformat(last) + dt.timedelta(days=1)
-while not is_session(nxt): nxt += dt.timedelta(days=1)
+while not collect.is_session(nxt): nxt += dt.timedelta(days=1)
 week_done = (days[-1] + 5) // 7 != ((nxt - dt.date(1970, 1, 1)).days + 5) // 7
 data = dict(d0=base['d0'], dd=dd, px=px, rq=rq, tb=tbl, fx=fxl, vix=vxl, ms=ms_l, weekDone=week_done, macroNow=macro_now, etf=etf)
 
@@ -264,19 +147,10 @@ if macro_ok and infl_ok:
         print('historical sensitivity unavailable:', type(e).__name__, str(e), file=sys.stderr)
 page_data_js = json.dumps(dict({k:v for k,v in data.items() if k != 'etf'}, history=history), separators=(',', ':'), allow_nan=False)
 hold_js = json.dumps({k: v for k, v in data.items() if k not in ('ms', 'macroNow', 'vix', 'ib', 'inflNow')}, separators=(',', ':'))
-now_utc = dt.datetime.now(dt.timezone.utc)
-exp = expected_session(now_utc)
-missing = []
-observed = {iso(n) for n in days}
-k = dt.date.fromisoformat(base_last) + dt.timedelta(days=1)
-while k <= exp:
-    if is_session(k) and k.isoformat() not in observed: missing.append(k.isoformat())
-    k += dt.timedelta(days=1)
-STALE = len(missing) > 0 and '--offline' not in sys.argv
-series_last = {nm: max((d for d in s if d <= cutoff), default=None) for nm, s in [('ndx', ndx), ('qqq', qqq), ('fx', fx), ('tb', tb), ('vix', vix)]}
-missing_series = [nm for nm in ('ndx', 'qqq') if last > base_last and series_last[nm] != last]
-if qqq_proxy_dates: missing_series.append('qqq-return-proxy')
-if missing_series and '--offline' not in sys.argv: STALE = True
+verdict = collect.assess(base_last_date, exp, series, dt.date.fromisoformat(last),
+                         offline='--offline' in sys.argv)
+missing, missing_series, series_last = verdict['missing'], verdict['missing_series'], verdict['series_last']
+STALE = verdict['stale']
 def file_last(name):
     # Use the last finite observation by the signal date, not blank/future rows.
     import math
@@ -294,12 +168,14 @@ def file_last(name):
 macro_last = {k: file_last(k) for k in ['BAA10Y', 'AAA10Y', 'T10Y3M', 'DFF', 'STLFSI4', 'NFCIRISK', 'VIXCLS', 'VXVCLS', 'ICSA', 'SAHMREALTIME', 'Y_DXY', 'Y_RUT', 'Y_SPX', 'Y_COPPER', 'Y_GOLD', 'PPIACO', 'DCOILWTICO']}
 # Diagnostic only: publication delays can be legitimate.
 macro_age_days = {k: ((dt.date.fromisoformat(last) - dt.date.fromisoformat(v)).days if v else None) for k,v in macro_last.items()}
-# Consumer-side expiry: the next completed trading session invalidates this snapshot,
-# even when the producer job did not run. Use the same cutoff as expected_session().
-from zoneinfo import ZoneInfo
-valid_until = dt.datetime.combine(nxt, dt.time(16, 30), tzinfo=ZoneInfo('America/New_York')).isoformat()
-fresh = dict(data_last=last, expected_last=exp.isoformat(), stale=STALE, missing_sessions=missing[:10], missing_series=missing_series, valid_until=valid_until, series_last=series_last,
-             series_source=SRC, qqq_proxy_dates=qqq_proxy_dates[:20], macro_last=macro_last, macro_age_days=macro_age_days, checked=now_utc.strftime('%Y-%m-%dT%H:%MZ'))
+# Consumer-side expiry: the next completed trading session invalidates this snapshot.
+# A stale snapshot is already due, so scheduled runs retry instead of waiting out valid_until.
+valid_until = (now_utc if STALE else collect.close_final(nxt)).isoformat()
+fresh = dict(data_last=last, expected_last=exp.isoformat(), stale=STALE, ok=not STALE,
+             failure=verdict['failure'], missing_sessions=missing[:10], missing_series=missing_series,
+             valid_until=valid_until, series_last=series_last,
+             series_source=SRC, qqq_proxy_dates=[], macro_last=macro_last, macro_age_days=macro_age_days,
+             checked=now_utc.strftime('%Y-%m-%dT%H:%MZ'))
 if STALE: print(f'STALE: data ends {last}, last NYSE session {exp} (missing {len(missing)})', file=sys.stderr)
 RESEARCH_ONLY = '--research' in sys.argv  # research/refresh_data.py: rebuild data only, never touch status.json or alert.md
 prev = {}
@@ -335,6 +211,12 @@ if infl_ok and not RESEARCH_ONLY:
     except Exception as e:
         print('forecast unavailable:', type(e).__name__, e, file=sys.stderr)
         raise
+if fc_out and fc_out['forecast'].get('shadowFailure'):
+    # M3 model failure is distinct from data-collection failure: fsim-2.1 still publishes,
+    # but the update is not fully OK while M3 display is down.
+    fresh['ok'] = False
+    if not fresh['failure']:
+        fresh['failure'] = dict(kind='model', detail='M3 shadow forecast failed; fsim-2.1 published, M3 display suspended')
 fc_js = json.dumps(fc_out['forecast'] if fc_out else None, ensure_ascii=False, separators=(',', ':'))
 assert '</script' not in fc_js
 built = dt.datetime.now(KST).strftime('%Y-%m-%d %H:%M KST')
