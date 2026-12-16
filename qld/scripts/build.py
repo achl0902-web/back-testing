@@ -14,6 +14,7 @@ Data for days after data/base.json's last date (see scripts/collect.py):
 import csv, datetime as dt, json, os, subprocess, sys, tempfile
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__))))
 import collect
+import transition_review
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 P = lambda *a: os.path.join(ROOT, *a)
@@ -295,8 +296,7 @@ status.update(fresh=fresh, stale=fresh['stale'])
 if fc_out:  # web Today projection, tested separately from data collection
     from forecast_public import public_forecast
     status['forecast'] = public_forecast(fc_out['forecast'])
-status['title'] = (f"[QLD] {last} 다음 거래일 " + ('이탈: QLD 전량 매도 → SGOV' if action and action['type'] == 'exit' else '복귀: SGOV 전량 → QLD')
-                   if action else f"[QLD] {last} {NAME[status['regime']]}")
+status['title'] = f"[QLD] {last} {NAME[status['regime']]}"
 
 # research data: the daily run keeps research/data/ndx_ms.json fresh, but never replaces it with an older series
 def save_research():
@@ -314,7 +314,7 @@ if RESEARCH_ONLY:
 # ---------- alert ----------
 try: os.remove(P('alert.md'))  # a leftover from an earlier local run must not be sent again
 except FileNotFoundError: pass
-#   trade alert: only when the next close brings an exit or re-entry AND the data is fresh
+#   review request: deduplicate against delivered GitHub issues, not yesterday’s data file
 #   stale alert: once per stale episode (data ends before the last completed NYSE session) — no buy/sell instruction
 AX = ['변동성', '급락', '추세', '급팽창']
 pv = lambda x: '–' if x is None else f'{x*100:.1f}%'
@@ -326,12 +326,17 @@ if STALE:
                     f"이 상태로는 매수·매도 알림을 보내지 않습니다. 데이터가 복구되면 다음 실행에서 정상 신호를 다시 계산합니다.")
         msgs.append('시리즈별 최신 날짜: ' + ' · '.join(f"{k} {v or '–'}({SRC.get(k, '저장값')})" for k, v in series_last.items()))
 else:
-    if action and (prev.get('date') != last or prev.get('stale') or (prev.get('action') or {}).get('type') != action['type']):
-        msgs.append(('**다음 거래일 종가에 QLD를 모두 팔아 SGOV로 옮깁니다.**' if action['type'] == 'exit' else '**다음 거래일 종가에 SGOV를 모두 QLD로 옮깁니다.**')
-                    + f" 사유: {action['msg'].split(' → ')[0]}")
-    if prev.get('strategy') != 'v2':
+    if action:
+        notice = transition_review.review(status, dt.datetime.now(dt.timezone.utc))
+        if notice:
+            status['title'], msg = notice
+            msgs.append(msg)
+        else:
+            status['title'] = f"[QLD] {last} 전환 미확인"
+            print("::warning::전환 유효성 미확인: 종합 재검토 알림 보류", file=sys.stderr)
+    if prev.get('strategy') != 'v2' and not action:
         msgs.append(f"알림 기준이 **최종 전략 v2**(v1 + 인플레 과열 시 복귀 금지)로 바뀌었습니다. 현재 상태: **{NAME[status['regime']]}**.")
-        if not action: status['title'] = f"[QLD] {last} 알림 기준 변경: 최종 전략 v2 · {NAME[status['regime']]}"
+        status['title'] = f"[QLD] {last} 알림 기준 변경: 최종 전략 v2 · {NAME[status['regime']]}"
 def atomic_write(path, text):
     with tempfile.NamedTemporaryFile(mode='w', encoding='utf-8', dir=os.path.dirname(path), delete=False) as fh:
         tmp = fh.name
@@ -355,8 +360,8 @@ if msgs:
                  + f" · 10일/60일 변동성 {status['expand']}배 · 매크로 경보 {pv(status['macro'])}"
                  + (" · 월초 창(기술 축 1개 더 필요)" if status['monthWin'] else '')
                  + (f" · 인플레 과열 {'켜짐(복귀 금지)' if status['inflBlock'] else '꺼짐'}" if status['infl_ok'] else ' · 인플레 자료 없음'))
-    lines.append('규칙(최종 전략 v2): 기술 4축 중 2개 이상(복귀 후 40거래일은 3개) 또는 매크로 경보 50% 신규 돌파 → 전량 SGOV. '
-                 '축 1개 이하 · 20일선 위 · 10일 변동성 < 60일 변동성이고 인플레 과열(달러·PPI·유가 중 2개 이상 z>1.5)이 아닐 때 → 전량 QLD.')
+    if not STALE:
+        lines.append(f"복귀 기술 조건 {'충족' if status['reentryOK'] else '미충족'} · 인플레 차단은 별도 조건")
     lines.append(f"데이터 출처: {', '.join(used) or '저장값'} · 점검 {fresh['checked']}")
     open(P('alert.md'), 'w').write(f"**참고용 백테스트 가상 전략 · 실계좌 매매 지시 아님 · {last} 종가 기준**\n\n" + '\n'.join(lines) + '\n')
 print(json.dumps(status, ensure_ascii=False))
