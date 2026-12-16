@@ -1,6 +1,6 @@
 # QLD 방어 적립 백테스터
 
-평소에는 매주 QLD를 사고, 위험 신호가 겹치면 QLD를 모두 팔아 SGOV(단기 국채)로 피했다가 진정되면 전부 QLD로 돌아가는 규칙을, 매주 QLD를 사는 단순 적립과 비교하는 페이지입니다. GitHub Actions가 평일 아침마다 전날 미국 종가로 페이지를 다시 만들고, 다음 거래일에 이탈·복귀해야 하는 날이면 알림 이슈를 엽니다.
+평소에는 매주 QLD를 사고, 위험 신호가 겹치면 QLD를 모두 팔아 SGOV(단기 국채)로 피했다가 진정되면 전부 QLD로 돌아가는 규칙을, 매주 QLD를 사는 단순 적립과 비교하는 페이지입니다. GitHub Actions로 갱신할 때 미국 확정 종가 기준 새 모의 전환이 있으면 재검토 이슈를 엽니다.
 
 ## 기본 전략: 최종 전략 v2 (2026-10-24부터 페이지 기본·알림 기준)
 
@@ -83,21 +83,23 @@ TQQQ+QQQ 대 QLD, UPRO+SPY 대 SSO를 같은 날 같은 돈으로 적립·거치
 
 ## 알림 받기
 
-최종 전략 v1이 다음 거래일 종가에 이탈하거나 복귀해야 하면 저장소에 이슈가 열립니다(제목에 '이탈: QLD 전량 매도 → SGOV' 또는 '복귀: SGOV 전량 → QLD'). 저장소 오른쪽 위 **Watch → Custom → Issues**를 켜고 GitHub 모바일 앱 알림을 허용하면 휴대폰으로 받습니다.
+v2의 신규 EXIT·REENTRY가 확인되면 상태를 먼저 게시한 뒤 GitHub 이슈로 Stock Advisor 종합 재검토를 요청합니다. **Watch → Custom → Issues**와 GitHub 앱 알림을 켜면 휴대폰으로 받습니다. 모의 매매나 M3 전망이 매매 지시가 되지 않습니다. 같은 IN·OUT 유지나 인플레 차단 중인 복귀 기술 조건만으로는 요청하지 않습니다.
 
-## 자동 실행
+- 알림은 미국 신호일·전환별로 한 건입니다. 알림 실패 시 최신 확정 종가가 바뀌기 전에 재실행하면 열린 이슈와 닫힌 이슈를 모두 확인하고 미전달분만 다시 시도합니다. 과거 제목도 인식합니다. 이전 날짜를 소급 발송하지 않습니다.
+- 이슈만으로 비공개 계좌 조회나 분석은 실행되지 않습니다. 공개 이슈에 개인 자료를 올리지 말고 기존 비공개 절차에서 최신 상태와 대조하세요.
 
-- 평일 22:30 UTC(한국시간 화~토 07:30)에 실행됩니다. GitHub 사정으로 수십 분 늦어질 수 있습니다.
+## 갱신 실행
+
+- 예약 실행은 없습니다. main에서 수동 실행하거나 워크플로에 지정된 경로가 main에서 바뀔 때만 갱신합니다. 실행이 빠진 날의 신호는 알리지 못할 수 있습니다.
 - 매크로 지표는 FRED API(저장소 Secret `FRED_API_KEY`)와 Yahoo Finance에서 받아 `data/macro/`에 커밋합니다. 실패하면 저장된 값을 씁니다.
-- 가격 데이터는 Yahoo Finance(`^NDX`, `QQQ`, `KRW=X`, `^IRX`, `^VIX`)에서 받고, 하나라도 비면 그때만 공개 GitHub 저장소(specterz/tqqq_161ma, kydchen/qqq-tqqq-signal-dashboard, datasets/exchange-rates)를 받아 채웁니다. 둘 다 있으면 Yahoo 값을 씁니다.
-- 매일 `data/status.json`을 커밋하므로 저장소가 활동 중으로 유지되어 예약 실행이 꺼지지 않습니다.
+- 수집은 `scripts/collect.py`의 Yahoo·Stooq·Nasdaq 순서와 검증을 따릅니다. 재검토 알림은 NDX·QQQ·원달러·단기금리·VIX의 기준일이 모두 마지막 확정 거래일과 일치해야 합니다.
 
 ## 파일
 
 | 경로 | 내용 |
 |---|---|
 | `data/base.json` | 1985-10 ~ 2026-10-15 일간 데이터 (나스닥100, QQQ 수익률, 3개월 금리, 원/달러) |
-| `data/status.json` | 마지막 실행의 상태(보유·이탈), 기술 4축·매크로 경보, 다음 거래일 할 일, 앞날 예측 요약(`forecast`) |
+| `data/status.json` | 마지막 실행의 상태(보유·이탈), 기술 4축·매크로 경보, 다음 거래일 모의 전환, 앞날 예측 요약(`forecast`) |
 | `data/forecast_log.json` | 날마다 낸 앞날 예측 기록(채점 대상) |
 | `data/forecast_calib.json` | 항목·상태별 워크포워드 검증 성적과 고른 모델 |
 | `data/macro/` | 매크로 원자료 (FRED, Yahoo) |
@@ -111,7 +113,8 @@ TQQQ+QQQ 대 QLD, UPRO+SPY 대 SSO를 같은 날 같은 돈으로 적립·거치
 | `src/hold_tpl.html` | 비교 페이지(`hold.html`) 템플릿 |
 | `src/ui.css`, `src/ui.js` | 두 페이지가 함께 쓰는 스타일과 화면 코드(숫자 표시, 캔버스 차트, 기간 막대, 바로 가기·폰 요약) |
 | `scripts/build.py` | 최신 데이터 추가, 페이지 생성, 신호·알림 계산 |
-| `../.github/workflows/qld-update.yml` | 매일 실행과 Pages 배포 (저장소 루트) |
+| `scripts/transition_review.py` | 확정 전환 확인과 재검토 이슈 중복 방지 |
+| `../.github/workflows/qld-update.yml` | 상태 갱신과 Pages 배포 (저장소 루트) |
 
 직접 실행: `python3 scripts/build.py` (Python 3.10+, Node 18+, 선택적으로 `pip install yfinance pandas`) 후 `site/index.html`을 엽니다. `--offline`을 붙이면 새 데이터를 받지 않고 저장된 데이터로만 만듭니다(화면 수정 확인용).
 

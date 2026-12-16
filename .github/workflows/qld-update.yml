@@ -40,10 +40,13 @@ jobs:
 
   build:
     needs: check
-    if: github.event_name != 'schedule' || needs.check.outputs.run == 'true'
+    if: github.ref == 'refs/heads/main' && (github.event_name != 'schedule' || needs.check.outputs.run == 'true')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # A retry can follow a successful push and failed notification.
+          ref: main
 
       - uses: actions/setup-python@v5
         with:
@@ -65,18 +68,6 @@ jobs:
         working-directory: qld
         run: python3 scripts/build.py
 
-      - name: Open alert issue
-        if: hashFiles('qld/alert.md') != ''
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          TITLE="$(python3 -c 'import json;print(json.load(open("qld/data/status.json"))["title"])')"
-          TITLES=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues?state=all&per_page=100" --jq '.[] | select(.pull_request == null) | .title')
-          EXISTING=$(printf '%s\n' "$TITLES" | grep -Fx -- "$TITLE" || true)
-          if [ -z "$EXISTING" ]; then
-            gh issue create --title "$TITLE" --body-file qld/alert.md --assignee achl0902-web
-          fi
-
       - name: Save daily status
         run: |
           git config user.name "github-actions[bot]"
@@ -85,6 +76,14 @@ jobs:
           git diff --cached --quiet || git commit -m "qld status: $(python3 -c 'import json;print(json.load(open("qld/data/status.json"))["date"])')"
           git pull --rebase -q origin main
           git push
+
+      - name: Open alert issue
+        if: hashFiles('qld/alert.md') != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cmp qld/data/status.json qld/site/status.json
+          python3 qld/scripts/transition_review.py
 
       - name: Assemble site (existing pages at root, QLD page under /qld/)
         run: |
