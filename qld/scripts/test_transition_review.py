@@ -44,6 +44,16 @@ class Review(unittest.TestCase):
                        dict(infl_ok=False), dict(macro_ok=False), dict(strategy='v1')):
             self.assertIsNone(tr.review(dict(status('reentry'), **change), NOW))
 
+    def test_good_friday_does_not_drop_or_invent_a_signal_bar(self):
+        # https://www.nyse.com/markets/hours-calendars : no bar on Good Friday.
+        for day in (dt.date(2026, 4, 3), dt.date(2027, 3, 26), dt.date(2028, 4, 14)):
+            with self.subTest(day=day):
+                before, after = day - dt.timedelta(days=1), day + dt.timedelta(days=3)
+                self.assertEqual(collect.expected_session(collect.close_final(day)), before)
+                self.assertEqual(collect.sessions_between(before, after), [after])
+        self.assertTrue(collect.is_session(dt.date(2026, 3, 27)))
+        self.assertTrue(collect.is_session(dt.date(2027, 4, 16)))
+
     def test_final_close_expiry_and_bad_data(self):
         s = status()
         for change in (dict(stale=True), dict(ok=False), dict(ok=None), dict(failure={'kind': 'model'}),
