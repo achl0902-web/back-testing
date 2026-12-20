@@ -1,4 +1,4 @@
-fetched 2026-12-18 22:04 UTC
+fetched 2026-12-20 04:34 UTC
 FRED NASDAQ100: TimeoutError The read operation timed out via https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQ100
 FRED NASDAQ100: TimeoutError The read operation timed out via https://fred.stlouisfed.org/series/NASDAQ100/downloaddata/NASDAQ100.csv
 FRED BAA10Y: skipped after 3 consecutive failures
@@ -39,9 +39,9 @@ FRED M2SL: skipped after 3 consecutive failures
 FRED WALCL: skipped after 3 consecutive failures
 DIRECT CHICAGOFED_nfci.csv: ok 147619 bytes head='Friday_of_Week,NFCI,ANFCI,Risk,Credit,Leverage,Nonfinancial_Leverage\r\n01/08/1971,0.594,0.588,0.622,-'
 FRED API probe: reachable 200
-FRED-API NASDAQ100: ok 10684 rows 1986-01-02..2026-12-17
+FRED-API NASDAQ100: ok 10685 rows 1986-01-02..2026-12-18
 FRED-API BAA10Y: ok 10686 rows 1986-01-02..2026-12-17
-FRED-API AAA10Y: ok 11468 rows 1983-01-03..2026-12-16
+FRED-API AAA10Y: ok 11469 rows 1983-01-03..2026-12-17
 FRED-API BAMLH0A0HYM2: ok 794 rows 2023-12-19..2026-12-17
 FRED-API BAMLC0A0CM: ok 794 rows 2023-12-19..2026-12-17
 FRED-API T10Y3M: ok 11730 rows 1982-01-04..2026-12-18
@@ -76,11 +76,11 @@ FRED-API TB3MS: ok 1115 rows 1934-01-01..2026-11-01
 FRED-API FEDFUNDS: ok 869 rows 1954-07-01..2026-11-01
 FRED-API M2SL: ok 814 rows 1959-01-01..2026-10-01
 FRED-API WALCL: ok 1253 rows 2002-12-18..2026-12-16
-YAHOO N225 ^N225: ok 11546 rows 1980-01-04..2026-12-17 (Adj Close)
+YAHOO N225 ^N225: ok 11547 rows 1980-01-04..2026-12-18 (Adj Close)
 YAHOO GDAXI ^GDAXI: ok 9857 rows 1987-12-30..2026-12-18 (Adj Close)
-YAHOO KS11 ^KS11: ok 7389 rows 1996-12-11..2026-12-17 (Adj Close)
+YAHOO KS11 ^KS11: ok 7390 rows 1996-12-11..2026-12-18 (Adj Close)
 YAHOO FTSE ^FTSE: ok 10855 rows 1984-01-03..2026-12-18 (Adj Close)
-YAHOO HSI ^HSI: ok 9864 rows 1986-12-31..2026-12-17 (Adj Close)
+YAHOO HSI ^HSI: ok 9865 rows 1986-12-31..2026-12-18 (Adj Close)
 YAHOO STOXX50E ^STOXX50E: ok 4946 rows 2007-03-30..2026-12-18 (Adj Close)
 YAHOO MOVE ^MOVE: ok 5960 rows 2002-11-12..2026-12-18 (Adj Close)
 YAHOO TNX ^TNX: ok 11774 rows 1980-01-02..2026-12-18 (Adj Close)
