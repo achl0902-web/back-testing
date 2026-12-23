@@ -142,20 +142,72 @@ def _chain_adjusted(adj, plain, tol=0.002):
         prev_plain = plain[day]
     return out
 
-def collect(required_dates, start, providers=PROVIDERS):
+def saved_history(path):
+    """Closes already published by earlier successful runs (research/data/ndx_ms.json).
+
+    Returns {'ndx': {iso: close}, 'qqq': {iso: adjusted daily return}}; {} when unreadable.
+    """
+    try:
+        with open(path) as fh: raw = json.load(fh)
+        day, days = raw['d0'], [raw['d0']]
+        for step in raw['dd']:
+            day += step; days.append(day)
+        iso = [(dt.date(1970, 1, 1) + dt.timedelta(days=n)).isoformat() for n in days]
+        if not len(iso) == len(raw['px']) == len(raw['rq']): return {}
+        return {'ndx': dict(zip(iso, raw['px'])), 'qqq': dict(zip(iso, raw['rq']))}
+    except (OSError, ValueError, KeyError, TypeError):
+        return {}
+
+def fill_saved(name, series, need, saved, tol=2e-4):
+    """Fill required sessions a provider dropped again with the close verified when it was published.
+
+    2026-12-24: Yahoo returned 12-21 and 12-23 for ^NDX and QQQ but no 12-22, which had been
+    collected and published the day before. Only dates present in the saved series are filled, and
+    only when the three saved sessions before the gap still agree with the provider. QQQ is chained
+    by its saved adjusted return, so the level stays on the provider's current adjustment basis.
+    Returns the filled dates.
+    """
+    known, filled = saved.get(name) or {}, []
+    order = sorted(known)
+    for day in need:
+        if day in series or day not in known: continue
+        i = order.index(day)
+        if name == 'ndx':
+            checks = [d for d in order[max(0, i - 10):i] if d in series and d not in filled][-3:]
+            same = all(abs(known[d] / series[d] - 1) <= tol for d in checks)
+            value = known[day]
+        else:
+            before = order[max(0, i - 10):i]
+            checks = [(a, b) for a, b in zip(before, before[1:]) if a in series and b in series][-3:]
+            same = all(abs(series[b] / series[a] - 1 - known[b]) <= tol for a, b in checks)
+            if i == 0 or order[i - 1] not in series: continue
+            value = series[order[i - 1]] * (1 + known[day])
+        if len(checks) < 3 or not same or not value > 0:
+            print(f'saved {name} {day}: rejected, history disagrees with provider', file=sys.stderr); continue
+        series[day] = value; filled.append(day)
+    return filled
+
+def collect(required_dates, start, providers=PROVIDERS, saved=None):
     """Collect all series; a required series is done only when it covers required_dates[name].
 
     required_dates: {name: [date, ...]} sessions that must be present (empty = best effort).
     Returns (series, sources, attempts): series {name: {iso: value}}, sources {name: provider
     that supplied the latest date}, attempts {name: [(provider, latest_date_or_None), ...]}.
-    Earlier providers win per date; later providers only fill missing dates.
+    Earlier providers win per date; later providers only fill missing dates. saved (saved_history)
+    is used after Yahoo's retry and before the slower fallbacks.
     """
     series = {nm: {} for nm in SERIES}
     sources, attempts = {}, {}
     for nm in SERIES:
         need = [d.isoformat() for d in required_dates.get(nm, [])]
         attempts[nm] = []
+        def use_saved():
+            days = fill_saved(nm, series[nm], need, saved) if saved and nm in REQUIRED and series[nm] else []
+            if days:
+                attempts[nm].append(('saved', max(days)))
+                print(f'saved {nm}: filled {", ".join(days)}', file=sys.stderr)
         for pname, fetch in providers:
+            if not pname.startswith('yahoo'): use_saved()
             if need and all(d in series[nm] for d in need): break
             if not need and series[nm]: break
             data, kind = fetch(nm, start)
@@ -172,6 +224,7 @@ def collect(required_dates, start, providers=PROVIDERS):
                     series[nm][day] = value; filled = True
             if filled and (not sources.get(nm) or max(data) >= max(series[nm])):
                 if max(data) == max(series[nm]): sources[nm] = pname
+        if need and any(d not in series[nm] for d in need): use_saved()
         if series[nm] and nm not in sources: sources[nm] = attempts[nm][0][0] if attempts[nm] else None
     return series, sources, attempts
 
