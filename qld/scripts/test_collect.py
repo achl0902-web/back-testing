@@ -105,6 +105,50 @@ class CollectTest(unittest.TestCase):
         self.assertFalse(assess(BASE, EXP, series, EXP)['stale'])
         self.assertEqual(sources['ndx'], 'yahoo-retry')
 
+class SavedTest(unittest.TestCase):
+    """2026-12-24: Yahoo dropped 12-22, published the day before, while returning 12-21 and 12-23."""
+    DAYS = ['2026-12-16', '2026-12-17', '2026-12-18', '2026-12-21', '2026-12-22', '2026-12-23']
+    NDX = dict(zip(DAYS, [26252.68, 27406.29, 27826.76, 27897.92, 27528.26, 27700.0]))
+    RET = dict(zip(DAYS, [0.02, 0.0445269, 0.01574793, 0.001878084, -0.01297952, 0.006]))
+    SAVED = {'ndx': dict(list(NDX.items())[:5]), 'qqq': dict(list(RET.items())[:5])}
+
+    def run_gap(self, saved, drop='2026-12-22', scale=1.0):
+        qqq, level = {}, 640.0
+        for d in self.DAYS:
+            level *= 1 + self.RET[d]; qqq[d] = level
+        self.full = dict(qqq)
+        got = {'ndx': {d: v * scale for d, v in self.NDX.items() if d != drop}, 'qqq': {d: v for d, v in qqq.items() if d != drop},
+               'fx': {'2026-12-23': 1340.0}, 'tb': {'2026-12-23': 0.04}, 'vix': {'2026-12-23': 17.0}}
+        table = {nm: (d, 'adj' if nm == 'qqq' else 'close') for nm, d in got.items()}
+        prov, self.calls = providers({'yahoo': table, 'yahoo-retry': table, 'stooq': {}, 'nasdaq': {}})
+        base, exp = D(2026, 12, 18), D(2026, 12, 23)
+        req = {'ndx': sessions_between(base, exp), 'qqq': [base] + sessions_between(base, exp)}
+        return run_collect(req, '2026-12-01', prov, saved=saved)
+
+    def test_dropped_session_comes_from_published_history(self):
+        series, sources, attempts = self.run_gap(self.SAVED)
+        self.assertEqual(series['ndx']['2026-12-22'], 27528.26)
+        self.assertAlmostEqual(series['qqq']['2026-12-22'], self.full['2026-12-22'], places=6)
+        self.assertEqual((sources['ndx'], sources['qqq']), ('yahoo', 'yahoo'))
+        self.assertIn(('saved', '2026-12-22'), attempts['ndx'])
+        self.assertNotIn(('stooq', 'ndx'), self.calls)  # no slow fallback needed
+
+    def test_never_published_session_stays_missing(self):
+        series, _, _ = self.run_gap(self.SAVED, drop='2026-12-23')
+        self.assertNotIn('2026-12-23', series['ndx']); self.assertNotIn('2026-12-23', series['qqq'])
+
+    def test_disagreeing_history_or_no_history_is_not_used(self):
+        self.assertNotIn('2026-12-22', self.run_gap(self.SAVED, scale=1.01)[0]['ndx'])
+        bad = {'qqq': dict(self.SAVED['qqq'], **{'2026-12-21': 0.02})}
+        self.assertNotIn('2026-12-22', self.run_gap(bad)[0]['qqq'])
+        self.assertNotIn('2026-12-22', self.run_gap({})[0]['ndx'])
+
+    def test_real_published_file_is_readable(self):
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        saved = collect.saved_history(os.path.join(root, 'research', 'data', 'ndx_ms.json'))
+        self.assertEqual(set(saved['ndx']), set(saved['qqq'])); self.assertGreater(len(saved['ndx']), 10000)
+        self.assertEqual(collect.saved_history('/nonexistent.json'), {})
+
 class CalendarTest(unittest.TestCase):
     def test_holiday_and_weekend(self):
         # 2026-12-25 Fri is Christmas; Sat 12-26 12:00 UTC -> expected Thu 12-24 (early close done).

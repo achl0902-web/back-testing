@@ -8,7 +8,8 @@ Outputs alert.md when the daily signal deserves attention (used by the workflow 
 Data for days after data/base.json's last date (see scripts/collect.py):
   Yahoo Finance via yfinance (^NDX close, QQQ adjusted close, KRW=X, ^IRX, ^VIX), retried per
   missing series, then Stooq, then the Nasdaq official API. A series counts as collected only
-  when it covers the required NYSE sessions; plain-close QQQ fallbacks are accepted only as
+  when it covers the required NYSE sessions; a session Yahoo drops after it was already published is
+  taken from the saved series (research/data/ndx_ms.json); plain-close QQQ fallbacks are accepted only as
   validated returns chained onto the adjusted series, never spliced by level.
 """
 import csv, datetime as dt, json, os, subprocess, sys, tempfile
@@ -38,10 +39,12 @@ required = {'ndx': want_sessions,
 if '--offline' in sys.argv:  # 저장된 데이터만으로 페이지를 만든다 (로컬 미리보기·비교용)
     series = {nm: {} for nm in collect.SERIES}; SRC = {}; used = []
 else:
-    series, SRC, attempts = collect.collect(required, start)
+    series, SRC, attempts = collect.collect(required, start, saved=collect.saved_history(P('research', 'data', 'ndx_ms.json')))
     used = sorted({p for nm in collect.SERIES for p, _ in attempts[nm] if _ and 'rejected' not in str(_)})
     for nm in collect.SERIES:
-        print(f"collect {nm}: last={max(series[nm], default=None)} via {SRC.get(nm)} attempts={attempts[nm]}", file=sys.stderr)
+        gaps = [d.isoformat() for d in required.get(nm, []) if d.isoformat() not in series[nm]]
+        print(f"collect {nm}: last={max(series[nm], default=None)} via {SRC.get(nm)} attempts={attempts[nm]}"
+              + (f" MISSING {gaps[:5]}" if gaps else ''), file=sys.stderr)
 ndx, qqq, fx, tb, vix = (series[nm] for nm in ('ndx', 'qqq', 'fx', 'tb', 'vix'))
 dropped = sorted(k for k in ndx if k > cutoff)
 if dropped: print(f'intraday bar dropped (close not final yet): {", ".join(dropped)}', file=sys.stderr)
