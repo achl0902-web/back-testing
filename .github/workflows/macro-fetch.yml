@@ -13,11 +13,19 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  # macro-fetch·history-fetch·qld-daily-update는 같은 자료 파일을 main에 저장하므로 한 번에 하나씩 차례로 돈다
+  group: qld-data
+  cancel-in-progress: false
+  queue: max  # 기다리는 실행을 취소하지 않고 모두 줄 세운다
+
 jobs:
   fetch:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}  # 기다리는 동안 앞 작업이 저장한 최신 커밋에서 시작한다
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
