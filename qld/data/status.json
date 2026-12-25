@@ -77,7 +77,7 @@
   "cugold": -0.15
  },
  "macro_ok": true,
- "built": "2026-12-25 17:18 KST",
+ "built": "2026-12-25 17:53 KST",
  "sources": [
   "yahoo"
  ],
@@ -144,7 +144,7 @@
    "PPIACO": 53,
    "DCOILWTICO": 2
   },
-  "checked": "2026-12-25T08:17Z"
+  "checked": "2026-12-25T08:51Z"
  },
  "stale": false,
  "forecast": {
@@ -1953,12 +1953,12 @@
     }
    },
    "timing": {
-    "grid": 37.4,
-    "verify": 13.7,
-    "prepareM3": 5.1,
+    "grid": 47,
+    "verify": 16.9,
+    "prepareM3": 6.3,
     "verifyM3": 0.2,
-    "live": 0.6,
-    "total": 64.1
+    "live": 0.8,
+    "total": 80.2
    },
    "operational": {
     "ok": true,

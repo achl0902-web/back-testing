@@ -3688,11 +3688,11 @@
   }
  },
  "timing": {
-  "grid": 37.4,
-  "verify": 13.7,
-  "prepareM3": 5.1,
+  "grid": 47,
+  "verify": 16.9,
+  "prepareM3": 6.3,
   "verifyM3": 0.2,
-  "live": 0.6,
-  "total": 64.1
+  "live": 0.8,
+  "total": 80.2
  }
 }
