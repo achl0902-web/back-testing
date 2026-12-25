@@ -158,6 +158,21 @@ def saved_history(path):
     except (OSError, ValueError, KeyError, TypeError):
         return {}
 
+def keep_dropped(df, path):
+    """df(날짜 문자열 인덱스)에 없고 저장본에만 있는 날을 저장값으로 채운다. 배당·분할로 과거 수준이 다시 매겨진
+    시리즈는 직전 공통일의 비율로 맞춰, 옛 수준과 새 수준이 섞이지 않게 한다."""
+    import os
+    import pandas as pd
+    if not os.path.exists(path): return df
+    old = pd.read_csv(path, index_col='date')[list(df.columns)].dropna()
+    common = old.index.intersection(df.index).sort_values()
+    kept = {}
+    for d in old.index.difference(df.index):
+        before = common[common < d]
+        if len(before): kept[d] = old.loc[d] * (df.loc[before[-1]] / old.loc[before[-1]])
+    if not kept: return df
+    return pd.concat([df, pd.DataFrame.from_dict(kept, orient='index')]).sort_index()
+
 def fill_saved(name, series, need, saved, tol=2e-4):
     """Fill required sessions a provider dropped again with the close verified when it was published.
 

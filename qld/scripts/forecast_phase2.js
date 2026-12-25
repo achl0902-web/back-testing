@@ -37,7 +37,7 @@ result.method = 'phase2-v1 (2026-12-04 사전 고정)';
   const revMode = vint.size ? 'vintages' : 'approx-120d';
   const availRule = o => o[0] + LAG, availLive = o => { const f = first.get(o[0]); return Math.max(o[0] + LAG, f ? f[1] : -1e9); };
   const valAt = (o, x, mode) => { if (mode === 'rule') return o[1];
-    const vs = vint.get(o[0]); if (vs) { for (const [s, e, v] of vs) if (x >= s && x < e) return v; }
+    const vs = vint.get(o[0]); if (vs) { for (const [s, e, v] of vs) if (x >= s && x <= e) return v; }
     const f = first.get(o[0]); return f && x < f[1] + REVISE ? f[0] : o[1]; };
   const lvAt = (x, at, mode) => { const av = mode === 'rule' ? availRule : availLive; let k = -1; for (let q = 0; q < rev.length; q++) if (av(rev[q]) <= x) k = q; return k < 0 ? NaN : valAt(rev[k], at, mode); };
   const zs = F.inflZ(day, day[D.n - 1]);

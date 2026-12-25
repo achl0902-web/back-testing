@@ -33,5 +33,10 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add qld/data/macro
           git diff --cached --quiet || git commit -m "macro data: $(date -u +%Y-%m-%d)"
-          git pull --rebase -q origin main || true
-          git push || echo "push skipped"
+          # 다른 작업이 먼저 올렸으면 다시 맞춰 올린다. 끝내 못 올리면 실패로 끝낸다(받은 자료가 저장되지 않은 것이다).
+          for i in 1 2 3; do
+            git pull --rebase -q origin main && git push && exit 0
+            git rebase --abort 2>/dev/null || true
+            sleep 10
+          done
+          exit 1

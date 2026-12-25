@@ -46,7 +46,7 @@ const strip = c => { const o = Object.assign({}, c); delete o._g; if (!o.signals
 if (cmd === 'prep') {
   try { sh('git pull -q --rebase', { cwd: ROOT }); } catch (e) { console.log('git pull 실패: ' + String(e.stderr || e).slice(0, 120)); }
   let refreshed = '';
-  try { sh('python3 research/refresh_data.py', { cwd: Q, timeout: 180000 }); refreshed = '새로고침 성공'; } catch { refreshed = '새로고침 실패(네트워크), 기존 데이터 사용'; }
+  try { refreshed = /"stale": true/.test(sh('python3 research/refresh_data.py', { cwd: Q, timeout: 180000 })) ? '새로고침했지만 최근 거래일을 받지 못함, 기존 데이터 사용' : '새로고침 성공'; } catch { refreshed = '새로고침 실패(네트워크), 기존 데이터 사용'; }
   const C = require('./core.js'), { ND } = C.load(); C.cached('dca', {}); C.cached('champ', {});
   const s = `S${String(stepNo()).padStart(2, '0')}`, last = iso(ND.day[ND.n - 1]);
   const wf = path.join(R, 'steps', 'WIDE.json'), W = fs.existsSync(wf) ? JSON.parse(fs.readFileSync(wf)) : {};
@@ -164,8 +164,8 @@ else if (cmd === 'close') {
     const If = path.join(R, 'IDEAS.md'); let I = fs.readFileSync(If, 'utf8');
     for (const u of JSON.parse(opt('--ideas'))) {
       // keep the row's history: append to "tested", replace "result" and "gap" (a new row goes after the last table row)
-      const re = new RegExp(`^\\| ${u.row} \\|(.*)$`, 'm'), m = I.match(re);
-      if (m) { const c = m[1].split('|').map(x => x.trim()); const t = c[0].includes(u.tested) ? c[0] : `${c[0]}, ${u.tested}`; I = I.replace(re, `| ${u.row} | ${t} | ${u.result} | ${u.gap} |`); }
+      const re = new RegExp(`^\\| ${u.row.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\|(.*)$`, 'm'), m = I.match(re);
+      if (m) { const c = m[1].split('|').map(x => x.trim()); const t = c[0].includes(u.tested) ? c[0] : `${c[0]}, ${u.tested}`; I = I.replace(re, () => `| ${u.row} | ${t} | ${u.result} | ${u.gap} |`); }
       else I = I.replace(/(\| 매수 타이밍만 \|.*\n)/, `$1| ${u.row} | ${u.tested} | ${u.result} | ${u.gap} |\n`);
     }
     fs.writeFileSync(If, I);

@@ -103,6 +103,15 @@ for fn, url in DIRECT.items():
     except Exception as e:
         log.append(f'DIRECT {fn}: {type(e).__name__} {str(e)[:120]}')
 
+def save_yahoo(df, name, **fmt):
+    """야후 응답을 저장한다. 응답에서 빠진 날(2026-12-23 응답에 12-22가 없었다)은 이미 저장한 값을 남긴다."""
+    from collect import keep_dropped
+    path = os.path.join(OUT, name)
+    df = df.dropna(); df.index = df.index.strftime('%Y-%m-%d')
+    df = keep_dropped(df, path)
+    df.to_csv(path, index_label='date', **fmt)
+    return df
+
 YAHOO = {'N225': '^N225', 'GDAXI': '^GDAXI', 'KS11': '^KS11', 'FTSE': '^FTSE', 'HSI': '^HSI', 'STOXX50E': '^STOXX50E', 'MOVE': '^MOVE', 'TNX': '^TNX', 'TLT': 'TLT', 'SOX': '^SOX', 'VIX3M': '^VIX3M', 'DXY': 'DX-Y.NYB', 'COPPER': 'HG=F', 'GOLD': 'GC=F', 'RUT': '^RUT', 'SPX': '^GSPC',
          # ETFs for the buy-and-hold comparison page (adjusted closes = total return before withholding)
          'QQQ': 'QQQ', 'QLD': 'QLD', 'TQQQ': 'TQQQ', 'SPY': 'SPY', 'SSO': 'SSO', 'UPRO': 'UPRO'}
@@ -118,12 +127,10 @@ try:
             if isinstance(df.columns, pd.MultiIndex):
                 df.columns = df.columns.get_level_values(0)
             col = 'Adj Close' if 'Adj Close' in df.columns else 'Close'
-            s = df[col].dropna()
-            s.index = s.index.strftime('%Y-%m-%d')
-            s.rename('value').to_csv(os.path.join(OUT, f'Y_{name}.csv'), index_label='date')
+            save_yahoo(df[[col]].set_axis(['value'], axis=1), f'Y_{name}.csv')
+            s = df[col].dropna(); s.index = s.index.strftime('%Y-%m-%d')
             if name in ETF_CLOSE and 'Close' in df.columns:  # unadjusted close too, to recover dividends (adj/close ratio)
-                c = df['Close'].dropna(); c.index = c.index.strftime('%Y-%m-%d')
-                c.rename('value').to_csv(os.path.join(OUT, f'Y_{name}_C.csv'), index_label='date')
+                save_yahoo(df[['Close']].set_axis(['value'], axis=1), f'Y_{name}_C.csv')
             log.append(f'YAHOO {name} {t}: ok {len(s)} rows {s.index[0]}..{s.index[-1]} ({col})')
         except Exception as e:
             log.append(f'YAHOO {name} {t}: {type(e).__name__} {str(e)[:120]}')
@@ -139,9 +146,7 @@ try:
             df = yf.download(t, start='1985-01-01', auto_adjust=False, progress=False, threads=False)
             if isinstance(df.columns, pd.MultiIndex):
                 df.columns = df.columns.get_level_values(0)
-            df = df[['High', 'Low', 'Close']].dropna()
-            df.index = df.index.strftime('%Y-%m-%d')
-            df.to_csv(os.path.join(OUT, f'OHLC_{name}.csv'), index_label='date', float_format='%.4f')
+            df = save_yahoo(df[['High', 'Low', 'Close']], f'OHLC_{name}.csv', float_format='%.4f')
             log.append(f'OHLC {name}: ok {len(df)} rows {df.index[0]}..{df.index[-1]}')
         except Exception as e:
             log.append(f'OHLC {name}: {type(e).__name__} {str(e)[:120]}')
