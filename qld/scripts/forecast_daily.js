@@ -28,13 +28,15 @@ const ENV = process.env, GFROM = ENV.FC_GRID_FROM || '2003-01-01', GSTEP = +(ENV
 const M3FROM = ENV.FC_M3_GRID_FROM || M3.GRID.from, M3STEP = +(ENV.FC_M3_GRID_STEP || M3.GRID.step), TIME = {}, tic = (k, t0) => { TIME[k] = +((Date.now() - t0) / 1000).toFixed(1); };
 const T00 = Date.now();
 const S = X.prepare(raw), D = S.D, t = D.n - 1, day = Array.from(D.day), H = X.H, N = +(ENV.FC_NMC_LIVE || X.NMC_LIVE);
-let T0 = Date.now(); const g = G.buildGrid(S, GFROM, GSTEP, { full: true }); tic('grid', T0);
+// 두 격자(운영 2003년~, Shadow M3 1988년~)는 스레드로 나눠 함께 만든다. 결과는 차례로 만든 것과 같다(src/fgrid.js)
+let T0 = Date.now();
+const [g, g3 = null] = require(path.join(ROOT, 'src', 'fgrid.js')).buildGrids(raw, [{ from: GFROM, step: GSTEP, opt: { full: true } }].concat(SHADOW ? [{ from: M3FROM, step: M3STEP, opt: { full: true } }] : []));
+tic('grid', T0);
 // 2단계 검증(강화 기준 B1·신뢰구간): 매일 다시 계산(반복 2,000번, 약 1분)
 T0 = Date.now(); const VR = VF.verify(S, g, { reps: +(ENV.FC_VERIFY_REPS || 2000) }); tic('verify', T0);
 // Shadow M3: 연구와 같은 격자(1988년부터 2거래일)·준비·선택(fphase4.selectAcc)
-let g3 = null, PS3 = null, sel3 = null, VR3 = null;
-if (SHADOW) { T0 = Date.now(); g3 = G.buildGrid(S, M3FROM, M3STEP, { full: true }); tic('gridM3', T0);
-  T0 = Date.now(); PS3 = P4.prepare(S, g3); sel3 = M3.selectToday(S, g3, PS3, t); tic('prepareM3', T0);
+let PS3 = null, sel3 = null, VR3 = null;
+if (SHADOW) { T0 = Date.now(); PS3 = P4.prepare(S, g3); sel3 = M3.selectToday(S, g3, PS3, t); tic('prepareM3', T0);
   T0 = Date.now(); VR3 = M3.verify(S, g3, PS3, { reps: +(ENV.FC_VERIFY_REPS || 2000) }); tic('verifyM3', T0); }
 const cons = {}; for (const [m, v] of Object.entries(S.EV.ppi_consensus || {})) if (v && isFinite(v.mom)) cons[m] = v.mom;
 const LBL = Object.fromEntries(F.ITEMS);

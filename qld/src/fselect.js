@@ -25,6 +25,7 @@ function buildGrid(S, from, step, opt = {}) {
   for (const it in CS) { g.P[it] = {}; g.Q1[it] = {}; g.Q3[it] = {}; g.PR[it] = {}; g.C[it] = {}; if (g.CF) g.CF[it] = {}; g.A[it] = new Int16Array(ts.length); g.N[it] = new Uint8Array(ts.length);
     for (const c of CS[it]) { g.P[it][c] = new Int8Array(ts.length); g.Q1[it][c] = new Int8Array(ts.length); g.Q3[it][c] = new Int8Array(ts.length); g.PR[it][c] = new Float32Array(ts.length); g.C[it][c] = X.CK.map(() => new Float32Array(ts.length)); if (g.CF) g.CF[it][c] = new Uint16Array(ts.length * H); } }
   ts.forEach((t, i) => {
+    if (opt.parts && i % opt.parts !== opt.part) return;   // 여러 스레드로 나눌 때 자기 차례만(fgrid.js)
     const fc = X.forecastAll(S, t, opt);
     for (const it in CS) {
       for (const c of CS[it]) { const r = pick(fc, it, c); g.P[it][c][i] = r.p; g.Q1[it][c][i] = r.q1; g.Q3[it][c][i] = r.q3; g.PR[it][c][i] = r.pr; r.cdf.forEach((v, q) => { g.C[it][c][q][i] = v; }); if (g.CF && r.full) g.CF[it][c].set(r.full, i * H); }
