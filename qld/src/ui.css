@@ -7,7 +7,7 @@
   --accent: #f5f5f7; --accent-ink: #000000; --link: #f5f5f7;
   --s-strat: #f5f5f7; --s-dca: #8c8c8c; --s-paid: #5c5c5c; --s-x1: #5ab8ff; --s-x2: #d99a3c;
   --good: #3fc07a; --good-bg: #172a1d; --warn: #ffd15c; --warn-bg: #2b2413; --bad: #ff6b5e; --bad-bg: #2c1a1a;
-  --band-out: rgba(255, 107, 94, 0.12); --band-staged: rgba(255, 209, 92, 0.12); --sel-fill: rgba(245, 245, 247, 0.10);
+  --band-out: rgba(255, 107, 94, 0.12); --sel-fill: rgba(245, 245, 247, 0.10);
   --shadow-tip: 0 4px 14px rgba(0, 0, 0, 0.5);
   --f-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
   --f-num: "Space Grotesk", "IBM Plex Sans KR", system-ui, sans-serif;
@@ -28,7 +28,7 @@
   --accent: #17181a; --accent-ink: #ffffff; --link: #2563c9;
   --s-strat: #17181a; --s-dca: #8a8c90; --s-paid: #b8babd; --s-x1: #2563c9; --s-x2: #b26a12;
   --good: #1d7a45; --good-bg: #e3f2e8; --warn: #865900; --warn-bg: #f7efd9; --bad: #bf2e22; --bad-bg: #f9e5e2;
-  --band-out: rgba(191, 46, 34, 0.08); --band-staged: rgba(134, 89, 0, 0.08); --sel-fill: rgba(23, 24, 26, 0.06);
+  --band-out: rgba(191, 46, 34, 0.08); --sel-fill: rgba(23, 24, 26, 0.06);
   --shadow-tip: 0 4px 14px rgba(0, 0, 0, 0.12);
 }
 :root[data-palette="editorial"] {
@@ -37,7 +37,7 @@
   --accent: #1a1a18; --accent-ink: #f5f2ec; --link: #2f5e9e;
   --s-strat: #1a1a18; --s-dca: #8f8b83; --s-paid: #c2bcb0; --s-x1: #2f5e9e; --s-x2: #9a6b12;
   --good: #2f6b3f; --good-bg: #e4eadf; --warn: #7e560a; --warn-bg: #f1e8d3; --bad: #b4382a; --bad-bg: #f3e1db;
-  --band-out: rgba(180, 56, 42, 0.08); --band-staged: rgba(126, 86, 10, 0.08); --sel-fill: rgba(26, 26, 24, 0.06);
+  --band-out: rgba(180, 56, 42, 0.08); --sel-fill: rgba(26, 26, 24, 0.06);
   --shadow-tip: 0 4px 14px rgba(0, 0, 0, 0.12);
   --f-num: "Noto Serif KR", "Noto Serif CJK KR", "Nanum Myeongjo", "AppleMyungjo", serif;
 }
@@ -52,7 +52,7 @@
   --accent: #334a60; --accent-ink: #ffffff; --link: #2155b3;
   --s-strat: #334a60; --s-dca: #84909e; --s-paid: #b3bfcb; --s-x1: #235fc8; --s-x2: #a8620f;
   --good: #1d7a45; --good-bg: #e0f1e7; --warn: #795100; --warn-bg: #f6eed8; --bad: #ae2134; --bad-bg: #f8e3e6;
-  --band-out: rgba(174, 33, 52, 0.08); --band-staged: rgba(121, 81, 0, 0.08); --sel-fill: rgba(51, 74, 96, 0.08);
+  --band-out: rgba(174, 33, 52, 0.08); --sel-fill: rgba(51, 74, 96, 0.08);
   --shadow-tip: 0 4px 14px rgba(23, 33, 46, 0.12);
 }
 :root[data-palette="folio"] {
@@ -117,8 +117,6 @@ th, td { padding: 8px 10px; text-align: right; border-bottom: 1px solid var(--li
 th:first-child, td:first-child { text-align: left; color: var(--muted); font-weight: 400; }
 thead th { font-size: 12px; color: var(--faint); font-weight: 400; border-bottom-color: var(--control); }
 th small, td small { font-size: 11px; }
-tbody th, tbody td { border-bottom-color: var(--line); }
-td.num { font-family: var(--f-num); }
 @media (max-width: 520px) { th, td { padding: 8px 6px; } table { font-size: 13px; } }
 .pos { color: var(--good); } .neg { color: var(--bad); }
 .key { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
@@ -141,12 +139,9 @@ td.num { font-family: var(--f-num); }
 .ev .t { font-size: 12px; font-weight: 500; padding: 2px 7px; border-radius: 4px; justify-self: start; white-space: nowrap; }
 .t.exit { color: var(--bad); background: var(--bad-bg); }
 .t.reentry { color: var(--good); background: var(--good-bg); }
-.t.staged { color: var(--warn); background: var(--warn-bg); }
 .t.tax, .t.year, .t.harvest { color: var(--muted); background: var(--sunken); }
 .ev .m { min-width: 0; overflow-wrap: anywhere; }
 .t.down { color: var(--bad); background: var(--bad-bg); } .t.up { color: var(--good); background: var(--good-bg); }
-.how { margin: 0 0 12px; padding-left: 1.4em; display: grid; gap: 8px; max-width: 80ch; color: var(--muted); }
-.how b { color: var(--fg); font-weight: 600; }
 .fn { margin-top: 12px; border-radius: 6px; padding: 12px 14px; background: var(--sunken); }
 .fn summary { cursor: pointer; font-weight: 600; }
 .fn h3 { font-size: 0.9rem; margin: 14px 0 6px; }

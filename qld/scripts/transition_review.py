@@ -66,8 +66,7 @@ def publish(s, body, repo, sha, now):
         if not notice or title != notice[0] or notice[1] not in body:
             raise ValueError('전환 유효성 또는 게시 상태 불일치: 알림 보류')
         kind = s['action']['type']
-        legacy = '이탈: QLD 전량 매도 → SGOV' if kind == 'exit' else '복귀: SGOV 전량 → QLD'
-        keys.update((marker(s, kind), f"[QLD] {s['date']} 다음 거래일 {legacy}"))
+        keys.add(marker(s, kind))
         body += f"\n[발표 당시 상태](https://github.com/{repo}/blob/{sha}/qld/data/status.json)\n\n{marker(s, kind)}\n"
     # Include closed issues and renamed reports; a non-bot issue cannot suppress delivery.
     previous = subprocess.check_output([

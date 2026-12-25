@@ -12,7 +12,6 @@
 .val-more { margin-top: 4px; font-size: 13px; color: var(--muted); }
 .val-more summary { font-size: 13px; padding: 6px 0; }
 .val-more ul { margin-top: 4px; }
-/* Layout: one strategy (최종 전략 v1). Today strip, rules, validation, then the interactive backtest. */
 __UI_CSS__
 @media (max-width: 430px) { th, td { padding: 6px 4px; } table { font-size: 12px; } #kpi th[scope=row], #cmp th[scope=row] { white-space: normal; min-width: 64px; } #cmp th:nth-child(5), #cmp td:nth-child(5) { display: none; } #kpi th:nth-child(5), #kpi td:nth-child(5) { display: none; } #kpi thead th { white-space: normal; vertical-align: bottom; } #kpi .key { display: none; } #valTable td small { font-size: 11px; } }
 .now { display: grid; gap: 14px; }
@@ -39,7 +38,6 @@ __UI_CSS__
 .infl { margin-top: 10px; }
 details.adv { border-top: 1px solid var(--line); padding-top: 10px; }
 details.adv > div { display: grid; gap: 10px; margin-top: 10px; }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 #fcTable td:nth-child(3), #fcTable td:nth-child(4) { text-align: left; }
 @media (max-width: 430px) { #fcTable .fc-x { display: none; } #fcTable { font-size: 12px; } #fcTable th, #fcTable td { padding: 6px 3px; } #fcLog td { font-size: 11px; } #fcModel { font-size: 12px; } #fcModel th, #fcModel td { padding: 6px 3px; } }
 </style>
@@ -332,7 +330,7 @@ __UI_JS__
 <script>
 (function () {
   const D = prepData(RAW);
-  const { $, toDate, ymd, krw, pct, axisKrw, css, makeChart, makeBrush, subLabel, watchMini } = UI;
+  const { $, toDate, ymd, krw, pct, axisKrw, css, makeChart, makeBrush, subLabel, watchMini, monthIdx, ddOf } = UI;
   const MNOW = RAW.macroNow || [];
   const H = RAW.history, historyCache = new Map([['original', D]]);
   let HD = D;
@@ -344,7 +342,6 @@ __UI_JS__
     const data = prepData(src); historyCache.set(mode, data); return data;
   }
 
-  // month list
   const months = [];
   { let cur = null;
     for (let i = 0; i < D.n; i++) { const t = toDate(D.day[i]); const key = t.getUTCFullYear() * 12 + t.getUTCMonth();
@@ -352,13 +349,12 @@ __UI_JS__
   while (months.length && isNaN(D.rv[months[0].i0])) months.shift();
   const rS = $('rStart'), rE = $('rEnd');
   [rS, rE].forEach(r => { r.min = 0; r.max = months.length - 1; r.step = 1; });
-  const mIdx = s => { const [y, m] = s.split('-').map(Number); const k = months.findIndex(o => o.y === y && o.m === m); return k < 0 ? 0 : k; };
 
   // ---------- settings ----------
   const DEF_UI = { start: '1999-03', initial: 0, weekly: 100, rule: 'final', votes: 2, dnHi: 30, upHi: 35, crash: 8, rsiW: 45, expand: 1.6, hold: 40, macroTh: 50, harvest: true, fee: 0.1, fxs: 0.1, taxRate: 22, deduct: 250 };
   const RANGES = ['initial', 'weekly', 'votes', 'dnHi', 'upHi', 'crash', 'rsiW', 'expand', 'hold', 'macroTh', 'fee', 'fxs', 'taxRate', 'deduct'];
   function setDefaults() {
-    rS.value = mIdx(DEF_UI.start); rE.value = months.length - 1;
+    rS.value = monthIdx(months, DEF_UI.start); rE.value = months.length - 1;
     for (const k of RANGES) $(k).value = DEF_UI[k];
     $('rule').value = DEF_UI.rule; $('harvest').checked = DEF_UI.harvest; $('historyMode').value = 'original';
   }
@@ -369,9 +365,6 @@ __UI_JS__
   const NAMES = { final: '최종 전략 v2', v1: '최종 전략 v1', tech: '기술 4축만', kelly: '노출 조절', off: '규칙 없음' };
   const V2X = { inflBlock: true }; // 최종 전략 v2 = v1 + 인플레 과열 복귀 금지 (D04: 월초 규칙은 뺌)
   // reference exposure rule (the former page default): 20-day vol steps 25/35/45% -> 2.5/2/1/0x, raise only 3%p below a boundary
-  const KELLY_REF = { rule: 'kelly', sizing: 'steps', maxLev: 2.5, band: 0.5, hyst: 0.03, steps: [[0.25, 2.5], [0.35, 2], [0.45, 1], [Infinity, 0]], check: 'd', capRule: 'none' };
-  const CHAMP_V1 = { rule: 'final', votes: 2, dnHi: 0.30, upHi: 0.35, crash: -0.08, rsiW: 45, expand: 1.6, hold: 40, useMacro: true, macroTh: 0.5 };
-  const CHAMP = Object.assign({}, CHAMP_V1, V2X);
   function techParams() {
     return { rule: 'final', votes: +$('votes').value, dnHi: +$('dnHi').value / 100, upHi: +$('upHi').value / 100, crash: -$('crash').value / 100,
       rsiW: +$('rsiW').value, expand: +$('expand').value, hold: +$('hold').value, useMacro: true, macroTh: +$('macroTh').value / 100 };
@@ -383,7 +376,7 @@ __UI_JS__
   const refRule = r => r === 'final' ? 'v1' : 'final'; // 비교 기준선: v2를 보면 v1, 다른 전략을 보면 v2
   const baseName = p => p.weeklyKRW > 0 ? (p.initialKRW > 0 ? '거치 + 단순 적립' : '단순 적립') : '단순 보유';
   function paramsFor(rule, base) {
-    if (rule === 'kelly') return Object.assign({}, DEFAULTS, base, KELLY_REF, { strategy: true });
+    if (rule === 'kelly') return Object.assign({}, DEFAULTS, base, { strategy: true, rule: 'kelly' });
     if (rule === 'off') return Object.assign({}, DEFAULTS, base, { strategy: false });
     const t = techParams(); if (rule === 'tech') t.useMacro = false; if (rule === 'final') Object.assign(t, V2X);
     return Object.assign({}, DEFAULTS, base, t, { strategy: true });
@@ -416,7 +409,6 @@ __UI_JS__
   let valCfg = null;
   $('logBtn').addEventListener('click', e => { logScale = !logScale; e.currentTarget.setAttribute('aria-pressed', String(logScale)); if (valCfg) chV.set(Object.assign(valCfg, { log: logScale })); });
 
-  // ---------- period brush ----------
   const drawBrush = makeBrush($('brush'), months, months.map(o => D.px[o.i1]), rS, rE);
 
   // ---------- signal footnotes ----------
@@ -516,7 +508,7 @@ __UI_JS__
   }
 
   // ---------- today (always the champion with research defaults, whatever the sliders say) ----------
-  const champP = () => Object.assign({}, DEFAULTS, baseParams(), CHAMP, { strategy: true });
+  const champP = () => Object.assign({}, DEFAULTS, baseParams(), V2X, { strategy: true });
   function renderToday() {
     const p = champP(), j = D.n - 1, S = (c, t) => `<span class="st ${c}">${t}</span>`;
     let k0 = 0; while (isNaN(D.rv[k0])) k0++;
@@ -532,11 +524,10 @@ __UI_JS__
     if (st === 'in') {
       // engine rule: exit when (votes >= 2 or a new macro alarm) and (protection over or votes >= 3); protection counts from the re-entry day
       const sinceEntry = (() => { const e = R.log.filter(x => x.type === 'reentry').pop(); if (!e) return Infinity; let k = j; while (k > 0 && D.day[k] > e.d) k--; return j + 1 - k; })();
-      const wv = p.monthPad >= 0 && monthWin(D, p.monthPad)[j] ? 1 : 0, prot = sinceEntry < p.hold, need = (prot ? p.strongVotes : p.votes) + wv;
-      const winNote = wv ? ' 오늘은 월말·월초 창이라 기술 축이 1개 더 필요합니다.' : '';
-      if ((c >= p.votes + wv || onset) && (!prot || c >= p.strongVotes + wv)) next = `<b>다음 거래일 종가에 QLD를 모두 팔아 SGOV로 옮깁니다.</b>${onset ? '매크로 경보가 기준을 새로 넘었습니다.' : `기술 축 ${c}개가 켜졌습니다(오늘 기준 ${need}개).`}`;
-      else next = prot ? `<b>할 일: 이번 주도 QLD를 삽니다.</b>복귀 후 보호 기간(${p.hold}거래일 중 ${sinceEntry}일째)이라 기술 축 ${p.strongVotes + wv}개 이상일 때만 이탈합니다.${winNote}`
-        : `<b>할 일: 이번 주도 QLD를 삽니다.</b>기술 축이 ${need}개 이상 켜지거나 매크로 경보가 50%를 새로 넘으면 그다음 거래일에 전량 SGOV로 옮깁니다.${winNote}`;
+      const prot = sinceEntry < p.hold, need = prot ? p.strongVotes : p.votes;
+      if ((c >= p.votes || onset) && (!prot || c >= p.strongVotes)) next = `<b>다음 거래일 종가에 QLD를 모두 팔아 SGOV로 옮깁니다.</b>${onset ? '매크로 경보가 기준을 새로 넘었습니다.' : `기술 축 ${c}개가 켜졌습니다(오늘 기준 ${need}개).`}`;
+      else next = prot ? `<b>할 일: 이번 주도 QLD를 삽니다.</b>복귀 후 보호 기간(${p.hold}거래일 중 ${sinceEntry}일째)이라 기술 축 ${p.strongVotes}개 이상일 때만 이탈합니다.`
+        : `<b>할 일: 이번 주도 QLD를 삽니다.</b>기술 축이 ${need}개 이상 켜지거나 매크로 경보가 50%를 새로 넘으면 그다음 거래일에 전량 SGOV로 옮깁니다.`;
     } else {
       const okv = c <= p.reMaxVotes, okma = D.px[j] > D.ma[20][j], okc = D.vols.rv10[j] < D.v60[j], oki = !(D.ib && D.ib[j]);
       next = okv && okma && okc && oki ? `<b>다음 거래일 종가에 SGOV를 모두 QLD로 옮깁니다.</b>복귀 조건 네 가지가 모두 맞았습니다.`
@@ -598,7 +589,7 @@ __UI_JS__
     const base = baseParams(), key = JSON.stringify([i0, i1, base, techParams(), $('historyMode').value]);
     if (key === cmpKey) return; cmpKey = key;
     const run = q => sameParams(q, cur.p) ? Object.assign({}, cur.S) : runBT(HD, i0, i1, q, false);
-    const rows = [['final', '최종 전략 v2'], ['v1', '최종 전략 v1'], ['tech', '기술 4축만'], ['kelly', '노출 조절 (참고)']].map(([k, n]) => { const r = run(k === 'final' ? Object.assign({}, DEFAULTS, base, CHAMP, { strategy: true }) : k === 'v1' ? Object.assign({}, DEFAULTS, base, CHAMP_V1, { strategy: true }) : paramsFor(k, base)); r.trades = k === 'kelly' ? r.nReb : r.exits; return [n, r]; });
+    const rows = [['final', '최종 전략 v2'], ['v1', '최종 전략 v1'], ['tech', '기술 4축만'], ['kelly', '노출 조절 (참고)']].map(([k, n]) => { const r = run(k === 'final' ? Object.assign({}, DEFAULTS, base, V2X, { strategy: true }) : k === 'v1' ? Object.assign({}, DEFAULTS, base, { strategy: true }) : paramsFor(k, base)); r.trades = k === 'kelly' ? r.nReb : r.exits; return [n, r]; });
     const B = Object.assign({}, cur.B); B.trades = 0; rows.push([baseName(base), B]);
     const best = Math.max(...rows.map(r => r[1].irr));
     $('cmp').querySelector('tbody').innerHTML = rows.map(([n, r]) => `<tr><th scope="row">${n}</th><td class="num${r.irr === best ? ' pos' : ''}">${pct(r.irr)}</td><td class="num">${krw(r.finalAfter)}</td><td class="num">${pct(r.mddTwr, 0)}</td><td class="num">${pct(r.worstVsPaid, 0)}</td><td class="num">${r.trades}회</td></tr>`).join('');
@@ -624,7 +615,6 @@ __UI_JS__
   }
   const dPct = (a, b) => ({ v: a - b, txt: ((a - b) >= 0 ? '+' : '−') + Math.abs((a - b) * 100).toFixed(1) + '%p' });
   const dKrw = (a, b) => ({ v: a - b, txt: ((a - b) >= 0 ? '+' : '') + krw(a - b) });
-  const avgOf = a => { let t = 0; for (const v of a) t += v; return a.length ? t / a.length : NaN; };
   const dInt = (a, b) => ({ v: a - b, txt: ((a - b) >= 0 ? '+' : '−') + Math.abs(a - b) });
 
   function render() {
@@ -658,7 +648,6 @@ __UI_JS__
     valCfg = { x, log: logScale, yfmt: axisKrw, tfmt: krw,
       series: [{ name: '납입 원금', color: '--s-paid', v: pickA(S.contr), dash: [5, 4], w: 1.5 }, { name: baseName(p), color: '--s-dca', v: pickA(B.vals) }, { name: NAMES[refRule(p._rule)], color: '--s-x2', v: pickA(Rf.vals), w: 1.25 }, { name: nm, color: '--s-strat', v: pickA(S.vals) }] };
     chV.set(valCfg);
-    const ddOf = tw => { let pk = 0; return Array.from(tw, v => { pk = Math.max(pk, v); return v / pk - 1; }); };
     chD.set({ x, log: false, yMax: 0, yfmt: v => Math.round(v * 100) + '%', tfmt: v => pct(v, 1),
       series: [{ name: baseName(p), color: '--s-dca', v: pickA(ddOf(B.twr)) }, { name: NAMES[refRule(p._rule)], color: '--s-x2', v: pickA(ddOf(Rf.twr)), w: 1.25 }, { name: nm, color: '--s-strat', v: pickA(ddOf(S.twr)) }] });
     const bands = []; let cur = null;
@@ -688,13 +677,12 @@ __UI_JS__
   $('ctl').addEventListener('submit', e => e.preventDefault());
   document.querySelectorAll('#presets .chip').forEach(btn => btn.addEventListener('click', () => {
     const v = btn.dataset.p; const M = months.length - 1;
-    if (v.startsWith('-')) { rS.value = Math.max(0, M - (+v.slice(1)) * 12 + 1); rE.value = M; } else { rS.value = mIdx(v); rE.value = M; }
+    if (v.startsWith('-')) { rS.value = Math.max(0, M - (+v.slice(1)) * 12 + 1); rE.value = M; } else { rS.value = monthIdx(months, v); rE.value = M; }
     render();
   }));
   $('reset').addEventListener('click', () => { setDefaults(); render(); });
   document.querySelectorAll('#initChips .chip').forEach(btn => btn.addEventListener('click', () => { $('initial').value = btn.dataset.v; render(); }));
   const redraw = () => { chV.draw(); chD.draw(); chVol.draw(); chMac.draw(); chSpark.draw(); drawBrush(); };
-  try { window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', redraw); } catch (e) {}
   new MutationObserver(redraw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-palette', 'class'] });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(redraw);
   renderFootnotes();

@@ -4,7 +4,7 @@
 Writes qld/research/data/hist/: GSPC.csv (S&P 500 daily close, 1950~), IXIC.csv (Nasdaq Composite daily close, 1971~),
 BAA.csv / AAA.csv (Moody's monthly yields, FRED), fetch_log.txt. Dividends come from Shiller's monthly data (datasets/s-and-p-500).
 """
-import io, os, sys, time, urllib.request
+import os, time, urllib.request
 OUT = os.path.join('qld', 'research', 'data', 'hist'); os.makedirs(OUT, exist_ok=True)
 log = []
 UA = {'User-Agent': 'Mozilla/5.0', 'Accept': 'text/csv,*/*'}

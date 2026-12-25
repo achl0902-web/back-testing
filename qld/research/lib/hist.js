@@ -1,9 +1,7 @@
 #!/usr/bin/env node
 // T08: champion on 1960~1985 data (never used in research). Pre-registered in steps/T08-plan.md. Weekly 1,000,000 KRW.
 const fs = require('fs'), path = require('path');
-const E = require('../../src/engine.js'), R = path.join(__dirname, '..');
-const day = s => Math.round(Date.parse(s) / 864e5), iso = d => new Date(d * 864e5).toISOString().slice(0, 10);
-const med = a => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+const E = require('../../src/engine.js'), { med } = require('./core.js'), { day, iso } = require('./data.js'), R = path.join(__dirname, '..');
 const pc = x => (x * 100).toFixed(1), W = 1e6;
 const load = (f, er) => E.prepData(JSON.parse(fs.readFileSync(path.join(R, 'data', f))), 2, er);
 function wins(D, y0, y1, len) { const o = [];

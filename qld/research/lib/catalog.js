@@ -18,7 +18,6 @@ function ema(a, k) { const o = nanArr(a.length); const al = 2 / (k + 1); let e =
 function rsi(a, k = 14) { const o = nanArr(a.length); let ag = 0, al = 0; for (let i = 1; i < a.length; i++) { const c = a[i] - a[i - 1]; if (i <= k) { ag += Math.max(c, 0) / k; al += Math.max(-c, 0) / k; if (i === k) o[i] = 100 - 100 / (1 + ag / (al || 1e-12)); } else { ag = (ag * (k - 1) + Math.max(c, 0)) / k; al = (al * (k - 1) + Math.max(-c, 0)) / k; o[i] = 100 - 100 / (1 + ag / (al || 1e-12)); } } return o; }
 function rollStd(a, k) { const o = nanArr(a.length); for (let i = k - 1; i < a.length; i++) { let s = 0, s2 = 0, n = 0; for (let j = i - k + 1; j <= i; j++) if (!isNaN(a[j])) { s += a[j]; s2 += a[j] * a[j]; n++; } if (n >= k * 0.8) { const m = s / n; o[i] = Math.sqrt(Math.max(s2 / n - m * m, 0)); } } return o; }
 function rollCorr(a, b, k) { const o = nanArr(a.length); for (let i = k - 1; i < a.length; i++) { let sa = 0, sb = 0, saa = 0, sbb = 0, sab = 0, n = 0; for (let j = i - k + 1; j <= i; j++) { const x = a[j], y = b[j]; if (isNaN(x) || isNaN(y)) continue; sa += x; sb += y; saa += x * x; sbb += y * y; sab += x * y; n++; } if (n >= k * 0.8) { const cv = sab / n - sa / n * sb / n, va = saa / n - (sa / n) ** 2, vb = sbb / n - (sb / n) ** 2; o[i] = va > 0 && vb > 0 ? cv / Math.sqrt(va * vb) : NaN; } } return o; }
-function dret(a) { const o = nanArr(a.length); for (let i = 1; i < a.length; i++) if (a[i] > 0 && a[i - 1] > 0) o[i] = a[i] / a[i - 1] - 1; return o; }
 const yoy = a => ret(a, 252);
 
 // trailing z-score, O(n) with valid-value counts
@@ -83,7 +82,7 @@ const CATALOG = [
   ['x_oil', 'xasset', '유가 6개월 상승', 1987, D => ret(S(D, 'DCOILWTICO', 1), 126)],
   ['x_tlt', 'xasset', '장기채 3개월 하락', 2003, D => neg(ret(S(D, 'Y_TLT', 0), 63))],
   ['x_breadth', 'xasset', '섹터·규모 8개 중 200일선 아래 비율 (시장 폭, S12)', 2000, D => breadth(D)],
-  ['x_sbcorr', 'xasset', '주식-채권 63일 상관 (양이면 인플레 국면)', 1986, D => { const y = S(D, 'Y_TNX', 0); const dy = chg(y, 1).map(v => -v); return rollCorr(Array.from(dret(D.px)), Array.from(dy), 63); }],
+  ['x_sbcorr', 'xasset', '주식-채권 63일 상관 (양이면 인플레 국면)', 1986, D => { const y = S(D, 'Y_TNX', 0); const dy = chg(y, 1).map(v => -v); return rollCorr(Array.from(ret(D.px, 1)), Array.from(dy), 63); }],
   // ---- credit ----
   ['c_baa', 'credit', 'BAA 스프레드', 1987, D => S(D, 'BAA10Y', 1)],
   ['c_baa63', 'credit', 'BAA 스프레드 3개월 확대', 1987, D => chg(S(D, 'BAA10Y', 1), 63)],
@@ -135,4 +134,4 @@ function zOf(D, key) {
   }
   return cache.get(k);
 }
-module.exports = { CATALOG, BY, zOf, zscore, helpers: { ret, chg, neg, ratio, rollMax, rollMin, sma, ema, rsi, rollStd, rollCorr, dret, yoy } };
+module.exports = { CATALOG, BY, zOf, zscore, helpers: { ret, chg, neg, ratio, rollMax, rollMin, sma, ema, rsi, rollStd, rollCorr, yoy } };

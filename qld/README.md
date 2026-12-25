@@ -73,7 +73,7 @@ TQQQ+QQQ 대 QLD, UPRO+SPY 대 SSO를 같은 날 같은 돈으로 적립·거치
   - 실행 `node scripts/forecast_phase4.js`(확인 구간은 잠금 파일이 있으면 다시 채점하지 않음).
 - **③ 추세 기준가**: 이번 주 마지막 거래일 종가가 얼마 이상(이하)이면 주봉 RSI가 45를 넘는지(밑도는지)도 함께 냅니다.
 - **일정**: `data/forecast_events.json`(FOMC·CPI·PPI·고용, 연준·BLS 공식 일정. 2027 FOMC는 잠정). CPI 발표일 이벤트는 `scripts/fetch_vintage.py`가 받는 CPIAUCSL 첫 발표일 자료로 과거 검증이 되어야 후보로 뽑힐 수 있습니다.
-- **원장**: `data/forecast_log.json`은 지우지 않고 덧붙입니다. 같은 신호일에 다시 돌아도 입력·모델·결과가 같으면 그대로 두고, 다르면 `rev`를 올려 덧붙입니다(발행 시각 `issuedAt`, 코드 `gitSha`, 모델 `model`, 입력 지문 `inputHash`, 난수 `seed`, 경로 수 `nmc`). 채점은 첫 발행(`live`)과 최신본(`liveLatest`)을 따로 내고, 5·10·20·40·60거래일 확률은 각각 그 기간이 지난 예측 전부(바뀐 것·안 바뀐 것)로 채점합니다. 자료가 오래된 날은 저장하지 않습니다. `data/forecast_calib.json`에는 항목·상태별 검증 성적과 그동안 고른 모델이 들어갑니다.
+- **원장**: `data/forecast_log.json`은 지우지 않고 덧붙입니다. 같은 신호일에 다시 돌아도 입력·모델·결과가 같으면 그대로 두고, 다르면 `rev`를 올려 덧붙입니다(발행 시각 `issuedAt`, 코드 `gitSha`, 모델 `model`, 입력 지문 `inputHash`, 난수 `seed`, 경로 수 `nmc`). 채점(`live`)은 첫 발행 기준이고, 5·10·20·40·60거래일 확률은 각각 그 기간이 지난 예측 전부(바뀐 것·안 바뀐 것)로 채점합니다. 자료가 오래된 날은 저장하지 않습니다. `data/forecast_calib.json`에는 항목·상태별 검증 성적과 그동안 고른 모델이 들어갑니다.
 
 ## 처음 설정 (한 번만)
 

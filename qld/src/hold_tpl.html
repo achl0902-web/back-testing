@@ -5,12 +5,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
 <style>
-/* Layout: a trading-desk rulebook. Status strip, control sheet, result ledger, three stacked charts, event log. */
 __UI_CSS__
-#kTable td:last-child, #kTable th.lefthead { text-align: left; white-space: normal; min-width: 200px; color: var(--muted); font-size: 0.82rem; }
-.pill.lo { color: var(--bad); background: var(--bad-bg); } .pill.mid { color: var(--warn); background: var(--warn-bg); } .pill.hi { color: var(--good); background: var(--good-bg); }
-#aux td:last-child, #aux th.lefthead { text-align: left; white-space: normal; min-width: 220px; color: var(--muted); font-size: 0.82rem; }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 .verdict { margin: 0; display: grid; gap: 6px; } .verdict p { margin: 0; } .verdict b { font-family: var(--f-num); font-weight: 600; }
 .back { display: inline-block; padding-block: 6px; font-size: 0.85rem; color: var(--accent); text-decoration: none; }
 .ctl2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px 18px; align-items: start; }
@@ -169,7 +164,7 @@ __UI_JS__
 </script>
 <script>
 (function () {
-  const { $, toDate, ymd, krw, pct, axisKrw, css, makeChart, makeBrush, subLabel, watchMini } = UI;
+  const { $, toDate, ymd, krw, pct, axisKrw, makeChart, makeBrush, subLabel, watchMini, monthIdx, ddOf } = UI;
   const D = prepData(RAW);
 function buildAssets(RAW, D) {
   const n = D.n, ETF = RAW.etf || {}, WHT = 0.15;
@@ -194,15 +189,15 @@ function buildAssets(RAW, D) {
     for (let i = f0 + 1; i < n; i++) r[i] = real && i > real.s ? real.r[i] : L * uG[u][i] - (L - 1) * D.tb[i] / 252 - COST[nm] / 252;
     out[nm] = idx(r, f0, divOf(nm)); first[nm] = f0;
   }
-  out.first = first; out.since = { QQQ: q ? q.s : n, SPY: sp ? sp.s : n, QLD: (ETF.QLD || {}).s, TQQQ: (ETF.TQQQ || {}).s, SSO: (ETF.SSO || {}).s, UPRO: (ETF.UPRO || {}).s };
+  out.first = first;
   return out;
 }
 
   const A = buildAssets(RAW, D);
   const ACC = [
-    { k: 'A', name: () => mixName('TQQQ', 'QQQ'), color: '--s-strat', px: { hi: A.TQQQ, lo: A.QQQ }, mix: true, f0: 0 },
+    { k: 'A', name: () => mixName('TQQQ', 'QQQ'), color: '--s-strat', px: { hi: A.TQQQ, lo: A.QQQ }, f0: 0 },
     { k: 'B', name: () => 'QLD', color: '--s-dca', px: { hi: A.QLD, lo: A.QLD }, two: true, f0: 0 },
-    { k: 'C', name: () => mixName('UPRO', 'SPY'), color: '--s-x1', px: { hi: A.UPRO, lo: A.SPY }, mix: true, f0: A.first.SPY },
+    { k: 'C', name: () => mixName('UPRO', 'SPY'), color: '--s-x1', px: { hi: A.UPRO, lo: A.SPY }, f0: A.first.SPY },
     { k: 'E', name: () => 'SSO', color: '--s-x2', px: { hi: A.SSO, lo: A.SSO }, two: true, f0: A.first.SPY },
   ];
   const wtNow = () => +$('wt').value / 100;
@@ -211,8 +206,7 @@ function buildAssets(RAW, D) {
   const months = []; { let cur = null; for (let i = 0; i < D.n; i++) { const t = toDate(D.day[i]); const key = t.getUTCFullYear() * 12 + t.getUTCMonth(); if (!cur || cur.key !== key) { cur = { key, y: t.getUTCFullYear(), m: t.getUTCMonth() + 1, i0: i, i1: i }; months.push(cur); } else cur.i1 = i; } }
   months.shift();
   const rS = $('rStart'), rE = $('rEnd'); [rS, rE].forEach(r => { r.min = 0; r.max = months.length - 1; r.step = 1; });
-  const mIdx = s => { const [y, m] = s.split('-').map(Number); const k = months.findIndex(o => o.y === y && o.m === m); return k < 0 ? 0 : k; };
-  rS.value = mIdx('2010-02'); rE.value = months.length - 1;
+  rS.value = monthIdx(months, '2010-02'); rE.value = months.length - 1;
 
   const drawBrush = makeBrush($('brush'), months, months.map(o => A.QQQ[o.i1]), rS, rE);
   const chV = makeChart($('cvValue'), { padL: 64 }), chD = makeChart($('cvDD'), { padL: 52 }), chE = makeChart($('cvExpo'), { padL: 52 });
@@ -280,8 +274,7 @@ function buildAssets(RAW, D) {
     const ser = (f, w) => ACC.map((acc, k) => R[k] ? { name: nm[k], color: acc.color, v: pick(f(R[k])), w: w || 1.75 } : null).filter(Boolean);
     valCfg = { x, log: logScale, yfmt: axisKrw, tfmt: krw, series: [{ name: '납입 원금', color: '--s-paid', v: pick(R[1].contr), dash: [5, 4], w: 1.5 }].concat(ser(r => r.vals)) };
     chV.set(valCfg);
-    const dd = tw => { let pk = 0; return Array.from(tw, v => { pk = Math.max(pk, v); return v / pk - 1; }); };
-    chD.set({ x, log: false, yMax: 0, yfmt: v => Math.round(v * 100) + '%', tfmt: v => pct(v, 1), series: ser(r => dd(r.twr), 1.5) });
+    chD.set({ x, log: false, yMax: 0, yfmt: v => Math.round(v * 100) + '%', tfmt: v => pct(v, 1), series: ser(r => ddOf(r.twr), 1.5) });
     chE.set({ x, log: false, yMin: 0, yMax: 3, yfmt: v => v.toFixed(1) + '배', tfmt: v => isFinite(v) ? v.toFixed(2) + '배' : '–', hlines: [{ y: 1 + 2 * p.w, label: `${(1 + 2 * p.w).toFixed(1)}배`, color: '--warn' }],
       series: [R[0] ? { name: `${nm[0]} 투자분`, color: '--s-strat', v: pick(R[0].expoInv), dash: [5, 4], w: 1.25 } : null, R[2] ? { name: `${nm[2]} 투자분`, color: '--s-x1', v: pick(R[2].expoInv), dash: [5, 4], w: 1.25 } : null,
         R[0] ? { name: `${nm[0]} 전체`, color: '--s-strat', v: pick(R[0].expo) } : null, R[2] ? { name: `${nm[2]} 전체`, color: '--s-x1', v: pick(R[2].expo) } : null].filter(Boolean),
@@ -337,10 +330,9 @@ function buildAssets(RAW, D) {
   let timer = 0; const schedule = () => { clearTimeout(timer); timer = setTimeout(render, 80); };
   $('ctl').addEventListener('input', schedule); $('ctl').addEventListener('change', schedule); $('ctl').addEventListener('submit', e => e.preventDefault());
   document.querySelectorAll('#presets .chip').forEach(bt => bt.addEventListener('click', () => { const v = bt.dataset.p, M = months.length - 1;
-    if (v.startsWith('-')) { rS.value = Math.max(0, M - (+v.slice(1)) * 12 + 1); } else rS.value = mIdx(v); rE.value = M; render(); }));
+    if (v.startsWith('-')) { rS.value = Math.max(0, M - (+v.slice(1)) * 12 + 1); } else rS.value = monthIdx(months, v); rE.value = M; render(); }));
   document.querySelectorAll('[data-i]').forEach(bt => bt.addEventListener('click', () => { $('initial').value = bt.dataset.i; $('weekly').value = bt.dataset.w; render(); }));
   const redraw = () => { chV.draw(); chD.draw(); chE.draw(); drawBrush(); };
-  try { window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', redraw); } catch (e) {}
   window.addEventListener('sa-theme', redraw);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(redraw);
   render();

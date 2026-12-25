@@ -91,21 +91,20 @@ class Review(unittest.TestCase):
         self.assertIn('--paginate', issues.call_args.args[0])
         self.assertIn('state=all', ' '.join(issues.call_args.args[0]))
         self.assertIn('/blob/abc1234/qld/data/status.json', create.call_args.kwargs['input'])
-        for saved in (s['title'], 'renamed\n' + tr.marker(s, 'exit'),
-                      '[QLD] 2026-12-15 다음 거래일 이탈: QLD 전량 매도 → SGOV'):
+        for saved in (s['title'], 'renamed\n' + tr.marker(s, 'exit')):
             issues.return_value = saved
             tr.publish(*args)
         self.assertEqual(create.call_count, 2)
 
     @patch.object(subprocess, 'run')
     @patch.object(subprocess, 'check_output')
-    def test_stale_recheck_and_legacy_reentry(self, issues, create):
+    def test_stale_recheck_and_saved_reentry(self, issues, create):
         s = status('reentry')
         s['title'], body = tr.review(s, NOW)
         args = s, body, 'owner/back-testing', 'abcd'
         with self.assertRaises(ValueError):
             tr.publish(*args, NOW + dt.timedelta(days=1))
         issues.assert_not_called()
-        issues.return_value = '[QLD] 2026-12-15 다음 거래일 복귀: SGOV 전량 → QLD'
+        issues.return_value = s['title']
         tr.publish(*args, NOW)
         create.assert_not_called()

@@ -283,4 +283,4 @@ function actualTechExit(S, t) {
     const v = A.vol[j] + A.crash[j] + A.trend[j] + A.expand[j]; if (v >= P.votes && (j - le >= P.hold || v >= P.strongVotes)) return h; }
   return H + 1;
 }
-module.exports = { PRICE_X, harPath, actualTechExit, summarizeFlips, NMC_LIVE, CK, prepare, forecastAll, actualFlip, inflPath, inflBase, pricePath, PRICE, INFLM, LABEL, ITEMS, H, NMC, reentryBottleneck };
+module.exports = { rng, PRICE_X, harPath, actualTechExit, summarizeFlips, NMC_LIVE, CK, prepare, forecastAll, actualFlip, inflPath, inflBase, pricePath, PRICE, INFLM, LABEL, ITEMS, H, NMC, reentryBottleneck };

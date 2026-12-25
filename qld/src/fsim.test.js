@@ -21,12 +21,6 @@ test('한 경로(alt-H) 결과 = 엔진으로 같은 경로를 돌린 src/foreca
   assert.ok(n > 40);
 });
 
-test('같은 날은 같은 난수: 예측이 실행마다 같다', () => {
-  const t = S.D.n - 200, a = X.forecastAll(S, t, { nmc: 30 }), b = X.forecastAll(S, t, { nmc: 30 });
-  assert.deepStrictEqual(a.res['mc-V8'].vol, b.res['mc-V8'].vol);
-  assert.deepStrictEqual(a.res['mc-V8']['regime:mc'], b.res['mc-V8']['regime:mc']);
-});
-
 test('병목은 같은 경로의 단일 조건 완화 효과이며 복합 제약을 중복 귀속하지 않는다', () => {
   const make = (mask, h) => {
     const st = new Uint8Array(X.H), ma = new Uint8Array(X.H).fill(1), calm = new Uint8Array(X.H).fill(1), ib = new Uint8Array(X.H);

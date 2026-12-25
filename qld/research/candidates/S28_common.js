@@ -24,4 +24,3 @@ exports.pc = D => { const key = D.n + '|' + D.day[0] + '|' + D.day[D.n - 1]; if 
 // Put/Call k거래일 평균(k일 모두 값이 있을 때만)
 exports.pcAvg = (D, k) => { const a = exports.pc(D), o = nan(D.n);
   for (let j = k - 1; j < D.n; j++) { let s = 0, ok = true; for (let i = j - k + 1; i <= j; i++) { if (!isFinite(a[i])) { ok = false; break; } s += a[i]; } if (ok) o[j] = s / k; } return o; };
-exports.pc10 = D => exports.pcAvg(D, 10);

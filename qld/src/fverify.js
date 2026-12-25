@@ -25,12 +25,19 @@ function feats(k, t, st) {
 }
   return feats;
 }
-function rng(seed) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function boot(rows, key, lm, lb, REPS) {
   const grp = new Map(); for (const r of rows) { const g0 = r[key]; if (!grp.has(g0)) grp.set(g0, [0, 0]); const x = grp.get(g0); x[0] += r[lm]; x[1] += r[lb]; }
-  const gs = Array.from(grp.values()), rnd = rng(12345), out = [];
+  const gs = Array.from(grp.values()), rnd = X.rng(12345), out = [];
   for (let b = 0; b < REPS; b++) { let m = 0, base = 0; for (let i = 0; i < gs.length; i++) { const x = gs[Math.floor(rnd() * gs.length)]; m += x[0]; base += x[1]; } out.push(1 - m / base); }
   out.sort((a, b) => a - b); return { groups: gs.length, lo: +out[Math.floor(0.025 * REPS)].toFixed(3), hi: +out[Math.floor(0.975 * REPS)].toFixed(3) };
+}
+// B0 = 지난 표본의 실제 빈도, B1 = 특징이 가까운 KNN건의 빈도를 B0 쪽으로 M건만큼 당긴 것. act·pf = 지난 표본의 결과와 특징
+function baseline(act, f, pf) {
+  const cum = as => { const h = new Float64Array(H + 1); for (const a of as) if (a <= H) h[a]++; for (let i = 1; i <= H; i++) h[i] += h[i - 1]; return h; };
+  const h0 = cum(act), c0 = Float64Array.from({ length: H }, (_, i) => (h0[i + 1] + 0.5) / (act.length + 1));
+  const sd = f.map((_, q) => { const v = pf.map(x => x[q]).filter(isFinite); if (v.length < 2) return 1; const m = v.reduce((a, b) => a + b, 0) / v.length; return Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / (v.length - 1)) || 1; });
+  const nn = pf.map((x, n) => [x.reduce((s, v, q) => s + (((isFinite(v) ? v : 0) - (isFinite(f[q]) ? f[q] : 0)) / sd[q]) ** 2, 0), act[n]]).sort((a, b) => a[0] - b[0]).slice(0, KNN);
+  const h1 = cum(nn.map(x => x[1])); return [c0, Float64Array.from({ length: H }, (_, i) => (h1[i + 1] + M * c0[i]) / (nn.length + M))];
 }
 function verify(S, g, opt = {}) {
   const REPS = opt.reps || 5000, FROM = F.DAY(opt.from || '2010-01-01'), D = S.D, day = Array.from(D.day), log = opt.log || (() => {});
@@ -63,13 +70,7 @@ for (const [k, label, st, AS, AC, key] of VARS) {
     else { let best = null; for (const c of G.MCANDS[k]) { let b = 0; for (const j of past) X.CK.forEach((h, q) => { b += (g.C[k][c][q][j] - (AS[j] <= h ? 1 : 0)) ** 2; }); if (!best || b < best.b - 1e-12) best = { c, b }; } sel = best.c; }
     const CFm = g.CF[k][sel], Fm = h => CFm[i * H + h - 1] / g.nmc;
     // B0
-    const hit0 = new Float64Array(H + 1); for (const j of past) { const a = AC[j]; if (a <= H) hit0[a]++; } for (let h = 1; h <= H; h++) hit0[h] += hit0[h - 1];
-    const F0 = h => (hit0[h] + 0.5) / (past.length + 1);
-    // B1 kNN
-    const f = features.get(i), pf = past.map(j => features.get(j)), sd = f.map((_, q) => { const v = pf.map(x => x[q]).filter(isFinite); if (v.length < 2) return 1; const m = v.reduce((a, b) => a + b, 0) / v.length; return Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / (v.length - 1)) || 1; });
-    const dist = pf.map((x, n) => [x.reduce((s, v, q) => s + (((isFinite(v) ? v : 0) - (isFinite(f[q]) ? f[q] : 0)) / sd[q]) ** 2, 0), past[n]]).sort((a, b) => a[0] - b[0]).slice(0, KNN);
-    const hit1 = new Float64Array(H + 1); for (const [, j] of dist) { const a = AC[j]; if (a <= H) hit1[a]++; } for (let h = 1; h <= H; h++) hit1[h] += hit1[h - 1];
-    const F1 = h => (hit1[h] + M * F0(h)) / (dist.length + M);
+    const [c0, c1] = baseline(past.map(j => AC[j]), features.get(i), past.map(j => features.get(j))), F0 = h => c0[h - 1], F1 = h => c1[h - 1];
     const a = AC[i];
     out.push({ i, sel, t, a, ep: spell[k][t], blk: Math.floor(t / 120), fb: past.length < G.MINP, rm: rps(Fm, a), r0: rps(F0, a), r1: rps(F1, a), bm: br5(Fm, a), b0: br5(F0, a), b1: br5(F1, a) });
   }
@@ -87,4 +88,4 @@ for (const [k, label, st, AS, AC, key] of VARS) {
 
   return result;
 }
-module.exports = { verify, makeFeats, boot, KNN, M };
+module.exports = { verify, makeFeats, baseline, boot };

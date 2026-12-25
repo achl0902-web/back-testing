@@ -12,9 +12,9 @@ function project(base,display,paired){
   // Keep a full, explicitly identified base model. Never promote a CDF without
   // its own counts, validation, bottleneck, reentry gates and component weights.
   const legacy={model:BASE,items:base.items,bottleneck:base.bottleneck,reentryGates:base.reentryGates,
-    recent:base.recent,live:base.live,liveLatest:base.liveLatest,logN:base.logN,nmcGrid:base.nmcGrid};
+    recent:base.recent,live:base.live,logN:base.logN,nmcGrid:base.nmcGrid};
   return {...base,model:M3,display,legacy,shadow:{...s,display:true},
     items:s.items,bottleneck:s.bottleneck,reentryGates:s.reentryGates,nmcGrid:paired.nmcGrid,
-    recent:paired.recent,live:paired.live,liveLatest:paired.live,logN:paired.logN};
+    recent:paired.recent,live:paired.live,logN:paired.logN};
 }
 module.exports={choose,project};

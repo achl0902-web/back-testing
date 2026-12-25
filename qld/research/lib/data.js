@@ -26,7 +26,6 @@ function load() {
 function highLow(D) {
   const file = path.join(MACRO, D.name === 'NDX' ? 'OHLC_NDX.csv' : 'OHLC_SPX.csv');
   const H = new Float64Array(D.n), L = new Float64Array(D.n);
-  if (!fs.existsSync(file)) { for (let i = 0; i < D.n; i++) H[i] = L[i] = D.lx[i]; return [H, L]; }
   const m = new Map();
   for (const ln of fs.readFileSync(file, 'utf8').trim().split('\n').slice(1)) { const [d, h, l, c] = ln.split(','); m.set(day(d), [+h, +l, +c]); }
   for (let i = 0; i < D.n; i++) {

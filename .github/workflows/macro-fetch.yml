@@ -1,6 +1,5 @@
 name: macro-fetch
 
-# Downloads macro history from FRED into qld/data/macro/ (public data, no API key).
 on:
   workflow_dispatch: {}
   push:

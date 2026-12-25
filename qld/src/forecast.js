@@ -140,61 +140,10 @@ function trendThreshold(raw, t, st, o = {}) {
   return { date: ISO(fut[at]), close: Math.round(hi), pct: hi / raw.px[t] - 1 };
 }
 
-// ---------- 채점: 예측 기록 vs 실제 ----------
-// actual(k, j): 실제 자료로 본 신호일 j의 항목 k 상태(0/1). 예측일 t 이후 처음 상태가 바뀐 거래일 수와 비교한다.
-//   적중 = |오차| ≤ 1거래일 · 오차 = 실제 − 예측(+면 예측보다 늦게 바뀜)
 function actualStates(D, ib, rs) {
   const P = Object.assign({}, E.DEFAULTS, V2P, { __merged: true }), n = D.n;
   const A = { vol: new Uint8Array(n), crash: new Uint8Array(n), trend: new Uint8Array(n), expand: new Uint8Array(n), infl: Uint8Array.from(ib || []), regime: rs.reg };
   for (let j = 0; j < n; j++) { const a = E.axesAt(D, P, j); A.vol[j] = a[0]; A.crash[j] = a[1]; A.trend[j] = a[2]; A.expand[j] = a[3]; }
   return A;
 }
-function score(rec, D, A) {
-  const t = E.idxOfDay(D, DAY(rec.date)); if (ISO(D.day[t]) !== rec.date) return null;
-  const last = D.n - 1, out = {};
-  for (const [k] of ITEMS) {
-    const it = rec.items[k]; if (!it) continue;
-    let a = null; for (let j = t + 1; j <= Math.min(last, t + H); j++) if (A[k][j] !== it.now) { a = j - t; break; }
-    const seen = Math.min(last - t, H), p = it.at;
-    let r;
-    if (a != null) r = p == null ? { st: 'miss', act: a } : { st: 'done', act: a, err: a - p };   // miss: "60일 안엔 안 바뀜" 예측이 틀림
-    else if (p == null) r = seen >= H ? { st: 'done', act: null, err: 0 } : { st: 'wait' };          // 60일 동안 안 바뀜도 맞힌 것
-    else if (seen > p + 1) r = { st: 'late', errMin: seen - p };                                     // 예측일이 지났는데 아직 안 바뀜
-    else r = { st: 'wait' };
-    out[k] = r;
-  }
-  return out;
-}
-// 항목별 성적과 보정값. 날짜를 낸 예측(dated)과 "60거래일 안엔 안 바뀜" 예측(none)을 따로 센다.
-//   dated: 적중(|오차| ≤ 1거래일, hit5는 ≤ 5거래일), 오차 중앙값(+면 실제가 늦음), 평균 절대오차. late(예측일이 지났는데 아직 안 바뀜)는 '적어도 이만큼 늦음'으로 넣는다
-//   none : 그 사이에 바뀌어 버린 비율(miss)
-//   adj  : dated가 10건 이상이면 오차 중앙값(거래일)만큼 예측일을 옮긴다
-function summarize(scored) {
-  const S = {};
-  for (const [k, label] of ITEMS) {
-    const errs = [], row = { label, n: 0, hit: 0, hit5: 0, late: 0, none: 0, miss: 0, wait: 0 };
-    for (const sc of scored) { const r = sc && sc[k]; if (!r) continue;
-      if (r.st === 'wait') { row.wait++; continue; }
-      if (r.st === 'miss' || (r.st === 'done' && r.act == null)) { row.none++; if (r.st === 'miss') row.miss++; continue; }
-      row.n++;
-      if (r.st === 'done') { errs.push(r.err); if (Math.abs(r.err) <= 1) row.hit++; if (Math.abs(r.err) <= 5) row.hit5++; }
-      else { errs.push(r.errMin); row.late++; }
-    }
-    errs.sort((a, b) => a - b);
-    row.median = errs.length ? errs[errs.length >> 1] : null;
-    row.mae = errs.length ? Math.round(errs.reduce((a, b) => a + Math.abs(b), 0) / errs.length * 10) / 10 : null;
-    row.adj = errs.length >= 10 ? Math.round(row.median) : 0;
-    S[k] = row;
-  }
-  return S;
-}
-// 보정: 예측 거래일 수에 adj를 더한 날(최소 1거래일 뒤)
-function adjusted(pred, S) {
-  const o = {};
-  for (const k in pred.items) { const it = pred.items[k], a = S && S[k] ? S[k].adj : 0;
-    o[k] = it.at == null || !a ? it.date : ISO(pred.fut[Math.min(H, Math.max(1, it.at + a)) - 1]); }
-  return o;
-}
-const compact = p => ({ date: p.date, s: Math.round(p.s * 1e5) / 1e5, items: Object.fromEntries(Object.entries(p.items).map(([k, v]) => [k, { now: v.now, at: v.at, date: v.date }])) });
-
-module.exports = { replayRaw, levelAsOf, readCsv, INFL, MU, H, ITEMS, predictAt, regimeSeries, trendThreshold, actualStates, score, summarize, adjusted, compact, inflZ, blockOf, sessionsAfter, isSession, ISO, DAY };
+module.exports = { replayRaw, levelAsOf, readCsv, INFL, MU, H, ITEMS, predictAt, regimeSeries, trendThreshold, actualStates, inflZ, blockOf, sessionsAfter, isSession, ISO, DAY };

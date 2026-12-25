@@ -8,20 +8,9 @@ Outputs (qld/data/macro, date,value unless noted):
   WRMFNS.csv, DRTSCILM.csv      FRED retail money funds (weekly), senior loan officer tightening C&I (quarterly)
   MARGIN_FINRA_M.csv            FINRA margin debt monthly via thetrading.tools mirror (1997~), research use only
 """
-import csv, datetime as dt, io, json, os, re, time, urllib.parse, urllib.request
-OUT = os.path.join('qld', 'data', 'macro'); LOG = os.path.join('qld', 'research', 'data', 'scout_fetch_log.txt')
-UA = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36', 'Accept': '*/*', 'Accept-Language': 'en-US,en;q=0.9'}
-KEY = os.environ.get('FRED_API_KEY'); log = []
-def get(u, extra=None, tries=3):
-    for k in range(tries):
-        try: return urllib.request.urlopen(urllib.request.Request(u, headers=dict(UA, **(extra or {}))), timeout=90).read()
-        except Exception:
-            if k == tries - 1: raise
-            time.sleep(5)
-def save(name, rows, src, header='date,value'):
-    rows = sorted({r[0]: r for r in rows}.values())
-    with open(os.path.join(OUT, name), 'w') as f: f.write(header + '\n' + ''.join(','.join(str(x) for x in r) + '\n' for r in rows))
-    log.append(f'{name} ({src}): {len(rows)} rows {rows[0][0]}..{rows[-1][0]}' if rows else f'{name} ({src}): 0 rows')
+import csv, datetime as dt, io, json, os, re, urllib.parse, urllib.request
+from fetchlib import KEY, OUT, get, log, save
+LOG = os.path.join('qld', 'research', 'data', 'scout_fetch_log.txt')
 def pdate(s):
     for f in ('%m/%d/%Y', '%Y-%m-%d', '%m/%d/%y', '%Y-%m-%dT%H:%M:%S.%f', '%Y-%m-%dT%H:%M:%S'):
         try: return dt.datetime.strptime(s.strip()[:26], f).date()
@@ -70,7 +59,6 @@ for tag, like in [('ES', '%E-MINI S&P 500%'), ('NQ', '%NASDAQ%100%')]:
     try:
         js = biggest([o for o in cot('6dca-aqww', like) if MAIN(o)]); rows = []
         for o in js:
-            if 'MINI' not in o.get('market_and_exchange_names', '').upper() and tag == 'NQ' and 'MICRO' in o.get('market_and_exchange_names', '').upper(): continue
             try: d = o['report_date_as_yyyy_mm_dd'][:10]; nl, ns, oi = float(o['noncomm_positions_long_all']), float(o['noncomm_positions_short_all']), float(o['open_interest_all'])
             except Exception: continue
             rows.append((d, round((nl - ns) / oi, 5) if oi else ''))

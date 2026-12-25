@@ -52,6 +52,10 @@ const keep = [regPrice]; if (sel3) for (const c of [sel3.regime.a, sel3.regime.b
 T0 = Date.now(); const fc = X.forecastAll(S, t, { cons, nmc: N, keepPaths: keep, full: true }); tic('live', T0);
 const thr = F.trendThreshold(raw, t, { regime: S.A.regime[t] ? 'in' : 'out', lastEntry: S.rs.lastEntry[t] });
 const confirmed = S.rs.confirmed;                                               // 'exit' | 'reentry' | null
+const verifyOf = vr => { const ci = c => ({ episode: [c.episode.lo, c.episode.hi], block: [c.block.lo, c.block.hi] }), { ciB1, ciB0 } = vr.rps;
+  // 2단계: 실전 선택 예측의 RPS 개선율(B0 기후값, B1 강화 기준)과 B1 대비 95% 신뢰구간(사건·120거래일 블록 부트스트랩)
+  return { metric: 'rps', n: vr.n, fallbackN: vr.fallbackN, vsB0: vr.rps.vsB0, vsB1: vr.rps.vsB1, ciB1: ci(ciB1), ciB0: ci(ciB0),
+    episodes: ciB1.episode.groups, blocks: ciB1.block.groups, beatsB1: ciB1.episode.lo > 0 && ciB1.block.lo > 0 }; };
 const items = [], calib = { built: new Date().toISOString().slice(0, 10), model: MODEL, from: GFROM, step: GSTEP, nmcGrid: X.NMC, scoredFrom: '2010-01-01', rule: 'selectProb 매 격자 재선택, 기본 모델 구간 포함', items: {} };
 for (const [k] of F.ITEMS) {
   const { start, sel } = sels[k], isReg = k === 'regime', now = isReg ? S.rs.hold : start;
@@ -66,12 +70,7 @@ for (const [k] of F.ITEMS) {
     cnt: r.cnt, mcse: r.cdf.map(p => +Math.sqrt(p * (1 - p) / N).toFixed(4)), start,
     reliability: relBin && relBin.n ? { h: 20, lo: relBin.lo, hi: relBin.hi, n: relBin.n, pred: relBin.pred, obs: relBin.obs } : null };
   const vr = VR.items[k + ':' + start];
-  // 2단계: 실전 선택 예측의 RPS 개선율(B0 기후값, B1 강화 기준)과 B1 대비 95% 신뢰구간(사건·120거래일 블록 부트스트랩)
-  it.verify = vr ? { metric: 'rps', n: vr.n, fallbackN: vr.fallbackN, vsB0: vr.rps.vsB0, vsB1: vr.rps.vsB1,
-    ciB1: { episode: [vr.rps.ciB1.episode.lo, vr.rps.ciB1.episode.hi], block: [vr.rps.ciB1.block.lo, vr.rps.ciB1.block.hi] },
-    ciB0: { episode: [vr.rps.ciB0.episode.lo, vr.rps.ciB0.episode.hi], block: [vr.rps.ciB0.block.lo, vr.rps.ciB0.block.hi] },
-    episodes: vr.rps.ciB1.episode.groups, blocks: vr.rps.ciB1.block.groups,
-    beatsB1: vr.rps.ciB1.episode.lo > 0 && vr.rps.ciB1.block.lo > 0 } : null;
+  it.verify = vr ? verifyOf(vr) : null;
   if (isReg) Object.assign(it, { next: start, confirmed: confirmed ? { type: confirmed, signalDate: F.ISO(D.day[t]), tradeDate: dateAfter(t, 1) } : null,
     scope: start ? 'technical-exit-only' : 'reentry', tradeDate: tradeAfter(r.p) });
   items.push(it);
@@ -107,11 +106,7 @@ if (sel3) {
       reliability: relBin && relBin.n ? { h: 20, lo: relBin.lo, hi: relBin.hi, n: relBin.n, pred: relBin.pred, obs: relBin.obs } : null,
       mix: { a: s.a, b: s.b, w: s.w, neff: +s.neff.toFixed(1), episodes: s.sp, bLevel: s.bLevel, bNeff: +(s.bNeff || 0).toFixed(1), vxn: s.vok,
         components: [[s.a, s.w, ra], [s.b, 1 - s.w, rb]].map(([c, w, r]) => ({ cand: c, label: M3.labelOf(c), w, p: r.p, cdf: r.cdf, cnt: r.cnt })) } };
-    it.verify = vr ? { metric: 'rps', model: M3.MODEL, n: vr.n, fallbackN: vr.fallbackN, vsB0: vr.rps.vsB0, vsB1: vr.rps.vsB1,
-      ciB1: { episode: [vr.rps.ciB1.episode.lo, vr.rps.ciB1.episode.hi], block: [vr.rps.ciB1.block.lo, vr.rps.ciB1.block.hi] },
-      ciB0: { episode: [vr.rps.ciB0.episode.lo, vr.rps.ciB0.episode.hi], block: [vr.rps.ciB0.block.lo, vr.rps.ciB0.block.hi] },
-      episodes: vr.rps.ciB1.episode.groups, blocks: vr.rps.ciB1.block.groups, beatsB1: vr.rps.ciB1.episode.lo > 0 && vr.rps.ciB1.block.lo > 0,
-      from: VR3.from, period: 'M3 개발 구간(2010~)', base: vr.base, confirm: vr.confirm } : null;
+    it.verify = vr ? { ...verifyOf(vr), model: M3.MODEL, from: VR3.from, period: 'M3 개발 구간(2010~)', base: vr.base, confirm: vr.confirm } : null;
     if (isReg) Object.assign(it, { next: start, confirmed: confirmed ? { type: confirmed, signalDate: F.ISO(D.day[t]), tradeDate: dateAfter(t, 1) } : null, scope: start ? 'technical-exit-only' : 'reentry', tradeDate: tradeAfter(m.p) });
     sitems.push(it);
   }
@@ -192,7 +187,6 @@ function summarizeLive(recs, part) {
   }));
 }
 const live = summarizeLive(Object.values(firstOf));                       // 기존 필드: 첫 발행 기준
-const liveLatest = summarizeLive(Object.values(latestOf));
 // Shadow 비교: M3가 함께 기록된 첫 발행 기록만, 두 모델을 같은 기록에서 채점
 const withShadow = L.firstPaired(log, date => { const i = day.indexOf(F.DAY(date)); return i >= 0 && i + 1 < day.length ? F.ISO(day[i+1]) : F.ISO(F.sessionsAfter(F.DAY(date), 1)[0]); });
 const liveCompare = { n: withShadow.length, from: withShadow.length ? withShadow.map(r => r.date).sort()[0] : null, fsim21: summarizeLive(withShadow), m3: summarizeLive(withShadow, 'shadow') };
@@ -208,7 +202,7 @@ const recent = recentFor(Object.values(latestOf));
 
 const baseForecast = { v: 2, date: fc.date, H, ck: X.CK, nmc: N, nmcGrid: X.NMC, model: MODEL, rev: rec.rev ?? 0, issuedAt: rec.issuedAt ?? null, quantile: 'first-h-cdf-ge',
   bottleneck, reentryGates, vxn: isFinite(S.vxn[t]) ? +S.vxn[t].toFixed(1) : null, items, trend: thr, events: ev,
-  cons: Object.keys(cons).length ? S.EV.ppi_consensus : null, cpiDates: S.cpiOK, recent, live, liveLatest, logN: log.length, scoredFrom: calib.scoredFrom,
+  cons: Object.keys(cons).length ? S.EV.ppi_consensus : null, recent, live, logN: log.length, scoredFrom: calib.scoredFrom,
   shadow };
 const forecast = FD.project(baseForecast,display,{recent:recentFor(withShadow,'shadow'),live:liveCompare.m3,logN:withShadow.length,nmcGrid:g3?.nmc});
 calib.displayModel = display.model;

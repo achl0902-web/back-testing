@@ -19,20 +19,19 @@ function prepare(S, g) {
     K.PSV = {}; for (const c of all) { const a = new Float64Array(K.n + 1); for (let r = 0; r < K.n; r++) a[r + 1] = a[r] + (K.vok[r] ? K.L[c].b5[r] : 0); K.PSV[c] = a; }
     K.cntV = new Int32Array(K.n + 1); for (let r = 0; r < K.n; r++) K.cntV[r + 1] = K.cntV[r] + K.vok[r];
     // 시간감쇠 누적(격자 시점 i마다): 결과가 다 나온 표본(t_q + H < t_i), 가중치 exp(−(t_i − t_q)/TAU). all = 전체, v = VXN 자격 표본만
-    const acc = { swA: new Float64Array(nG), s2A: new Float64Array(nG), swV: new Float64Array(nG), s2V: new Float64Array(nG), SA: {}, SV: {}, spA: new Int32Array(nG), spV: new Int32Array(nG), sp5: new Int32Array(nG) };
+    const acc = { swA: new Float64Array(nG), s2A: new Float64Array(nG), swV: new Float64Array(nG), s2V: new Float64Array(nG), SA: {}, SV: {}, spA: new Int32Array(nG), spV: new Int32Array(nG) };
     for (const c of all) { acc.SA[c] = new Float64Array(nG); acc.SV[c] = new Float64Array(nG); }
     let q = 0, swA = 0, s2A = 0, swV = 0, s2V = 0; const SA = Object.fromEntries(all.map(c => [c, 0])), SV = Object.fromEntries(all.map(c => [c, 0]));
-    const spA = new Set(), spV = new Set(), recent = [];
+    const spA = new Set(), spV = new Set();
     for (let i = 0; i < nG; i++) {
       const t = g.ts[i];
       if (i > 0) { const d = Math.exp(-(t - g.ts[i - 1]) / TAU), d2 = d * d; swA *= d; s2A *= d2; swV *= d; s2V *= d2; for (const c of all) { SA[c] *= d; SV[c] *= d; } }
       while (q < K.n && g.ts[K.rows[q]] + H < t) {
         const w = Math.exp(-(t - g.ts[K.rows[q]]) / TAU); swA += w; s2A += w * w; for (const c of all) SA[c] += w * K.L[c].b5[q]; spA.add(K.ep[q]);
         if (K.vok[q]) { swV += w; s2V += w * w; for (const c of all) SV[c] += w * K.L[c].b5[q]; spV.add(K.ep[q]); }
-        recent.push(q); q++;
+        q++;
       }
-      while (recent.length && g.ts[K.rows[recent[0]]] < t - WIN) recent.shift();
-      acc.swA[i] = swA; acc.s2A[i] = s2A; acc.swV[i] = swV; acc.s2V[i] = s2V; acc.spA[i] = spA.size; acc.spV[i] = spV.size; acc.sp5[i] = new Set(recent.map(x => K.ep[x])).size;
+      acc.swA[i] = swA; acc.s2A[i] = s2A; acc.swV[i] = swV; acc.s2V[i] = s2V; acc.spA[i] = spA.size; acc.spV[i] = spV.size;
       for (const c of all) { acc.SA[c][i] = SA[c]; acc.SV[c][i] = SV[c]; }
     }
     K.acc = acc;
@@ -107,7 +106,6 @@ function inPeriod(S, g, j, period) {
   if (period === 'confirm') return day >= F.DAY(CONF[0]) && day <= F.DAY(CONF[1]) && t + H < b;
   throw new Error(period);
 }
-function rng(seed) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 // 설정 하나(cfg)를 기준 설정(base)과 같은 표본에서 채점: P1, P2, 묶음별, 짝 부트스트랩 차이, 희귀 묶음 민감도
 function evaluate(S, g, PS, cfg, base, period, opt = {}) {
   const reps = opt.reps || 5000, keys = {}, rows = {};
@@ -130,18 +128,18 @@ function evaluate(S, g, PS, cfg, base, period, opt = {}) {
     P2big: P2(big, 'vsB1'), P2bigBase: P2(big, 'baseVsB1') };
   // P1: 사건 단위 짝 부트스트랩
   if (rows['regime:0']) { const gm = new Map(); for (const x of rows['regime:0']) { if (!gm.has(x.ep)) gm.set(x.ep, [0, 0, 0]); const v = gm.get(x.ep); v[0] += x.m; v[1] += x.mb; v[2] += x.b1; }
-    const gs = Array.from(gm.values()), rnd = rng(11), a = [], d = [];
+    const gs = Array.from(gm.values()), rnd = X.rng(11), a = [], d = [];
     for (let b = 0; b < reps; b++) { let m = 0, mb = 0, b1 = 0; for (let i = 0; i < gs.length; i++) { const v = gs[Math.floor(rnd() * gs.length)]; m += v[0]; mb += v[1]; b1 += v[2]; } a.push(1 - m / b1); d.push((1 - m / b1) - (1 - mb / b1)); }
     res.P1ci = ci(a); res.P1diffCi = ci(d); res.P1episodes = gs.length; }
   // P2: 공동 120거래일 블록(기본: 뽑히지 않은 묶음은 빼고 가중치 재조정), 층화(묶음별 따로), 사건 10개 이상만
   const blk = {}; for (const k of all) { const mp = new Map(); for (const x of rows[k]) { if (!mp.has(x.blk)) mp.set(x.blk, [0, 0, 0]); const v = mp.get(x.blk); v[0] += x.m; v[1] += x.mb; v[2] += x.b1; } blk[k] = mp; }
-  const joint = ks => { const ids = Array.from(new Set(ks.flatMap(k => Array.from(blk[k].keys())))), rnd = rng(22), a = [], d = [];
+  const joint = ks => { const ids = Array.from(new Set(ks.flatMap(k => Array.from(blk[k].keys())))), rnd = X.rng(22), a = [], d = [];
     for (let b = 0; b < reps; b++) { const cnt = new Map(); for (let i = 0; i < ids.length; i++) { const id = ids[Math.floor(rnd() * ids.length)]; cnt.set(id, (cnt.get(id) || 0) + 1); }
       let s = 0, sb = 0, w = 0; for (const k of ks) { let m = 0, mb = 0, b1 = 0; for (const [id, c] of cnt) { const v = blk[k].get(id); if (v) { m += c * v[0]; mb += c * v[1]; b1 += c * v[2]; } }
         if (b1 > 0) { s += keys[k].w * (1 - m / b1); sb += keys[k].w * (1 - mb / b1); w += keys[k].w; } }
       if (w > 0) { a.push(s / w); d.push((s - sb) / w); } }
     return { ci: ci(a), diff: ci(d) }; };
-  const strat = ks => { const rnd = rng(33), a = [], d = [];
+  const strat = ks => { const rnd = X.rng(33), a = [], d = [];
     for (let b = 0; b < reps; b++) { let s = 0, sb = 0, w = 0; for (const k of ks) { const ids = Array.from(blk[k].keys()); let m = 0, mb = 0, b1 = 0;
         for (let i = 0; i < ids.length; i++) { const v = blk[k].get(ids[Math.floor(rnd() * ids.length)]); m += v[0]; mb += v[1]; b1 += v[2]; }
         if (b1 > 0) { s += keys[k].w * (1 - m / b1); sb += keys[k].w * (1 - mb / b1); w += keys[k].w; } }

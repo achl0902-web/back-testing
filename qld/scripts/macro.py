@@ -27,8 +27,6 @@ SPEC = [
     ('small', '시장: 소형주/대형주 6개월 부진', '소형주가 뒤처질수록 위험', 1),
     ('cugold', '시장: 구리/금 비율 6개월 하락', '경기 기대가 꺾일수록 위험', 1),
 ]
-LABEL = {k: l for k, l, _, _ in SPEC}
-HOW = {k: h for k, _, h, _ in SPEC}
 LAG = {k: g for k, _, _, g in SPEC}
 
 

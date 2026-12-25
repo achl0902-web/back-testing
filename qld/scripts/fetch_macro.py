@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Download macro history into qld/data/macro/ and write a fetch log next to it.
 
-FRED (public CSV, no key) for credit, rates, stress and labour series;
+FRED (API with FRED_API_KEY, public CSV without) for credit, rates, stress and labour series;
 Yahoo Finance (yfinance) for market-based series such as the semiconductor index.
 Run from the repository root: python3 qld/scripts/fetch_macro.py
 """
-import csv, datetime as dt, io, json, os, sys, time, urllib.request, urllib.error
+import csv, datetime as dt, io, json, os, time, urllib.request, urllib.error
 from concurrent.futures import ThreadPoolExecutor
 
 OUT = os.path.join('qld', 'data', 'macro')
@@ -71,37 +71,19 @@ for s in FRED:
     done = False
     for u in URLS:
         url = u.format(s=s)
-        for attempt in range(1):
-            try:
-                code, body = get(url)
-                rows = [r for r in csv.reader(io.StringIO(body)) if r]
-                if code == 200 and len(rows) > 10 and len(rows[0]) >= 2:
-                    write_merged(os.path.join(OUT, f'{s}.csv'), ','.join(rows[0]), rows[1:])
-                    log.append(f'FRED {s}: ok {len(rows) - 1} rows {rows[1][0]}..{rows[-1][0]} via {url}')
-                    done = True
-                    break
-                log.append(f'FRED {s}: bad response {code} {len(rows)} rows head={body[:80]!r} via {url}')
-            except Exception as e:
-                log.append(f'FRED {s}: {type(e).__name__} {str(e)[:120]} via {url}')
-            time.sleep(2)
-        if done:
-            break
+        try:
+            code, body = get(url)
+            rows = [r for r in csv.reader(io.StringIO(body)) if r]
+            if code == 200 and len(rows) > 10 and len(rows[0]) >= 2:
+                write_merged(os.path.join(OUT, f'{s}.csv'), ','.join(rows[0]), rows[1:])
+                log.append(f'FRED {s}: ok {len(rows) - 1} rows {rows[1][0]}..{rows[-1][0]} via {url}')
+                done = True
+                break
+            log.append(f'FRED {s}: bad response {code} {len(rows)} rows head={body[:80]!r} via {url}')
+        except Exception as e:
+            log.append(f'FRED {s}: {type(e).__name__} {str(e)[:120]} via {url}')
+        time.sleep(2)
     if s != 'NASDAQ100': fails = 0 if done else fails + 1
-
-# ---------- direct official sources (not via FRED) ----------
-DIRECT = {
-    'CHICAGOFED_nfci.csv': 'https://www.chicagofed.org/-/media/publications/nfci/nfci-data-series-csv.csv',
-}
-for fn, url in DIRECT.items():
-    try:
-        code, body = get(url)
-        if code == 200 and len(body) > 1000:
-            open(os.path.join(OUT, fn), 'w').write(body)
-            log.append(f'DIRECT {fn}: ok {len(body)} bytes head={body[:100]!r}')
-        else:
-            log.append(f'DIRECT {fn}: bad {code} {len(body)} bytes')
-    except Exception as e:
-        log.append(f'DIRECT {fn}: {type(e).__name__} {str(e)[:120]}')
 
 def save_yahoo(df, name, **fmt):
     """야후 응답을 저장한다. 응답에서 빠진 날(2026-12-23 응답에 12-22가 없었다)은 이미 저장한 값을 남긴다."""
@@ -134,13 +116,7 @@ try:
             log.append(f'YAHOO {name} {t}: ok {len(s)} rows {s.index[0]}..{s.index[-1]} ({col})')
         except Exception as e:
             log.append(f'YAHOO {name} {t}: {type(e).__name__} {str(e)[:120]}')
-except Exception as e:
-    log.append(f'yfinance unavailable: {e}')
-
-# daily high/low/close for oscillators that need the range (e.g. stochastics)
-try:
-    import yfinance as yf
-    import pandas as pd
+    # daily high/low/close for oscillators that need the range (e.g. stochastics)
     for name, t in {'NDX': '^NDX', 'SPX': '^GSPC'}.items():
         try:
             df = yf.download(t, start='1985-01-01', auto_adjust=False, progress=False, threads=False)
@@ -151,7 +127,7 @@ try:
         except Exception as e:
             log.append(f'OHLC {name}: {type(e).__name__} {str(e)[:120]}')
 except Exception as e:
-    log.append(f'OHLC skipped: {e}')
+    log.append(f'yfinance unavailable: {e}')
 
 with open(os.path.join(OUT, '_fetch_log.txt'), 'w') as f:
     f.write(f'fetched {dt.datetime.utcnow():%Y-%m-%d %H:%M} UTC\n' + '\n'.join(log) + '\n')

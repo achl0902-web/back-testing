@@ -9,15 +9,6 @@ const P0 = E.DEFAULTS;
 function axes(D, j) {
   return E.axesAt(D, P0, j).reduce((x, y) => x + (y ? 1 : 0), 0);
 }
-function axesOld(D, j) {
-  const v = D.vols;
-  let n = 0;
-  if (v.down20[j] > 0.30 || v.up20[j] > 0.35) n++;
-  if (D.r10[j] < -0.08) n++;
-  if (D.rsiw[j] < 45) n++;
-  if (D.v60[j] > 0 && v.rv10[j] / D.v60[j] > 1.6) n++;
-  return n;
-}
 function run(D, opt = {}) {
   const n = D.n, ex = new Uint8Array(n), en = new Uint8Array(n);
   // placebo (lib/shiftsig.js sets module.exports.__shift): evaluate the candidate's hooks k days earlier, keep the champion

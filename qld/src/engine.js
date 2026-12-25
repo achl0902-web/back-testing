@@ -114,12 +114,8 @@ function kellyTarget(D, p, j) {
   if (isNaN(s) || s <= 0 || (isNaN(m) && (!p.sizing || p.sizing === 'kelly'))) return 2;
   let e;
   if (p.sizing === 'steps') { e = p.steps[p.steps.length - 1][1]; for (const [lim, lev] of p.steps) if (s < lim) { e = lev; break; } }
-  else if (p.sizing === 'invvol') e = p.anchorLev * p.anchorVol / s;
-  else if (p.sizing === 'invvar') e = p.anchorLev * (p.anchorVol / s) ** 2;
   else e = p.kellyFrac * m / (s * s);
   e = Math.min(p.maxLev, Math.max(0, e));
-  if (p.capRule === 'macro' && !isNaN(D.ms[j]) && D.ms[j] >= 0.5) e = Math.min(e, p.capLev);
-  if (p.capRule === 'ma200' && !isNaN(D.ma[200][j]) && D.px[j] < D.ma[200][j]) e = Math.min(e, p.capLev);
   return e;
 }
 // target given the last executed target: cut as soon as vol crosses a boundary, raise only when vol is `hyst` below it
@@ -138,6 +134,16 @@ function idxOfDay(D, dayNum, after) {
   if (!after && D.day[lo] > dayNum && lo > 0) lo--;
   return lo;
 }
+function pathStats(D, i0, i1, vals, contr, twr) {
+  let pk = 0, mddV = 0, pkT = 0, mddT = 0, worst = 0;
+  for (let k = 0; k < vals.length; k++) {
+    pk = Math.max(pk, vals[k]); if (pk > 0) mddV = Math.min(mddV, vals[k] / pk - 1);
+    pkT = Math.max(pkT, twr[k]); mddT = Math.min(mddT, twr[k] / pkT - 1);
+    if (contr[k] > 0) worst = Math.min(worst, vals[k] / contr[k] - 1);
+  }
+  return { mddV, mddT, worst, yrs: (D.day[i1] - D.day[i0]) / 365.25 };
+}
+const fmtK = x => { const a = Math.abs(x), s = x < 0 ? '−' : ''; return a >= 1e8 ? s + (a / 1e8).toFixed(2) + '억원' : s + Math.round(a / 1e4).toLocaleString('ko-KR') + '만원'; };
 
 function runBT(D, i0, i1, p, wantLog) {
   p = Object.assign({}, DEFAULTS, p, { __merged: true });
@@ -198,7 +204,6 @@ function runBT(D, i0, i1, p, wantLog) {
     return 0;
   }
   const valKRW = i => (sharesOf(0) * LX[i] + sharesOf(1) * D.ix[i] + sharesOf(2) * D.lx3[i] + cash) * D.fx[i];
-  const fmt = x => { const a = Math.abs(x), s = x < 0 ? '−' : ''; return a >= 1e8 ? s + (a / 1e8).toFixed(2) + '억원' : s + Math.round(a / 1e4).toLocaleString('ko-KR') + '만원'; };
   let prevVal = 0;
   for (let i = i0; i <= i1; i++) {
     const k = i - i0;
@@ -211,7 +216,7 @@ function runBT(D, i0, i1, p, wantLog) {
       const paid = Math.min(cash, usd);
       cash = Math.max(0, cash - paid); const paidKRW = paid * D.fx[i]; taxesPaid += paidKRW; dueTax = Math.max(0, dueTax - paidKRW);
       if (dueTax < 1e-7) dueTax = 0;
-      if (paidKRW > 0) L(i, 'tax', `양도세 납부 ${fmt(paidKRW)}` + (dueTax > 0 ? ` · 미납 ${fmt(dueTax)}` : ''));
+      if (paidKRW > 0) L(i, 'tax', `양도세 납부 ${fmtK(paidKRW)}` + (dueTax > 0 ? ` · 미납 ${fmtK(dueTax)}` : ''));
     }
     // Even on the selected first day use the preceding close. No preceding bar means no signal.
     const j = Math.max(0, i - 1);
@@ -235,7 +240,7 @@ function runBT(D, i0, i1, p, wantLog) {
           if (wa * V > qv2) buy(0, wa * V - qv2, i);
           if (wb * V > uv2) buy(1, wb * V - uv2, i);
           if (i > i0) { nReb++; const [x, y, z] = mixOf(e);
-            L(i, e < cur ? 'down' : 'up', `노출 ${cur.toFixed(2)}배 → ${e.toFixed(2)}배 (20일 변동성 ${(D.rv[j] * 100).toFixed(0)}%${p.sizing === 'kelly' ? `, 기대수익 ${(D.mu[j] * 100).toFixed(1)}%` : ''}) · TQQQ ${Math.round(x * 100)}% · QQQ ${Math.round(y * 100)}% · SGOV ${Math.round(z * 100)}%` + (Math.abs(realized - r0) > 1 ? ` (실현손익 ${fmt(realized - r0)})` : '')); }
+            L(i, e < cur ? 'down' : 'up', `노출 ${cur.toFixed(2)}배 → ${e.toFixed(2)}배 (20일 변동성 ${(D.rv[j] * 100).toFixed(0)}%${p.sizing === 'kelly' ? `, 기대수익 ${(D.mu[j] * 100).toFixed(1)}%` : ''}) · TQQQ ${Math.round(x * 100)}% · QQQ ${Math.round(y * 100)}% · SGOV ${Math.round(z * 100)}%` + (Math.abs(realized - r0) > 1 ? ` (실현손익 ${fmtK(realized - r0)})` : '')); }
         }
       }
     } else if (p.strategy && check && p.rule === 'final' && !p.exitSig) {
@@ -263,7 +268,7 @@ function runBT(D, i0, i1, p, wantLog) {
       const inA = SLOW && slow ? 1 : BOOST && p.boostSig[j] ? 2 : 0;
       if (regime === 'in' && halfPending && reentryOK(D, p, c, j) && !(p.reentryBlock && p.reentryBlock[j]) && !ib) {
         const amt = buy(inA, cash, i); halfPending = false;
-        L(i, 'reentry', `켜진 축 ${c}개 · 20일선 위 · 단기 변동성 진정 → 나머지 QLD ${fmt(amt * D.fx[i])}`);
+        L(i, 'reentry', `켜진 축 ${c}개 · 20일선 위 · 단기 변동성 진정 → 나머지 QLD ${fmtK(amt * D.fx[i])}`);
       }
       if (regime === 'in') {
         if ((c + xe >= p.votes + wv || mOn) && (i - lastEntry >= p.hold || c + xe >= p.strongVotes + wv)) {
@@ -275,12 +280,12 @@ function runBT(D, i0, i1, p, wantLog) {
           regime = 'out'; exits++; outSince = i; fKeep = keep; halfPending = false; const r0 = realized; const pr = sell(0, sharesOf(0) * LX[i] * (1 - keep), i) + p3; buy(1, pr * park, i);
           const nm = ['변동성', '급락', '추세', '급팽창'].filter((_, k) => ax[k]); if (xv) nm.push(p.extraName || '추가 축');
           const why = (c >= p.votes + wv ? `기술 ${c}축(${nm.join('·')})` : '') + (mOn ? `${c >= p.votes ? ' + ' : ''}${xOn && !macroOnset(D, p, j) ? (p.extraName || '추가 경보') : `매크로 경보 ${Math.round(D.ms[j] * 100)}%`}` : '');
-          L(i, 'exit', `${why} → QLD ${keep > 0 ? Math.round((1 - keep) * 100) + '%' : '전량'} 매도 ${fmt(pr * D.fx[i])} (실현손익 ${fmt(realized - r0)})`);
+          L(i, 'exit', `${why} → QLD ${keep > 0 ? Math.round((1 - keep) * 100) + '%' : '전량'} 매도 ${fmtK(pr * D.fx[i])} (실현손익 ${fmtK(realized - r0)})`);
         }
       } else {
         if (strong && fKeep > fCore + 1e-9) { // escalate a partial exit
           const r0 = realized; const pr = sell(0, sharesOf(0) * LX[i] * (1 - fCore / fKeep), i); buy(1, pr * p.parkQQQ, i); fKeep = fCore;
-          L(i, 'exit', `강한 신호 → 남은 QLD ${fCore > 0 ? '(코어 제외) ' : ''}매도 ${fmt(pr * D.fx[i])} (실현손익 ${fmt(realized - r0)})`);
+          L(i, 'exit', `강한 신호 → 남은 QLD ${fCore > 0 ? '(코어 제외) ' : ''}매도 ${fmtK(pr * D.fx[i])} (실현손익 ${fmtK(realized - r0)})`);
         }
         const above20 = D.px[j] > D.ma[20][j];
         let why = null;
@@ -295,7 +300,7 @@ function runBT(D, i0, i1, p, wantLog) {
           const q = sharesOf(1) * D.ix[i]; if (q > 0 && inA !== 1) sell(1, q, i);
           const amt = buy(inA, cash * fr, i); regime = 'in'; fKeep = 1; halfPending = fr < 1;
           lastEntry = viaTimeout && p.holdTimeout != null ? i - (p.hold - p.holdTimeout) : i;
-          L(i, 'reentry', `${why} → ${fr < 1 ? Math.round(fr * 100) + '% ' : '전량 '}${['QLD', 'QQQ', '3배'][inA]} ${fmt(amt * D.fx[i])}`);
+          L(i, 'reentry', `${why} → ${fr < 1 ? Math.round(fr * 100) + '% ' : '전량 '}${['QLD', 'QQQ', '3배'][inA]} ${fmtK(amt * D.fx[i])}`);
         }
       }
       //   qldTarget (S18): research hook (0..1 by signal day); while in the market, hold this share of QLD (rest SGOV),
@@ -305,31 +310,31 @@ function runBT(D, i0, i1, p, wantLog) {
         if (t !== qT) {
           const qv = sharesOf(0) * LX[i], V = qv + cash, tv = t * V, r0 = realized;
           if (qv > tv + 1e-9) sell(0, qv - tv, i); else if (tv > qv + 1e-9) buy(0, Math.min(cash, tv - qv), i);
-          L(i, t < qT ? 'down' : 'up', `QLD 비중 ${Math.round(qT * 100)}% → ${Math.round(t * 100)}%${p.targetName ? ' (' + p.targetName + ')' : ''}` + (Math.abs(realized - r0) > 1 ? ` (실현손익 ${fmt(realized - r0)})` : ''));
+          L(i, t < qT ? 'down' : 'up', `QLD 비중 ${Math.round(qT * 100)}% → ${Math.round(t * 100)}%${p.targetName ? ' (' + p.targetName + ')' : ''}` + (Math.abs(realized - r0) > 1 ? ` (실현손익 ${fmtK(realized - r0)})` : ''));
           qT = t;
         }
       } else if (p.qldTarget) qT = 1;
       //   pauseSig (S22): research hook (0/1 by signal day); while set and in the market, new contributions wait in SGOV,
       //   and the waiting cash goes into QLD on the first signal day it is off. Holdings are never sold by this hook.
       if (p.pauseSig && regime === 'in' && !p.pauseSig[j] && cash > 1 && !SLOW && !BOOST && !p.qldTarget) {
-        const amt = buy(0, cash, i); if (amt > 0) L(i, 'up', `적립 보류분 QLD 투입 ${fmt(amt * D.fx[i])}${p.pauseName ? ' (' + p.pauseName + ')' : ''}`);
+        const amt = buy(0, cash, i); if (amt > 0) L(i, 'up', `적립 보류분 QLD 투입 ${fmtK(amt * D.fx[i])}${p.pauseName ? ' (' + p.pauseName + ')' : ''}`);
       }
       if ((SLOW || BOOST) && regime === 'in') {
         for (const from of [0, 1, 2]) {
           if (from === inA || sharesOf(from) <= 0) continue;
           const v0 = sharesOf(from) * px[from][i], r0 = realized; const pr = sell(from, v0, i); buy(inA, pr, i);
-          L(i, inA === 0 ? 'up' : inA === 1 ? 'down' : 'up', `${['QLD', 'QQQ', '3배'][from]} → ${['QLD', 'QQQ', '3배'][inA]} 전환${inA === 1 ? ` (${p.slowSig ? (p.slowName || '감속 신호') : `${p.slowMA}일선 아래`})` : inA === 2 ? ` (${p.boostName || '가속 신호'})` : ''} ${fmt(pr * D.fx[i])} (실현손익 ${fmt(realized - r0)})`);
+          L(i, inA === 0 ? 'up' : inA === 1 ? 'down' : 'up', `${['QLD', 'QQQ', '3배'][from]} → ${['QLD', 'QQQ', '3배'][inA]} 전환${inA === 1 ? ` (${p.slowSig ? (p.slowName || '감속 신호') : `${p.slowMA}일선 아래`})` : inA === 2 ? ` (${p.boostName || '가속 신호'})` : ''} ${fmtK(pr * D.fx[i])} (실현손익 ${fmtK(realized - r0)})`);
         }
       }
 
     } else if (p.strategy && check && p.exitSig) {
       if (regime === 'in' && p.exitSig[j]) {
         regime = 'out'; exits++; const r0 = realized; const pr = sell(0, sharesOf(0) * LX[i], i); buy(1, pr * p.parkQQQ, i);
-        L(i, 'exit', `${p.sigName || '신호'} 이탈 → QLD 전량 매도 ${fmt(pr * D.fx[i])} (실현손익 ${fmt(realized - r0)})`);
+        L(i, 'exit', `${p.sigName || '신호'} 이탈 → QLD 전량 매도 ${fmtK(pr * D.fx[i])} (실현손익 ${fmtK(realized - r0)})`);
       } else if (regime !== 'in' && p.enterSig[j]) {
         const q = sharesOf(1) * D.ix[i]; if (q > 0) sell(1, q, i);
         const amt = buy(0, cash, i); regime = 'in';
-        L(i, 'reentry', `${p.sigName || '신호'} 복귀 → 전량 QLD ${fmt(amt * D.fx[i])}`);
+        L(i, 'reentry', `${p.sigName || '신호'} 복귀 → 전량 QLD ${fmtK(amt * D.fx[i])}`);
       }
     } else if (p.strategy && check && !isNaN(VS[j])) {
       const v = VS[j];
@@ -342,25 +347,25 @@ function runBT(D, i0, i1, p, wantLog) {
           const ef = Math.min(1, Math.max(0, p.exitFrac)); partial = ef < 0.999;
           const r0 = realized; const pr = sell(0, sharesOf(0) * LX[i] * ef, i);
           buy(1, pr * p.parkQQQ, i);
-          L(i, 'exit', `변동성 ${(v * 100).toFixed(1)}% > ${(p.volHi * 100).toFixed(0)}%` + (MA ? (OR ? ` 또는 ${p.maGate}일선${p.maBand ? '-' + Math.round(p.maBand * 100) + '%' : ''} 아래` : ` & ${p.maGate}일선 아래`) : '') + ` → QLD ${partial ? Math.round(ef * 100) + '%' : '전량'} 매도 ${fmt(pr * D.fx[i])} (실현손익 ${fmt(realized - r0)})` + (p.parkQQQ > 0 ? `, ${Math.round(p.parkQQQ * 100)}% QQQ 대기` : ''));
+          L(i, 'exit', `변동성 ${(v * 100).toFixed(1)}% > ${(p.volHi * 100).toFixed(0)}%` + (MA ? (OR ? ` 또는 ${p.maGate}일선${p.maBand ? '-' + Math.round(p.maBand * 100) + '%' : ''} 아래` : ` & ${p.maGate}일선 아래`) : '') + ` → QLD ${partial ? Math.round(ef * 100) + '%' : '전량'} 매도 ${fmtK(pr * D.fx[i])} (실현손익 ${fmtK(realized - r0)})` + (p.parkQQQ > 0 ? `, ${Math.round(p.parkQQQ * 100)}% QQQ 대기` : ''));
         }
       } else {
         if (regime === 'out') vpk = Math.max(vpk, v);
         if (regime === 'out' && partial && p.volHi2 != null && v > p.volHi2) {
           partial = false; const r0 = realized; const pr = sell(0, sharesOf(0) * LX[i], i); buy(1, pr * p.parkQQQ, i);
-          L(i, 'exit', `변동성 ${(v * 100).toFixed(1)}% > ${(p.volHi2 * 100).toFixed(0)}% → 남은 QLD 전량 매도 ${fmt(pr * D.fx[i])} (실현손익 ${fmt(realized - r0)})`);
+          L(i, 'exit', `변동성 ${(v * 100).toFixed(1)}% > ${(p.volHi2 * 100).toFixed(0)}% → 남은 QLD 전량 매도 ${fmtK(pr * D.fx[i])} (실현손익 ${fmtK(realized - r0)})`);
         }
         if (OR ? (above && v < p.volLo) : (v < p.volLo || above)) {
           const r0 = realized; const q = sharesOf(1) * D.ix[i]; if (q > 0) sell(1, q, i);
           const amt = buy(0, cash, i); regime = 'in'; partial = false;
-          L(i, 'reentry', (OR ? `나스닥100 ${p.maGate}일선 위 & 변동성 ${(v * 100).toFixed(1)}% < ${(p.volLo * 100).toFixed(0)}%` : above && !(v < p.volLo) ? `나스닥100이 ${p.maGate}일선 위로 회복` : `변동성 ${(v * 100).toFixed(1)}% < ${(p.volLo * 100).toFixed(0)}%`) + ` → 전량 QLD 복귀 ${fmt(amt * D.fx[i])}` + (q > 0 ? ` (QQQ 실현손익 ${fmt(realized - r0)})` : ''));
+          L(i, 'reentry', (OR ? `나스닥100 ${p.maGate}일선 위 & 변동성 ${(v * 100).toFixed(1)}% < ${(p.volLo * 100).toFixed(0)}%` : above && !(v < p.volLo) ? `나스닥100이 ${p.maGate}일선 위로 회복` : `변동성 ${(v * 100).toFixed(1)}% < ${(p.volLo * 100).toFixed(0)}%`) + ` → 전량 QLD 복귀 ${fmtK(amt * D.fx[i])}` + (q > 0 ? ` (QQQ 실현손익 ${fmtK(realized - r0)})` : ''));
         } else if (!OR && regime === 'out' && p.reentryFrac > 0 && v < vpk * p.peakRatio) {
           const q = sharesOf(1) * D.ix[i]; if (q > 0) sell(1, q * p.reentryFrac, i);
           const nonQ = cash; // cash now includes sold QQQ part
           const qPart = q > 0 ? q * p.reentryFrac * (1 - p.fee) : 0;
           const amt = buy(0, (nonQ - qPart) * p.reentryFrac + qPart, i);
           regime = 'staged'; partial = false;
-          L(i, 'staged', `변동성 ${(v * 100).toFixed(1)}% (고점 ${(vpk * 100).toFixed(1)}%의 ${Math.round(p.peakRatio * 100)}% 아래) → ${Math.round(p.reentryFrac * 100)}% QLD 복귀 ${fmt(amt * D.fx[i])}`);
+          L(i, 'staged', `변동성 ${(v * 100).toFixed(1)}% (고점 ${(vpk * 100).toFixed(1)}%의 ${Math.round(p.peakRatio * 100)}% 아래) → ${Math.round(p.reentryFrac * 100)}% QLD 복귀 ${fmtK(amt * D.fx[i])}`);
         }
       }
     }
@@ -373,7 +378,6 @@ function runBT(D, i0, i1, p, wantLog) {
       flows.push([D.day[i], -inKRW]);
       let toQ = 1, toP = 0;
       if (KELLY) { const [wa, wb] = mixOf(tgtE); toQ = wa; toP = wb; }
-      else if (p.strategy && p.contribAlways) { toQ = 1; toP = 0; }
       else if (p.strategy && p.rule === 'final' && !p.exitSig && regime === 'in' && (p.slowSig || p.slowMA > 0) && slow) { toQ = 0; toP = 1; }
       else if (p.strategy && p.rule === 'final' && !p.exitSig && regime === 'in' && p.boostSig && (i > 0 && p.boostSig[j])) { toQ = 0; toP = 0; buy(2, usd, i); }
       else if (p.strategy && p.rule === 'final' && !p.exitSig && regime === 'in' && p.qldTarget) { toQ = qT; toP = 0; }
@@ -388,7 +392,7 @@ function runBT(D, i0, i1, p, wantLog) {
     //   capQ (S16): while in the market, at most this share of the portfolio in QLD; rebalanced on the first trading day of each month
     if (p.capQ > 0 && p.strategy && p.rule === 'final' && regime === 'in' && i > i0 && D.month[i] !== D.month[i - 1]) {
       const V = sharesOf(0) * LX[i] + sharesOf(1) * D.ix[i] + sharesOf(2) * D.lx3[i] + cash, qv = sharesOf(0) * LX[i], tgt = p.capQ * V;
-      if (qv > tgt + 1e-9) { const r0 = realized; sell(0, qv - tgt, i); L(i, 'down', `QLD 비중 상한 ${Math.round(p.capQ * 100)}% → ${fmt((qv - tgt) * D.fx[i])} 매도 (실현손익 ${fmt(realized - r0)})`); }
+      if (qv > tgt + 1e-9) { const r0 = realized; sell(0, qv - tgt, i); L(i, 'down', `QLD 비중 상한 ${Math.round(p.capQ * 100)}% → ${fmtK((qv - tgt) * D.fx[i])} 매도 (실현손익 ${fmtK(realized - r0)})`); }
       else if (qv < tgt - 1e-9 && cash > 0) buy(0, Math.min(cash, tgt - qv), i);
     }
     // year end
@@ -396,14 +400,14 @@ function runBT(D, i0, i1, p, wantLog) {
     if (lastOfYear && i !== i1) {
       if (p.harvest && realized < p.deduct) {
         const r0 = realized; harvestAsset(0, i); harvestAsset(1, i); if (shTot[2] > 0) harvestAsset(2, i);
-        if (realized - r0 > 1) L(i, 'harvest', `연말 비과세 한도 실현 후 재매수: 차익 ${fmt(realized - r0)}`);
+        if (realized - r0 > 1) L(i, 'harvest', `연말 비과세 한도 실현 후 재매수: 차익 ${fmtK(realized - r0)}`);
       }
       if (p.lossHarvest && realized > p.deduct) {
         const r0 = realized; for (const a of [0, 1, 2]) if (shTot[a] > 0 && realized > p.deduct) lossHarvestAsset(a, i);
-        if (r0 - realized > 1) L(i, 'harvest', `연말 손실 ${fmt(r0 - realized)}을 실현해 과세 차익을 줄이고 재매수`);
+        if (r0 - realized > 1) L(i, 'harvest', `연말 손실 ${fmtK(r0 - realized)}을 실현해 과세 차익을 줄이고 재매수`);
       }
       const t = Math.max(realized - p.deduct, 0) * p.taxRate;
-      L(i, 'year', `${D.year[i]}년 실현손익 ${fmt(realized)} → 양도세 ${fmt(t)} (다음 해 6월 납부)`);
+      L(i, 'year', `${D.year[i]}년 실현손익 ${fmtK(realized)} → 양도세 ${fmtK(t)} (다음 해 6월 납부)`);
       pending += t; realized = 0;
     }
     const v = valKRW(i);
@@ -423,55 +427,10 @@ function runBT(D, i0, i1, p, wantLog) {
   const finalAfter = (sharesOf(0) * LX[i] * (1 - p.fee) + sharesOf(1) * D.ix[i] * (1 - p.fee) + sharesOf(2) * D.lx3[i] * (1 - p.fee) + cash) * D.fx[i] - liqTax;
   flows.push([D.day[i], finalAfter]);
   const irr = xirr(flows);
-  let pk = 0, mddV = 0, pkT = 0, mddT = 0, worst = 0;
-  for (let k = 0; k < n1; k++) {
-    pk = Math.max(pk, vals[k]); if (pk > 0) mddV = Math.min(mddV, vals[k] / pk - 1);
-    pkT = Math.max(pkT, twr[k]); mddT = Math.min(mddT, twr[k] / pkT - 1);
-    if (contr[k] > 0) worst = Math.min(worst, vals[k] / contr[k] - 1);
-  }
-  const yrs = (D.day[i1] - D.day[i0]) / 365.25;
+  const { mddV, mddT, worst, yrs } = pathStats(D, i0, i1, vals, contr, twr);
   return { regime, vpk, finalAfter, finalPre: vals[n1 - 1], contributed, irr, twrCagr: Math.pow(twr[n1 - 1], 1 / yrs) - 1,
     mddValue: mddV, mddTwr: mddT, nReb, tgtE, expoTot, tgtS, hold: [sharesOf(0) * LX[i1], sharesOf(1) * D.ix[i1], cash], worstVsPaid: worst, taxesPaid, liqTax, unpaidTax: dueTax, fees, exits, log,
     vals, contr, expo, twr };
-}
-
-// buy-and-hold comparison: every contribution (and the optional lump sum) is split between assets by fixed weights; never sells, never rebalances.
-// weights: { t: TQQQ, q: QQQ, l: QLD } (sum 1). Tax only at the final liquidation (gains offset across assets, one year's deduction).
-function holdBT(D, i0, i1, p) {
-  p = Object.assign({ initialKRW: 0, weeklyKRW: 700000, fee: 0.001, fxSpread: 0.001, taxRate: 0.22, deduct: 2500000, w: { t: 0.5, q: 0.5, l: 0 } }, p);
-  const A = [['t', D.lx3], ['q', D.ix], ['l', D.lx]].filter(([k]) => p.w[k] > 0);
-  const sh = A.map(() => 0), cost = A.map(() => 0);
-  const n1 = i1 - i0 + 1, vals = new Float64Array(n1), contr = new Float64Array(n1), twr = new Float64Array(n1), expo = new Float64Array(n1), wT = new Float64Array(n1);
-  const flows = []; let contributed = 0, prevVal = 0, fees = 0;
-  const LEV = { t: 3, q: 1, l: 2 };
-  for (let i = i0; i <= i1; i++) {
-    const k = i - i0;
-    const inKRW = (i === i0 ? p.initialKRW : 0) + ((i === i0 || D.week[i] !== D.week[i - 1]) ? p.weeklyKRW : 0);
-    if (inKRW > 0) {
-      const usd = inKRW / (D.fx[i] * (1 + p.fxSpread));
-      A.forEach(([key, px], a) => { const u = usd * p.w[key]; sh[a] += u * (1 - p.fee) / px[i]; cost[a] += u * D.fx[i]; fees += u * p.fee * D.fx[i]; });
-      contributed += inKRW; flows.push([D.day[i], -inKRW]);
-    }
-    let v = 0, ex = 0, vt = 0;
-    A.forEach(([key, px], a) => { const x = sh[a] * px[i]; v += x; ex += LEV[key] * x; if (key === 't') vt = x; });
-    v *= D.fx[i];
-    vals[k] = v; contr[k] = contributed; expo[k] = v > 0 ? ex * D.fx[i] / v : 0; wT[k] = v > 0 ? vt * D.fx[i] / v : 0;
-    if (k === 0) twr[k] = 1; else { twr[k] = twr[k - 1] * (prevVal > 0 ? (v - inKRW) / prevVal : 1); }
-    prevVal = v;
-  }
-  const i = i1; let gain = 0, gross = 0;
-  A.forEach(([key, px], a) => { const net = sh[a] * px[i] * (1 - p.fee) * D.fx[i]; gross += net; gain += net - cost[a]; });
-  const liqTax = Math.max(gain - p.deduct, 0) * p.taxRate, finalAfter = gross - liqTax;
-  flows.push([D.day[i], finalAfter]);
-  let pk = 0, mddV = 0, pkT = 0, mddT = 0, worst = 0;
-  for (let k = 0; k < n1; k++) {
-    pk = Math.max(pk, vals[k]); if (pk > 0) mddV = Math.min(mddV, vals[k] / pk - 1);
-    pkT = Math.max(pkT, twr[k]); mddT = Math.min(mddT, twr[k] / pkT - 1);
-    if (contr[k] > 0) worst = Math.min(worst, vals[k] / contr[k] - 1);
-  }
-  const yrs = (D.day[i1] - D.day[i0]) / 365.25;
-  return { finalPre: vals[n1 - 1], finalAfter, liqTax, contributed, irr: xirr(flows), twrCagr: Math.pow(twr[n1 - 1], 1 / yrs) - 1,
-    mddTwr: mddT, mddValue: mddV, worstVsPaid: worst, fees, vals, contr, twr, expo, wT };
 }
 
 // two-fund leveraged mix (e.g. TQQQ + QQQ) against a 2x fund, with optional ways to pull the mix back to 2x:
@@ -479,7 +438,6 @@ function holdBT(D, i0, i1, p) {
 //   reb 'flow'  : no selling; each contribution is split so the account moves back toward 2x
 //   reb 'band'  : on check days, if exposure leaves [2-band, 2+band], sell/buy back to 2x (taxable)
 //   reb 'year'  : first trading day of each year, sell/buy back to 2x (taxable)
-//   reb 'flowband': 'flow' plus a 'band' backstop
 // px: { hi: 3x prices, lo: 1x prices } in USD; average-cost basis in KRW; yearly tax on realized gains (deduction, rate),
 // paid at year end by selling both funds pro rata; final liquidation taxed once more.
 function mixBT(D, i0, i1, px, p) {
@@ -487,7 +445,6 @@ function mixBT(D, i0, i1, px, p) {
   const P = [px.hi, px.lo], LV = [p.levHi, p.levLo];
   const sh = [0, 0], basis = [0, 0]; // basis = total KRW cost of current shares
   const n1 = i1 - i0 + 1, vals = new Float64Array(n1), contr = new Float64Array(n1), twr = new Float64Array(n1), expo = new Float64Array(n1), wT = new Float64Array(n1), expoInv = new Float64Array(n1), cashW = new Float64Array(n1);
-  const fmtK = x => { const a = Math.abs(x), s = x < 0 ? '−' : ''; return a >= 1e8 ? s + (a / 1e8).toFixed(2) + '억원' : s + Math.round(a / 1e4).toLocaleString('ko-KR') + '만원'; };
   const flows = []; let stage = 0, lowNoted = false, nTrim = 0, nUp = 0, cash = 0, cashMax = 0, contributed = 0, prevVal = 0, fees = 0, realized = 0, taxesPaid = 0, unpaidTax = 0, nReb = 0;
   const log = [];
   const valUSD = i => sh[0] * P[0][i] + sh[1] * P[1][i] + cash;
@@ -581,15 +538,11 @@ function mixBT(D, i0, i1, px, p) {
             log.push({ d: D.day[i], type: 'up', msg: `전체 ${eT.toFixed(2)}배 < ${levels[stage]}배${p.tranches ? ` (${stage + 1}/${levels.length}차)` : ''}: SGOV ${fmtK(amt * D.fx[i])}으로 3배 매수 ${state(i)}` }); }
           if (p.tranches) stage++;
         }
-        if (p.cap && cash > p.cap * valUSD(i)) { const ex = cash - p.cap * valUSD(i); const f = (tau - LV[1]) / (LV[0] - LV[1]); buyCash(0, ex * f, i); buyCash(1, ex * (1 - f), i);
-          log.push({ d: D.day[i], type: 'rebal', msg: `SGOV ${Math.round(p.cap * 100)}% 초과분 ${fmtK(ex * D.fx[i])}를 섞기로 되돌림 ${state(i)}` }); }
       }
     }
     if (i > i0 && p.reb === 'year' && D.month[i] !== D.month[i - 1] && D.month[i] === (p.month || 1) && (p.everyMonths ? true : true)) {
       if (!p.upOnly || expoAt(i) > p.target) rebalance(i);
     }
-    if (i > i0 && p.reb === 'months' && D.month[i] !== D.month[i - 1] && (D.month[i] - (p.month || 1) + 12) % p.everyMonths === 0) rebalance(i);
-    if (i > i0 && p.reb === 'upband') { const chk = p.check === 'd' || D.week[i] !== D.week[i - 1]; if (chk && expoAt(i) > p.target + p.band) rebalance(i); }
     // year end: pay tax on this year's realized gains by selling both funds pro rata
     const lastOfYear = i === D.n - 1 || D.year[i + 1] !== D.year[i];
     if (lastOfYear && i !== i1 && p.harvest) {
@@ -618,13 +571,7 @@ function mixBT(D, i0, i1, px, p) {
   for (const a of [0, 1]) { const net = sh[a] * P[a][i] * (1 - p.fee) * D.fx[i]; gross += net; gain += net - basis[a]; }
   const liqTax = Math.max(gain - p.deduct, 0) * p.taxRate + unpaidTax, finalAfter = gross - liqTax;
   flows.push([D.day[i], finalAfter]);
-  let pk = 0, mddV = 0, pkT = 0, mddT = 0, worst = 0;
-  for (let k = 0; k < n1; k++) {
-    pk = Math.max(pk, vals[k]); if (pk > 0) mddV = Math.min(mddV, vals[k] / pk - 1);
-    pkT = Math.max(pkT, twr[k]); mddT = Math.min(mddT, twr[k] / pkT - 1);
-    if (contr[k] > 0) worst = Math.min(worst, vals[k] / contr[k] - 1);
-  }
-  const yrs = (D.day[i1] - D.day[i0]) / 365.25;
+  const { mddV, mddT, worst, yrs } = pathStats(D, i0, i1, vals, contr, twr);
   return { finalPre: vals[n1 - 1], finalAfter, liqTax, taxesPaid, unpaidTax, contributed, irr: xirr(flows), twrCagr: Math.pow(twr[n1 - 1], 1 / yrs) - 1,
     mddTwr: mddT, mddValue: mddV, worstVsPaid: worst, fees, nReb, nTrim, nUp, log, cashMax, cashEnd: cash, vals, contr, twr, expo, wT, expoInv, cashW };
 }
@@ -637,4 +584,4 @@ function xirr(flows) {
   return (lo + hi) / 2;
 }
 
-if (typeof module !== 'undefined') module.exports = { prepData, runBT, holdBT, mixBT, idxOfDay, DEFAULTS, axesAt, macroOnset, monthWin, kellyTarget, targetFrom, mixOf };
+if (typeof module !== 'undefined') module.exports = { prepData, runBT, mixBT, idxOfDay, DEFAULTS, axesAt, macroOnset, monthWin, kellyTarget, targetFrom, mixOf };
