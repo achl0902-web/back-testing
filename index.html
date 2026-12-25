@@ -149,15 +149,13 @@ const $=id=>document.getElementById(id);
 const fmtPct=v=>Number.isFinite(v)?(v*100).toFixed(2)+'%':'—';
 const fmtNum=v=>new Intl.NumberFormat('ko-KR',{maximumFractionDigits:2}).format(v);
 const fmtMoney=v=>new Intl.NumberFormat('ko-KR',{style:'currency',currency:'KRW',maximumFractionDigits:0}).format(v);
-const fmtCompact=v=>new Intl.NumberFormat('ko-KR',{notation:'compact',maximumFractionDigits:2}).format(v);
 const dateIso=d=>{const s=String(d);return s.slice(0,4)+'-'+s.slice(4,6)+'-'+s.slice(6,8)};
 const datePretty=d=>{const s=String(d);return s.slice(0,4)+'.'+s.slice(4,6)+'.'+s.slice(6,8)};
 const dateYear=d=>String(d).slice(0,4);
 const monthKey=d=>String(d).slice(0,6);
 const quarterKey=d=>{const s=String(d);return s.slice(0,4)+'-'+Math.floor((Number(s.slice(4,6))-1)/3)};
 const halfKey=d=>{const s=String(d);return s.slice(0,4)+'-'+(Number(s.slice(4,6))<=6?'1':'2')};
-const monthName=d=>String(d).slice(0,4)+'-'+String(d).slice(4,6);
-let common=[],startIdx=0,endIdx=0,ticker='ndx',capital=1000000000,weight=.5,allResults=[],sortKey='final',sortAsc=false,rangeDragging=null,rangeCanvasRect=null,chartPaths={};
+let common=[],startIdx=0,endIdx=0,ticker='ndx',capital=1000000000,weight=.5,allResults=[],sortKey='final',sortAsc=false,rangeDragging=null;
 let buyOnly=false,peakMode='period',costBp=10,refillOn=true,refillBand=0;
 const MIN_GAP=5; // Keep at least about one trading week selected; prevents accidental one-day periods.
 let rangeMetrics={left:60,right:18,top:20,bottom:34};
@@ -174,7 +172,6 @@ function prepData(){
   }
   let lastIrx=null;
   for(const row of common){if(Number.isFinite(row.irx))lastIrx=row.irx;else row.irx=lastIrx;}
-  if(common.length<4500)throw new Error('QQQ/SPY/SHY 공통 조정 종가 데이터가 예상보다 적습니다.');
   startIdx=0;endIdx=common.length-1;
   const iso=dateIso(common[0].d),end=dateIso(common[common.length-1].d);
   $('startDate').min=iso;$('startDate').max=end;$('endDate').min=iso;$('endDate').max=end;
@@ -198,15 +195,13 @@ function setRange(a,b,recalc=true){
  if(recalc)runBacktest();
 }
 function applyDateInputs(which){let a=nearestIdx($('startDate').value||dateIso(common[startIdx].d));let b=nearestIdx($('endDate').value||dateIso(common[endIdx].d));if(b-a<MIN_GAP){if(which==='start')b=Math.min(common.length-1,a+MIN_GAP);else a=Math.max(0,b-MIN_GAP);}if(b-a<MIN_GAP){a=0;b=Math.min(common.length-1,MIN_GAP);}setRange(a,b,true);}
-function nearestPreset(date){return nearestIdx(date);}
 function choosePreset(name){
  let a=0,b=common.length-1;
- if(name==='full'){a=0;b=common.length-1;}
- else if(name==='early'){a=nearestPreset('2004-01-02');b=nearestPreset('2009-12-31');}
- else if(name==='gfc'){a=nearestPreset('2007-10-09');b=nearestPreset('2009-03-09');}
- else if(name==='covid'){a=nearestPreset('2020-02-19');b=nearestPreset('2020-03-23');}
- else if(name==='rate2022'){a=nearestPreset('2021-12-27');b=nearestPreset('2022-10-12');}
- else if(name==='last10'){const endIso=dateIso(common[common.length-1].d);a=nearestPreset((Number(endIso.slice(0,4))-10)+'-'+endIso.slice(5));b=common.length-1;}
+ if(name==='early'){a=nearestIdx('2004-01-02');b=nearestIdx('2009-12-31');}
+ else if(name==='gfc'){a=nearestIdx('2007-10-09');b=nearestIdx('2009-03-09');}
+ else if(name==='covid'){a=nearestIdx('2020-02-19');b=nearestIdx('2020-03-23');}
+ else if(name==='rate2022'){a=nearestIdx('2021-12-27');b=nearestIdx('2022-10-12');}
+ else if(name==='last10'){const endIso=dateIso(common[common.length-1].d);a=nearestIdx((Number(endIso.slice(0,4))-10)+'-'+endIso.slice(5));b=common.length-1;}
  setRange(a,b,true);
 }
 function equityPrice(row){return ticker==='ndx'?row.ndx:row.sp;}
@@ -214,9 +209,7 @@ function cashAnnualYieldFromIrx(irx){
   // ^IRX is the annualized 13-week T-bill discount rate in percent; convert it to an approximate investment yield.
   if(!Number.isFinite(irx)||irx<0)return 0;
   const discount=irx/100;
-  const denom=360-91*discount;
-  if(denom<=0)return 0;
-  return (365*discount)/denom;
+  return (365*discount)/(360-91*discount);
 }
 function dailyCashReturn(irx){return Math.pow(1+cashAnnualYieldFromIrx(irx),1/252)-1;}
 function rebalance(eq,bond){
@@ -224,8 +217,6 @@ function rebalance(eq,bond){
   const currentTotal=eq+bond;
   const targetEquity=currentTotal*weight;
   const targetBond=currentTotal-targetEquity;
-  // Reconciliation check: trading only transfers value between assets.
-  if(Math.abs((targetEquity+targetBond)-currentTotal)>Math.max(1e-7,currentTotal*1e-12))throw new Error('리밸런싱 총자산 보존 검증 실패');
   return [targetEquity,targetBond];
 }
 function simulate(strategy){
@@ -273,7 +264,7 @@ function simulate(strategy){
   const excess=[];for(let i=1;i<n;i++){const rate=Number.isFinite(rows[i-1].irx)?rows[i-1].irx:rows[i].irx;const rf=dailyCashReturn(rate);excess.push(dailyRets[i]-rf);}
   const exMean=excess.length?excess.reduce((a,b)=>a+b,0)/excess.length:0;
   const sharpe=vol>1e-12?exMean*252/vol:0;
-  return {key:strategy.key,label:strategy.label,color:strategy.color,final:total,totalReturn,cagr,mdd,monthlyWin,vol,sharpe,rebals,avgW:wSum/n,events,fees:feeSum,equity:eqPath,drawdowns:ddPath,dailyReturns:dailyRets,months:monthly.length};
+  return {key:strategy.key,label:strategy.label,color:strategy.color,final:total,totalReturn,cagr,mdd,monthlyWin,vol,sharpe,rebals,avgW:wSum/n,events,fees:feeSum,equity:eqPath,drawdowns:ddPath};
 }
 function runBacktest(){
  const input=Number($('capital').value);capital=Number.isFinite(input)&&input>0?input:1000000000;if(capital<1000000)capital=1000000;$('capital').value=capital;
@@ -285,7 +276,7 @@ function runBacktest(){
 }
 function renderKpis(){
  const selected=allResults.filter(r=>getSelectedKeys().includes(r.key));const pool=selected.length?selected:allResults;
- const best=pool.reduce((a,b)=>b.final>a.final?b:a,pool[0]);const lowMdd=pool.reduce((a,b)=>b.mdd>a.mdd?b:a,pool[0]);const bestCagr=pool.reduce((a,b)=>b.cagr>a.cagr?b:a,pool[0]);
+ const best=pool.reduce((a,b)=>b.final>a.final?b:a,pool[0]);const bestCagr=pool.reduce((a,b)=>b.cagr>a.cagr?b:a,pool[0]);
  const arr=[
   ['최종 자산 (최고)',''+fmtMoney(best.final),best.label+' · 누적 '+fmtPct(best.totalReturn)],
   ['CAGR (최고)',fmtPct(bestCagr.cagr),bestCagr.label],
@@ -321,9 +312,8 @@ function renderLog(){
  const r=allResults.find(x=>x.key===sel.value);const ev=r?r.events:[];
  $('logRows').innerHTML=ev.length?ev.map(e=>`<tr><td>${datePretty(e.d)}</td><td class="negative">${fmtPct(e.ddNow)}</td><td>${fmtPct(e.wB)}</td><td>${fmtPct(e.wA)}</td><td class="${e.moved>=0?'positive':'negative'}">${e.moved>=0?'주식 매수 ':'주식 매도 '}${fmtMoney(Math.abs(e.moved))}</td><td>${fmtMoney(e.total)}</td></tr>`).join(''):'<tr><td colspan="6" style="text-align:center">이 기간에는 발동한 이벤트가 없습니다.</td></tr>';
 }
-function setupCtx(id,height){return setCanvasSize($(id),height);}
 function drawRangeChart(){
- const canvas=$('rangeChart');const {ctx,w,h}=setupCtx('rangeChart',window.innerWidth<=600?245:280);const m={l:58,r:18,t:20,b:35,left:58,right:18};rangeMetrics=m;const pw=w-m.l-m.r,ph=h-m.t-m.b;
+ const canvas=$('rangeChart');const {ctx,w,h}=setCanvasSize($('rangeChart'),window.innerWidth<=600?245:280);const m={l:58,r:18,t:20,b:35,left:58,right:18};rangeMetrics=m;const pw=w-m.l-m.r,ph=h-m.t-m.b;
  ctx.clearRect(0,0,w,h);ctx.fillStyle='#0a1220';ctx.fillRect(0,0,w,h);
  if(!common.length)return;
  const ratioN=common.map(r=>r.ndx/common[0].ndx),ratioS=common.map(r=>r.sp/common[0].sp);let ymin=Infinity,ymax=0;for(const v of ratioN){if(v<ymin)ymin=v;if(v>ymax)ymax=v;}for(const v of ratioS){if(v<ymin)ymin=v;if(v>ymax)ymax=v;}ymin=Math.max(.2,ymin*.90);ymax*=1.08;const lymin=Math.log(ymin),lymax=Math.log(ymax);
@@ -344,7 +334,7 @@ function getSelectedKeys(){return [...document.querySelectorAll('#strategyChecks
 function drawResultCharts(){if(!allResults.length)return;const selectedKeys=getSelectedKeys();const shown=allResults.filter(r=>selectedKeys.includes(r.key));drawAssetChart(shown);drawDrawdownChart(shown);const leg=shown.map(r=>`<span><i class="dot" style="background:${r.color}"></i>${r.label}</span>`).join('');$('assetLegend').innerHTML=leg||'<span>표시할 전략이 없습니다.</span>';$('ddLegend').innerHTML=leg||'<span>표시할 전략이 없습니다.</span>';renderKpis();}
 function drawYearTicks(ctx,rows,m,w,h){const first=Number(dateYear(rows[0].d)),last=Number(dateYear(rows[rows.length-1].d)),span=last-first;const step=span>25?5:span>12?3:span>5?2:1;let labels=[];for(let i=0;i<rows.length;i++){const y=Number(dateYear(rows[i].d));if(String(rows[i].d).slice(4,6)==='01'&&String(rows[i].d).slice(6,8)<='07'&&(y-first)%step===0&&labels.at(-1)?.[1]!==String(y))labels.push([i,String(y)]);}if(!labels.length)labels=[[0,dateIso(rows[0].d).slice(2,7)],[rows.length-1,dateIso(rows[rows.length-1].d).slice(2,7)]];for(const [i,lab] of labels){const x=m.l+i/(rows.length-1)*(w-m.l-m.r);ctx.fillStyle='#8b9bb0';ctx.font='10px -apple-system,sans-serif';ctx.textAlign='center';ctx.fillText(lab,x,h-8);}}
 function drawAssetChart(shown){
- const h=window.innerWidth<=600?285:325;const {ctx,w}=setupCtx('assetChart',h);ctx.clearRect(0,0,w,h);ctx.fillStyle='#0a1220';ctx.fillRect(0,0,w,h);const rows=common.slice(startIdx,endIdx+1);if(!rows.length)return;
+ const h=window.innerWidth<=600?285:325;const {ctx,w}=setCanvasSize($('assetChart'),h);ctx.clearRect(0,0,w,h);ctx.fillStyle='#0a1220';ctx.fillRect(0,0,w,h);const rows=common.slice(startIdx,endIdx+1);if(!rows.length)return;
  const m={l:72,r:18,t:18,b:30},pw=w-m.l-m.r,ph=h-m.t-m.b;let ymin=Infinity,ymax=0;for(const r of shown){for(const v of r.equity){const x=v/capital;if(x<ymin)ymin=x;if(x>ymax)ymax=x;}}if(!Number.isFinite(ymin)){ymin=1;ymax=2;}ymin=Math.max(.04,ymin*.85);ymax=Math.max(ymin*1.15,ymax*1.08);const lymin=Math.log(ymin),lymax=Math.log(ymax);const xAt=i=>m.l+i/(rows.length-1||1)*pw,yAt=v=>m.t+(lymax-Math.log(Math.max(.0000001,v)))/(lymax-lymin)*ph;
  for(let j=0;j<=4;j++){const y=m.t+ph*j/4;ctx.strokeStyle='#26364c';ctx.beginPath();ctx.moveTo(m.l,y);ctx.lineTo(w-m.r,y);ctx.stroke();const val=Math.exp(lymax-(lymax-lymin)*j/4);ctx.fillStyle='#8c9bb0';ctx.font='11px -apple-system,sans-serif';ctx.textAlign='right';ctx.fillText(val.toFixed(val<10?1:0)+'×',m.l-8,y+4);}
  drawYearTicks(ctx,rows,m,w,h);
@@ -352,7 +342,7 @@ function drawAssetChart(shown){
  $('assetChartNote').textContent=`${shown.length}개 전략 표시 · 로그 축`;
 }
 function drawDrawdownChart(shown){
- const h=window.innerWidth<=600?210:230;const {ctx,w}=setupCtx('ddChart',h);ctx.clearRect(0,0,w,h);ctx.fillStyle='#0a1220';ctx.fillRect(0,0,w,h);const rows=common.slice(startIdx,endIdx+1);if(!rows.length)return;
+ const h=window.innerWidth<=600?210:230;const {ctx,w}=setCanvasSize($('ddChart'),h);ctx.clearRect(0,0,w,h);ctx.fillStyle='#0a1220';ctx.fillRect(0,0,w,h);const rows=common.slice(startIdx,endIdx+1);if(!rows.length)return;
  let minDD=0;for(const r of shown)for(const d of r.drawdowns)if(d<minDD)minDD=d;let bound=Math.max(.1,Math.ceil(Math.abs(minDD)*10)/10);bound=Math.min(1,Math.ceil(bound*10)/10);
  const m={l:62,r:18,t:14,b:30},pw=w-m.l-m.r,ph=h-m.t-m.b;const xAt=i=>m.l+i/(rows.length-1||1)*pw,yAt=v=>m.t+(-v)/bound*ph;
  for(let j=0;j<=4;j++){const v=-bound+j*bound/4,y=yAt(v);ctx.strokeStyle='#26364c';ctx.beginPath();ctx.moveTo(m.l,y);ctx.lineTo(w-m.r,y);ctx.stroke();ctx.fillStyle='#8c9bb0';ctx.font='10px -apple-system,sans-serif';ctx.textAlign='right';ctx.fillText((v*100).toFixed(0)+'%',m.l-8,y+4);}

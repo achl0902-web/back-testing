@@ -59,7 +59,6 @@ if (!opt('--pairs') && (!fams || fams.includes('action'))) {
     ...[50, 100, 200].flatMap(m => [0, 0.03].map(b => [`slow${m}_b${b}`, { slowMA: m, slowBand: b }]))])
     list.push({ name: `action·${nm}`, step, by: 'screen', fam: 'action', label: '구조 변형', params: Object.assign({ strategy: true }, p) });
 }
-// structural action variants (no indicator): de-lever to QQQ instead of SGOV when out
 if (!opt('--pairs') && (!fams || fams.includes('action'))) for (const pq of [0.5, 1]) list.push({ name: `action·parkQQQ${pq}`, step, by: 'screen', fam: 'action', label: `이탈 시 QQQ ${pq * 100}%로 감속`, params: { strategy: true, parkQQQ: pq } });
 if (opt('--extra')) for (const c of JSON.parse(fs.readFileSync(opt('--extra')))) list.push(Object.assign({ step, by: 'strategist', fam: 'extra' }, c));
 

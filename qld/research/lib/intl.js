@@ -13,7 +13,6 @@ let _ds = null;
 function datasets() {
   if (_ds) return _ds;
   const { ND } = load();
-  const nd = new Map(); for (let i = 0; i < ND.n; i++) nd.set(ND.day[i], i);
   const ndAt = d => { let lo = 0, hi = ND.n - 1; if (d < ND.day[0]) return 0; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (ND.day[m] <= d) lo = m; else hi = m - 1; } return lo; };
   _ds = {};
   for (const [k, label, y0] of MARKETS) {

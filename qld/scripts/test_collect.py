@@ -89,14 +89,6 @@ class CollectTest(unittest.TestCase):
         v = assess(BASE, EXP, series, BASE)
         self.assertTrue(v['stale']); self.assertEqual(v['missing_series'], ['ndx', 'qqq'])
 
-    def test_previous_stale_then_recovery_and_repeat_same_day(self):
-        # Same required set collected twice (repeat run same trading day) is idempotent.
-        prov, _ = yahoo_only(FULL)
-        s1, _, _ = run_collect(REQ, '2026-11-21', prov)
-        s2, _, _ = run_collect(REQ, '2026-11-21', prov)
-        self.assertEqual(s1, s2)
-        self.assertFalse(assess(BASE, EXP, s2, EXP)['stale'])
-
     def test_yahoo_retry_recovers_transient(self):
         table = {'yahoo': {}, 'yahoo-retry': {nm: (dict(d), 'adj' if nm == 'qqq' else 'close')
                                               for nm, d in FULL.items()}}

@@ -84,10 +84,9 @@ module.exports = function bottleneck(S, g, PS, opt = {}) {
     const m = arr.reduce((s, x) => s + x.m, 0) / arr.length, b = arr.reduce((s, x) => s + x.b, 0) / arr.length;
     return { n: arr.length, hit: +m.toFixed(3), baseHit: +b.toFixed(3), diff: +(m - b).toFixed(3), diffCi: bootDiff(arr) }; }
   function groups(arr) { const gm = new Map(); for (const x of arr) { if (!gm.has(x.ep)) gm.set(x.ep, [0, 0, 0]); const v = gm.get(x.ep); v[0] += x.m; v[1] += x.b; v[2]++; } return Array.from(gm.values()); }
-  function rng(seed) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-  function bootDiff(arr) { const gs = groups(arr), rnd = rng(55), o = []; for (let b = 0; b < 5000; b++) { let m = 0, bb = 0, c = 0; for (let i = 0; i < gs.length; i++) { const v = gs[Math.floor(rnd() * gs.length)]; m += v[0]; bb += v[1]; c += v[2]; } o.push((m - bb) / c); }
+  function bootDiff(arr) { const gs = groups(arr), rnd = X.rng(55), o = []; for (let b = 0; b < 5000; b++) { let m = 0, bb = 0, c = 0; for (let i = 0; i < gs.length; i++) { const v = gs[Math.floor(rnd() * gs.length)]; m += v[0]; bb += v[1]; c += v[2]; } o.push((m - bb) / c); }
     o.sort((x, y) => x - y); return [+o[125].toFixed(3), +o[4874].toFixed(3)]; }
-  function bootSkill(arr) { if (!arr.length) return null; const gs = groups(arr), rnd = rng(66), o = []; for (let b = 0; b < 5000; b++) { let m = 0, bb = 0; for (let i = 0; i < gs.length; i++) { const v = gs[Math.floor(rnd() * gs.length)]; m += v[0]; bb += v[1]; } o.push(1 - m / bb); }
+  function bootSkill(arr) { if (!arr.length) return null; const gs = groups(arr), rnd = X.rng(66), o = []; for (let b = 0; b < 5000; b++) { let m = 0, bb = 0; for (let i = 0; i < gs.length; i++) { const v = gs[Math.floor(rnd() * gs.length)]; m += v[0]; bb += v[1]; } o.push(1 - m / bb); }
     o.sort((x, y) => x - y); return [+o[125].toFixed(3), +o[4874].toFixed(3)]; }
   const split = (R, f) => R.filter(r => f(F.DAY(r.date)));
   const res = { prereg: opt.prereg, gitSha: opt.sha, ranAt: new Date().toISOString(), method: 'single-gate-waiver-v1', nmc: NMC, mismatchActual: recs.filter(r => r.T !== r.Treg).length, sets: {} };

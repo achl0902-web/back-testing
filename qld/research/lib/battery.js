@@ -45,7 +45,6 @@ P('```');
 // ---- 4. placebo: circularly shift every signal array by a random offset (keeps on-rate and clustering)
 let placeboPct = null;
 const SIG = !!(cfg.params && cfg.params.rule === 'sig');
-let placeboErr = null;
 if (cfg.signals && nPlacebo > 0) try {
   const scores = [];
   let seed = 12345; const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
@@ -57,7 +56,7 @@ if (cfg.signals && nPlacebo > 0) try {
   scores.sort((a, b) => a - b);
   placeboPct = scores.filter(x => x < s.overall.score).length / scores.length;
   P(`\n**플라시보** (${SIG ? '챔피언은 그대로 두고 후보의 변경(훅)만' : '같은 신호를'} 시간축으로 무작위 이동 ${nPlacebo}회): 후보 점수 ${s.overall.score.toFixed(2)} · 플라시보 중앙 ${scores[scores.length >> 1].toFixed(2)} · 상위 10% ${scores[Math.floor(scores.length * 0.9)].toFixed(2)} · 최대 ${scores[scores.length - 1].toFixed(2)} → 후보가 플라시보의 ${(placeboPct * 100).toFixed(0)}%보다 높음`);
-} catch (e) { placeboErr = String(e.message || e).slice(0, 80); placeboPct = null; P(`\n**플라시보** 실행 불가: ${placeboErr} → A10 해당 없음`); }
+} catch (e) { const placeboErr = String(e.message || e).slice(0, 80); P(`\n**플라시보** 실행 불가: ${placeboErr} → A10 해당 없음`); }
 
 // ---- 5. full-period run 1986~: year attribution, decisive differences, practicality
 const { ND } = load();

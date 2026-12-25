@@ -12,7 +12,7 @@ Data for days after data/base.json's last date (see scripts/collect.py):
   taken from the saved series (research/data/ndx_ms.json); plain-close QQQ fallbacks are accepted only as
   validated returns chained onto the adjusted series, never spliced by level.
 """
-import csv, datetime as dt, json, os, subprocess, sys, tempfile
+import csv, datetime as dt, json, math, os, subprocess, sys, tempfile
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__))))
 import collect
 import transition_review
@@ -57,7 +57,7 @@ def ffill(series, date, prev):
 px, rq, tbl, fxl = list(base['px']), list(base['rq']), list(base['tb']), list(base['fx'])
 vxl = list(base.get('vix') or [None] * len(px))
 dd = list(base['dd'])
-prev_date, prev_px = base_last, px[-1]
+prev_date = base_last
 added = 0
 for sess in want_sessions:
     d = sess.isoformat()
@@ -72,13 +72,12 @@ for sess in want_sessions:
     px.append(round(p, 2)); rq.append(float('%.7g' % r))
     tbl.append(round(ffill(tb, d, tbl[-1]), 4)); fxl.append(round(ffill(fx, d, fxl[-1]), 2))
     vv = ffill(vix, d, vxl[-1]); vxl.append(round(vv, 2) if vv is not None else None)
-    prev_date, prev_px = d, p; added += 1
+    prev_date = d; added += 1
 
 # ---------- macro alarm share (see scripts/macro.py) ----------
 ms_l, macro_now, macro_ok = [None] * len(px), [], False
 try:
-    sys.path.insert(0, P('scripts'))
-    import macro, math
+    import macro
     import pandas as pd
     idx = pd.to_datetime([iso(n) for n in days])
     mraw, mz, mshare = macro.compute(P('data', 'macro'), idx)
@@ -146,7 +145,7 @@ history = None
 if macro_ok and infl_ok:
     try:
         import history_quality
-        history = history_quality.prepare(ROOT, idx, px, mz, ib_l)
+        history = history_quality.prepare(ROOT, idx, px, mz)
     except Exception as e:
         print('historical sensitivity unavailable:', type(e).__name__, str(e), file=sys.stderr)
 page_data_js = json.dumps(dict({k:v for k,v in data.items() if k != 'etf'}, history=history), separators=(',', ':'), allow_nan=False)
@@ -252,9 +251,6 @@ open(P('site', 'hold.html'), 'w').write(html.replace(page, hold))
 V2 = "{inflBlock:true}"  # D04 (2026-10-24): 월초 규칙은 빼고 인플레 복귀 금지만
 RULES = {
     'final': ('최종 전략 v2 (v1 + 인플레 과열 복귀 금지)', V2),
-    'v1': ('최종 전략 v1 (기술 4축 + 매크로 경보)', "{}"),
-    'tech': ('기술 4축만', "{useMacro:false}"),
-    'kelly': ('노출 조절 (참고)', "{rule:'kelly'}"),
 }
 js = os.path.join(tempfile.mkdtemp(), 'status.js')
 open(js, 'w').write(f"""
@@ -337,9 +333,6 @@ else:
         else:
             status['title'] = f"[QLD] {last} 전환 미확인"
             print("::warning::전환 유효성 미확인: 종합 재검토 알림 보류", file=sys.stderr)
-    if prev.get('strategy') != 'v2' and not action:
-        msgs.append(f"알림 기준이 **최종 전략 v2**(v1 + 인플레 과열 시 복귀 금지)로 바뀌었습니다. 현재 상태: **{NAME[status['regime']]}**.")
-        status['title'] = f"[QLD] {last} 알림 기준 변경: 최종 전략 v2 · {NAME[status['regime']]}"
 def atomic_write(path, text):
     with tempfile.NamedTemporaryFile(mode='w', encoding='utf-8', dir=os.path.dirname(path), delete=False) as fh:
         tmp = fh.name
@@ -361,7 +354,6 @@ if msgs:
     lines.append(f"\n신호: 기술 {status['votes']}/4축" + (f" ({'·'.join(a for a, on in zip(AX, status['axes']) if on)})" if status['votes'] else '')
                  + f" · 하방 변동성 {pv(status['down20'])} · 상방 {pv(status['up20'])} · 10일 {pv(status['r10'])} · 주봉 RSI {status['rsiw']}"
                  + f" · 10일/60일 변동성 {status['expand']}배 · 매크로 경보 {pv(status['macro'])}"
-                 + (" · 월초 창(기술 축 1개 더 필요)" if status['monthWin'] else '')
                  + (f" · 인플레 과열 {'켜짐(복귀 금지)' if status['inflBlock'] else '꺼짐'}" if status['infl_ok'] else ' · 인플레 자료 없음'))
     if not STALE:
         lines.append(f"복귀 기술 조건 {'충족' if status['reentryOK'] else '미충족'} · 인플레 차단은 별도 조건")

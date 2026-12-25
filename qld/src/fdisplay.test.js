@@ -9,7 +9,7 @@ test('display gate: fresh, healthy and five distinct consecutive sessions',()=>{
  for(const patch of [{fresh:false},{enabled:false},{operational:{ok:false}},{shadow:null},{readiness:readiness(rows.slice(1,4),dates)},{readiness:readiness([...rows,{...rows.at(-1),rev:1,shadow:null}],dates)}])assert.equal(choose({...args,...patch}).model,base);
 });
 test('promotion is atomic and reversible; same basis and paired sample only',()=>{
- const old={model:base,items:[{k:'regime',cdf:[.2],verify:{model:base}}],bottleneck:{basis:{model:base}},reentryGates:{model:base},recent:['base'],live:{base:1},liveLatest:{base:2},logN:10,nmcGrid:100};
+ const old={model:base,items:[{k:'regime',cdf:[.2],verify:{model:base}}],bottleneck:{basis:{model:base}},reentryGates:{model:base},recent:['base'],live:{base:1},logN:10,nmcGrid:100};
  const sh={model:m3,display:false,operational:{ok:true,ready:true},items:[{k:'regime',cdf:[.4],verify:{model:m3},mix:{w:.5}}],bottleneck:{basis:{model:m3}},reentryGates:{model:m3}};
  old.shadow=sh;const frozen=structuredClone(old), paired={recent:['paired'],live:{n:2},logN:2,nmcGrid:100};
  const out=project(old,choose(args),paired);

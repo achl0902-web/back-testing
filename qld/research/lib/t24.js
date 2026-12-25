@@ -8,14 +8,12 @@
 //   node lib/t24.js lag                         E: macro lag sensitivity (run python3 lib/macro_lag.py B0 S60 C12 SRD first)
 // Tables use weekly 1,000,000 KRW (the user's amount); standard scores use weekly 700,000 KRW (comparable with trials.jsonl).
 const fs = require('fs'), path = require('path');
-const C = require('./core.js'), V2 = require('./v2.js');
-const { E, load, sets, episodes, day } = require('./data.js');
+const C = require('./core.js'), { med } = C, V2 = require('./v2.js');
+const { E, load, sets, episodes, day, iso } = require('./data.js');
 const R = path.join(__dirname, '..');
 const args = process.argv.slice(2), cmd = args[0], opt = (f, d) => { const k = args.indexOf(f); return k >= 0 ? args[k + 1] : d; };
-const iso = d => new Date(d * 864e5).toISOString().slice(0, 10);
 const pc = (x, d = 1) => (x * 100).toFixed(d);
 const sg = (x, d = 1) => (x >= 0 ? '+' : '') + (x * 100).toFixed(d);
-const med = a => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 const qtl = (a, p) => { const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.max(0, Math.floor(p * (s.length - 1))))]; };
 const W = 1e6;
 

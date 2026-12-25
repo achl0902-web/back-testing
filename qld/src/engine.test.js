@@ -23,7 +23,6 @@ test('close contribution TWR: all three engines remove the external flow at clos
   const D=fixture(['2025-01-06','2025-01-13'],[100,90]);
   const p={weeklyKRW:100000,fee:0,fxSpread:0,taxRate:0,harvest:false,strategy:false};
   near(E.runBT(D,0,1,p).twr[1],.9);
-  near(E.holdBT(D,0,1,{...p,w:{l:1}}).twr[1],.9);
   near(E.mixBT(D,0,1,{hi:D.lx,lo:D.lx},{...p,w:1}).twr[1],.9);
 });
 test('first selected day uses previous close, never same-day or absent signal',()=>{

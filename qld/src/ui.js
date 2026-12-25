@@ -32,13 +32,12 @@ const UI = (() => {
       const L0 = tf(lo), L1 = tf(hi) + (d.log ? 0.04 : (hi - lo) * 0.04);
       const Y = v => g.t + ph - (tf(v) - L0) / (L1 - L0) * ph;
       const cFaint = css('--faint'), cLine = css('--line'), cMuted = css('--muted');
-      // bands
       for (const b of d.bands || []) { ctx.fillStyle = css(b.color); ctx.fillRect(X(b.from), g.t, Math.max(1, X(b.to) - X(b.from)), ph); }
       // y grid
       ctx.font = '11px ' + css('--f-num'); ctx.fillStyle = cFaint; ctx.strokeStyle = cLine; ctx.lineWidth = 1; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
       let ticks = [];
       if (d.log) { const e0 = Math.floor(L0), e1 = Math.ceil(L1); for (let e = e0; e <= e1; e++) for (const m of [1, 2, 5]) { const v = m * Math.pow(10, e); if (tf(v) >= L0 && tf(v) <= L1) ticks.push(v); }
-        if (ticks.length > 7) ticks = ticks.filter(v => Math.abs(Math.log10(v) % 1) < 1e-9 || Math.abs(Math.log10(v) % 1 - Math.log10(3)) < 0.0); if (ticks.length < 2) ticks = [lo, hi]; }
+        if (ticks.length > 7) ticks = ticks.filter(v => Math.abs(Math.log10(v) % 1) < 1e-9); if (ticks.length < 2) ticks = [lo, hi]; }
       else { const span = hi - lo, raw = span / 4, mag = Math.pow(10, Math.floor(Math.log10(raw))), step = [1, 2, 2.5, 5, 10].map(k => k * mag).find(s => span / s <= 5);
         for (let v = Math.ceil(lo / step) * step; v <= L1 + 1e-12; v += step) ticks.push(v); }
       for (const v of ticks) { const y = Y(v); ctx.beginPath(); ctx.moveTo(g.l, y + 0.5); ctx.lineTo(g.w - g.r, y + 0.5); ctx.stroke(); ctx.fillText(d.yfmt(v), g.l - 6, y); }
@@ -52,11 +51,9 @@ const UI = (() => {
       else { const stepY = [1, 2, 5, 10].find(s => span / s <= maxLab) || 10;
         for (let y = Math.ceil(ys / stepY) * stepY; y <= ye; y += stepY) { const dd = Date.UTC(y, 0, 1) / 86400000; if (dd < x0 || dd > x1) continue; ticksX.push([dd, String(y)]); } }
       for (const [dd, lab] of ticksX) { const x = X(dd); ctx.fillStyle = cFaint; ctx.fillText(lab, x, g.t + ph + 6); ctx.strokeStyle = cLine; ctx.beginPath(); ctx.moveTo(x + 0.5, g.t + ph); ctx.lineTo(x + 0.5, g.t + ph + 4); ctx.stroke(); }
-      // hlines
       for (const hl of d.hlines || []) { const y = Y(hl.y); ctx.strokeStyle = css(hl.color); ctx.setLineDash([5, 4]); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(g.l, y); ctx.lineTo(g.w - g.r, y); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = css(hl.color); ctx.textAlign = 'right'; ctx.textBaseline = hl.below ? 'top' : 'bottom'; ctx.fillText(hl.label, g.w - g.r - 2, hl.below ? y + 2 : y - 2); }
       // zero/baseline
       if (!d.log && lo <= 0 && hi >= 0) { ctx.strokeStyle = cMuted; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(g.l, Y(0) + 0.5); ctx.lineTo(g.w - g.r, Y(0) + 0.5); ctx.stroke(); }
-      // series
       ctx.save(); ctx.beginPath(); ctx.rect(g.l, g.t, pw, ph); ctx.clip();
       for (const s of d.series) {
         ctx.strokeStyle = css(s.color); ctx.lineWidth = s.w || 2; ctx.lineJoin = 'round'; ctx.setLineDash(s.dash || []);
@@ -65,7 +62,6 @@ const UI = (() => {
         ctx.stroke(); ctx.setLineDash([]);
       }
       ctx.restore();
-      // hover
       if (st.hover >= 0) { const k = st.hover, px = X(d.x[k]);
         ctx.strokeStyle = cMuted; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(px + 0.5, g.t); ctx.lineTo(px + 0.5, g.t + ph); ctx.stroke();
         for (const s of d.series) { const v = s.v[k]; if (!isFinite(v) || (d.log && v <= 0)) continue; ctx.fillStyle = css(s.color); ctx.strokeStyle = css('--surface'); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(px, Y(v), 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
@@ -98,12 +94,10 @@ const UI = (() => {
       const lo = Math.log10(Math.min(...mPx)), hi = Math.log10(Math.max(...mPx)), Y = v => 8 + (1 - (Math.log10(v) - lo) / (hi - lo)) * (h - 26);
       const a = +rS.value, b = +rE.value;
       const path = (k0, k1) => { bctx.beginPath(); for (let k = k0; k <= k1; k++) { const x = X(k), y = Y(mPx[k]); k === k0 ? bctx.moveTo(x, y) : bctx.lineTo(x, y); } };
-      // full series faint
       path(0, M); bctx.strokeStyle = css('--faint'); bctx.lineWidth = 1.25; bctx.stroke();
       // selected area + line
       path(a, b); bctx.lineTo(X(b), h - 18); bctx.lineTo(X(a), h - 18); bctx.closePath(); bctx.fillStyle = css('--sel-fill'); bctx.fill();
       path(a, b); bctx.strokeStyle = css('--accent'); bctx.lineWidth = 2; bctx.stroke();
-      // year labels
       bctx.font = '11px ' + css('--f-num'); bctx.fillStyle = css('--faint'); bctx.textAlign = 'center'; bctx.textBaseline = 'bottom';
       const step = w < 360 ? 10 : 5;
       months.forEach((o, k) => { if (o.m === 1 && o.y % step === 0) bctx.fillText(String(o.y), X(k), h - 3); });
@@ -115,7 +109,6 @@ const UI = (() => {
   const subLabel = s => s.replace(/ \((.+)\)$/, '<small class="sub-l">$1</small>');
   // 폰에서 설정 칸이 보이고 결과 칸은 안 보일 때만 화면 아래에 결과 요약을 띄운다
   function watchMini(ctl, res, mini) {
-    if (!('IntersectionObserver' in window)) return;
     const seen = new Map();
     // 결과 칸은 머리글만 살짝 보이는 정도(30% 미만)면 안 보이는 것으로 친다
     const io = new IntersectionObserver(es => { for (const e of es) seen.set(e.target, e.intersectionRatio > (e.target === res ? 0.3 : 0));
@@ -128,7 +121,6 @@ const UI = (() => {
     const links = [...nav.querySelectorAll('a[href^="#"]')], secs = links.map(a => document.getElementById(a.getAttribute('href').slice(1))).filter(Boolean);
     const edge = () => nav.classList.toggle('end', nav.scrollLeft + nav.clientWidth >= nav.scrollWidth - 4);
     nav.addEventListener('scroll', edge, { passive: true }); addEventListener('resize', edge); edge();
-    if (!('IntersectionObserver' in window)) return;
     const seen = new Map();
     const io = new IntersectionObserver(es => {
       for (const e of es) seen.set(e.target.id, e.isIntersecting ? e.boundingClientRect.top : null);
@@ -140,5 +132,7 @@ const UI = (() => {
     secs.forEach(s => io.observe(s));
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watchJump); else watchJump();
-  return { $, toDate, ymd, krw, pct, axisKrw, css, makeChart, makeBrush, subLabel, watchMini };
+  const ddOf = tw => { let pk = 0; return Array.from(tw, v => { pk = Math.max(pk, v); return v / pk - 1; }); };
+  const monthIdx = (months, s) => { const [y, m] = s.split('-').map(Number); return Math.max(0, months.findIndex(o => o.y === y && o.m === m)); };
+  return { $, toDate, ymd, krw, pct, axisKrw, css, makeChart, makeBrush, subLabel, watchMini, monthIdx, ddOf };
 })();

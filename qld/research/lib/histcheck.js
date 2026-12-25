@@ -7,9 +7,7 @@
 // Output per config: Δ score vs the champion on the 10-year and 5-year window groups, score = IRR median + 0.5 × worst IRR,
 // and the signal on-rate there (0% usually means the data the signal needs did not exist then: "확인 불가").
 const fs = require('fs'), path = require('path');
-const E = require('../../src/engine.js'), { highLow } = require('./data.js'), R = path.join(__dirname, '..');
-const day = s => Math.round(Date.parse(s) / 864e5);
-const med = a => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+const E = require('../../src/engine.js'), { highLow, day } = require('./data.js'), { med } = require('./core.js'), R = path.join(__dirname, '..');
 const W = 1e6;
 const ARGV = process.argv.slice(2), EI = ARGV.indexOf('--era'), ERA = EI >= 0 ? ARGV.splice(EI, 2)[1] : '1960';
 const SPEC = ERA === '1950' ? { file: 'hist_spx.json', last: '1959-12-31', g5: [1951, 1954], months: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], title: '1950~59 S&P 2배 봉인 구간 확인(A11, 한 번만)' }

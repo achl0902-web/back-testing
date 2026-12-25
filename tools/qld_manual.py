@@ -17,6 +17,7 @@ import io
 import json
 import math
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -156,16 +157,8 @@ def main():
             require(sha == subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip(),
                     'checkout changed during the run')
             # fetch_macro intentionally retains old data when remote series fail.
-            lines = (q / 'data/macro/_fetch_log.txt').read_text().splitlines()
-            fetched = set()
-            for line in lines:
-                if ': ok ' not in line:
-                    continue
-                kind, _, name = line.partition(':')[0].partition(' ')
-                if kind == 'FRED':
-                    fetched.add(name)
-                elif kind == 'YAHOO':
-                    fetched.add('Y_' + name.split()[0])
+            ok = re.findall(r'^(FRED|YAHOO) ([^\s:]+)[^:]*: ok ', (q / 'data/macro/_fetch_log.txt').read_text(), re.M)
+            fetched = {name if kind == 'FRED' else 'Y_' + name for kind, name in ok}
             record['macro_last'] = s['fresh']['macro_last']
             record['macro_not_refetched'] = sorted(set(record['macro_last']) - fetched)
             dest.mkdir(mode=0o700)

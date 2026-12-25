@@ -11,13 +11,11 @@
 //   node lib/t25.js events <H#>                trades by episode, 1928~49 exits with the upside-volatility axis
 // Tables: weekly 1,000,000 KRW, after-tax KRW IRR, every start month 1~12. Standard scores (trials.jsonl): weekly 700,000.
 const fs = require('fs'), path = require('path');
-const C = require('./core.js'), V2 = require('./v2.js'), L = require('../candidates/S09_lib.js');
-const { E, load, sets, episodes, day } = require('./data.js');
+const C = require('./core.js'), { med } = C, V2 = require('./v2.js'), L = require('../candidates/S09_lib.js');
+const { E, load, sets, episodes, day, iso } = require('./data.js');
 const R = path.join(__dirname, '..');
 const args = process.argv.slice(2), cmd = args[0], opt = (f, d) => { const k = args.indexOf(f); return k >= 0 ? args[k + 1] : d; };
-const iso = d => new Date(d * 864e5).toISOString().slice(0, 10);
 const pc = (x, d = 1) => (x * 100).toFixed(d), sg = (x, d = 1) => (x >= 0 ? '+' : '') + (x * 100).toFixed(d);
-const med = a => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 const qtl = (a, p) => { const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.max(0, Math.floor(p * (s.length - 1))))]; };
 const W = 1e6, P0 = E.DEFAULTS, HOLD = 39;
 
@@ -54,7 +52,6 @@ const below = (D, n = 200, b = 0) => cache(D, `be${n}_${b}`, () => { const m = s
 const baseOf = (D, mode) => ({ win: new Uint8Array(D.n), ib: mode === 'full' ? D.ib : new Uint8Array(D.n) });
 const repl = (D, mode, o = {}) => L.run(D, Object.assign({ base: baseOf(D, mode) }, mode === 'tech' ? { macro: () => false } : {}, o));
 const sigP = s => ({ strategy: true, exitSig: s.exitSig, enterSig: s.enterSig });
-const nExitsSig = s => { let c = 0; for (let j = 1; j < s.exitSig.length; j++) if (s.exitSig[j] && !s.exitSig[j - 1]) c++; return c; };
 
 // G1 Gayed & Bilello (2016) and G2 Faber (2007), as in T24
 function g1(D) { const n = D.n, m = D.ma[200], ex = new Uint8Array(n), en = new Uint8Array(n); for (let j = 0; j < n; j++) if (!isNaN(m[j])) { ex[j] = D.px[j] < m[j] ? 1 : 0; en[j] = D.px[j] > m[j] ? 1 : 0; } return { exitSig: ex, enterSig: en }; }
@@ -96,7 +93,6 @@ function h6Target(D, mode, frac = 0.5, n = 200, b = 0) {
   });
 }
 const tgtP = t => ({ strategy: true, rule: 'final', votes: 99, strongVotes: 99, useMacro: false, inflBlock: false, qldTarget: t });
-const nExitsTgt = t => { let c = 0; for (let j = 1; j < t.length; j++) if (t[j] < t[j - 1]) c++; return c; };
 // engine final path that follows a replica's out-state (exact), so engine-only options (contribOut) can be used
 const follow = (s, extra = {}) => Object.assign({ strategy: true, rule: 'final', votes: 99, strongVotes: 99, hold: 0, useMacro: false, inflBlock: false, extraExit: s.exitSig, reentryBlock: s.exitSig }, extra);
 

@@ -1,5 +1,5 @@
 """Backtest-only source quality. No mutation of production signal, forecast or research vectors."""
-import datetime as dt, hashlib, math
+import datetime as dt, hashlib
 from pathlib import Path
 import numpy as np
 import pandas as pd
@@ -31,8 +31,6 @@ def first(folder,n,idx,lag,transform=None):
         # Four current and 52-week-earlier four-week observations all must have been published.
         v=values.rolling(4).mean();values=pct(v,52)
         avail=x.available.reset_index(drop=True)
-        # Use integer nanoseconds max across required windows; no future availability.
-        from collections import deque
         av=[]
         for i in range(len(x)):
             if i<55:av.append(pd.NaT);continue
@@ -69,7 +67,7 @@ def ppi_vintage(folder,idx):
     a=pd.Series(daily,index=idx)
     return a,dict(rows=len(x),observations=len(rows),valid_days=int(a.notna().sum()),hash=hashlib.sha256(p.read_bytes()).hexdigest())
 
-def prepare(root,idx,px,mz,ib):
+def prepare(root,idx,px,mz):
     root=Path(root); folder=root/"data"/"macro"; vintage=root/"research"/"data"/"vintage"
     old=pd.Series(px,index=idx); out={}; meta={"scope":"historical-only","macro":"partial PIT, not certified"}
     p=folder/"NASDAQ100.csv"

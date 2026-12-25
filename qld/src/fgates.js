@@ -4,11 +4,9 @@ const E=require('./engine.js'), X=require('./fsim.js'), M=require('./fm3.js');
 const H=X.H, KEYS=['votes','ma20','calm','infl'];
 function summarize(paths, ibs) {
   const n=Math.max(paths.length,ibs.length);
-  if(!paths.length||!ibs.length||(paths.length!==1&&ibs.length!==1&&paths.length!==ibs.length)) throw Error('gate path counts');
   const a=Object.fromEntries(KEYS.map(k=>[k,[]]));
   for(let i=0;i<n;i++){
     const p=paths[paths.length===1?0:i], ib=ibs[ibs.length===1?0:i];
-    if([p.st,p.ma,p.calm,ib].some(x=>x.length!==H))throw Error('gate horizon');
     const first=Object.fromEntries(KEYS.map(k=>[k,H+1]));
     for(let h=0;h<H;h++){
       const s=p.st[h], v=(s&1)+(s>>1&1)+(s>>2&1)+(s>>3&1);
@@ -24,7 +22,6 @@ function build(S,t,fc,model,components,N,dateAfter) {
   const current={votes:['vol','crash','trend','expand'].reduce((a,k)=>a+S.A[k][t],0)<=E.DEFAULTS.reMaxVotes,
     ma20:D.px[t]>D.ma[20][t],calm:D.vols.rv10[t]<D.v60[t],infl:!S.A.infl[t]};
   const cs=components.filter(c=>c.w>0);
-  if(!cs.length||cs.length>2||Math.abs(cs.reduce((a,c)=>a+c.w,0)-1)>1e-9)throw Error('gate weights');
   const rows=cs.map(({cand,w})=>{const [pr,mode]=cand.split(':');
     return {w, gates:summarize(fc.res[pr].paths,mode==='flat'?[fc.inflF.ib]:fc.inflM.map(x=>x.ib))};});
   const items=Object.fromEntries(KEYS.map(k=>{

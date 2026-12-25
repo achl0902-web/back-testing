@@ -8,14 +8,13 @@ Macro alarm share: scripts/macro.py on the indicators that existed then (BAA and
 short rate). Only four exist, so the share is empty by the existing rule (needs five) and the macro alarm is off.
 Run from qld/research: python3 lib/build_era1928.py
 """
-import json, os, sys, tempfile, shutil
+import os, sys, tempfile, shutil
 import numpy as np, pandas as pd
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); Q = os.path.dirname(R)
 H, M = os.path.join(R, 'data', 'hist'), os.path.join(Q, 'data', 'macro')
 sys.path.insert(0, os.path.join(Q, 'scripts')); import macro
 
-def ser(path, col=1):
-    x = pd.read_csv(path); return pd.Series(pd.to_numeric(x.iloc[:, col], errors='coerce').values, index=pd.to_datetime(x.iloc[:, 0])).dropna()
+from histlib import ser, save
 END = pd.Timestamp('1949-12-31')
 gspc = ser(os.path.join(H, 'GSPC_1927.csv')); gspc = gspc[gspc.index <= END]
 sh = pd.read_csv(os.path.join(H, 'shiller_monthly.csv'), parse_dates=['Date']).set_index('Date')
@@ -48,10 +47,7 @@ def build(pre, out):
     r = gspc.pct_change().fillna(0).values + y / 252
     nm = next_month(sr) / 100
     tb = nm.reindex(pd.DatetimeIndex(sorted(set(mkey))).union(nm.index)).ffill().reindex(mkey).values
-    day = ((idx - pd.Timestamp('1970-01-01')).days).astype(int)
-    d = dict(d0=int(day[0]), dd=[int(x) for x in np.diff(day)], px=[round(float(v), 4) for v in gspc.values], rq=[float('%.7g' % v) for v in r],
-             tb=[round(float(v), 5) for v in tb], fx=[1000.0] * len(idx), ms=[None if np.isnan(v) else round(float(v), 3) for v in share.values])
-    json.dump(d, open(os.path.join(R, 'data', out), 'w'), separators=(',', ':'))
+    save(os.path.join(R, 'data', out), idx, gspc, r, tb, share)
     yrs = (idx[-1] - idx[0]).days / 365.25
     print(f'{out}: {idx[0].date()}..{idx[-1].date()} {len(idx)}일 · 매크로 지표 수(최대) {int(nav.max())} → 경보 비율 있는 날 {share.notna().mean()*100:.0f}% · '
           f'단기금리 평균 1928~33 {np.nanmean(tb[(idx.year <= 1933)])*100:.2f}% / 1934~49 {np.nanmean(tb[(idx.year >= 1934)])*100:.2f}% · '

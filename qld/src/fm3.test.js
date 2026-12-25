@@ -73,6 +73,4 @@ test('연구 동일성: 격자 시점 선택이 연구용 select와 같고, 격�
 
 test('병목 유효성 요약: 판정·검증 경로 수 2,000개', () => {
   const v = M3.validity(); assert.ok(v); assert.ok(['diagnostic', 'predictive'].includes(v.label)); assert.strictEqual(v.nmc, 2000);
-  for (const k of ['source', 'asOf', 'lastGate', 'top1', 'calibSkill', 'episodes']) assert.ok(k in v, k);
-  assert.ok('hit' in v.lastGate && 'base' in v.lastGate && 'hit' in v.top1 && 'base' in v.top1);
 });

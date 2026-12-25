@@ -3,8 +3,7 @@
 //   node lib/recentcheck.js Sxx [dirId]  |  node lib/recentcheck.js '<config json>'
 // Windows: 5-year accumulation windows starting each January and July 2011..2021, Nasdaq-100 2x and S&P 2x, weekly 1,000,000 KRW.
 // Pass (pre-registered for S29): on BOTH indices, IRR above the champion (v2) in more than half the windows AND worst IRR not below the champion's.
-const fs = require('fs'), path = require('path'), C = require('./core.js'), R = path.join(__dirname, '..');
-const med = a => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+const fs = require('fs'), path = require('path'), C = require('./core.js'), { med } = C, R = path.join(__dirname, '..');
 const { ND, SP } = C.load(), E = C.E, champ = C.champion();
 function wins(D) { const o = []; for (const m of [1, 7]) for (let y = 2011; y <= 2021; y++) {
   const a = E.idxOfDay(D, C.day(`${y}-${String(m).padStart(2, '0')}-02`), true), endD = Date.UTC(y + 5, m - 1, 1) / 864e5 - 1;

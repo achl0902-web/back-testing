@@ -3,9 +3,7 @@
 // Rules unchanged. Macro alarm is off by the existing rule (only 4 indicators existed); v2's inflation block uses
 // lib/v2.js inflBlockHist (oil from 1946, so it can only switch on from 1947). Build data first: python3 lib/build_era1928.py
 const fs = require('fs'), path = require('path');
-const E = require('../../src/engine.js'), V2 = require('./v2.js'), R = path.join(__dirname, '..');
-const day = s => Math.round(Date.parse(s) / 864e5), iso = d => new Date(d * 864e5).toISOString().slice(0, 10);
-const med = a => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+const E = require('../../src/engine.js'), { med } = require('./core.js'), { day, iso } = require('./data.js'), V2 = require('./v2.js'), R = path.join(__dirname, '..');
 const pc = x => (x * 100).toFixed(1), W = 1e6, LAST = day('1949-12-31');
 const load = f => { const D = E.prepData(JSON.parse(fs.readFileSync(path.join(R, 'data', f))), 2, 0.0089); D.ib = V2.inflBlockHist(D); return D; };
 function wins(D, y0, y1, len, months) { const o = [];

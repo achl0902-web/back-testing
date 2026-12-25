@@ -4,8 +4,7 @@
 A provider returning *some* rows is not success (2026-12-15: Yahoo returned QQQ only through
 2026-12-11, the build counted 5/5 series and never tried a fallback). Each series is checked
 against the NYSE sessions it must cover; only the missing series are re-fetched, Yahoo first
-(with one retry), then Stooq, then the Nasdaq official API. The old GitHub mirrors were removed:
-kydchen/qqq-tqqq-signal-dashboard stopped at 2026-11-20 and specterz/tqqq_161ma is gone (404).
+(with one retry), then Stooq, then the Nasdaq official API.
 
 QQQ must be dividend/split-adjusted. Yahoo supplies Adj Close; Stooq and Nasdaq supply plain
 closes, whose levels must never be spliced onto the adjusted series. A plain-close fallback is
@@ -237,8 +236,7 @@ def collect(required_dates, start, providers=PROVIDERS, saved=None):
             for day, value in data.items():
                 if day not in series[nm] and value > 0:
                     series[nm][day] = value; filled = True
-            if filled and (not sources.get(nm) or max(data) >= max(series[nm])):
-                if max(data) == max(series[nm]): sources[nm] = pname
+            if filled and max(data) == max(series[nm]): sources[nm] = pname
         if need and any(d not in series[nm] for d in need): use_saved()
         if series[nm] and nm not in sources: sources[nm] = attempts[nm][0][0] if attempts[nm] else None
     return series, sources, attempts
