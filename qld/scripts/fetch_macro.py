@@ -5,7 +5,8 @@ FRED (public CSV, no key) for credit, rates, stress and labour series;
 Yahoo Finance (yfinance) for market-based series such as the semiconductor index.
 Run from the repository root: python3 qld/scripts/fetch_macro.py
 """
-import csv, datetime as dt, io, os, sys, time, urllib.request, urllib.error
+import csv, datetime as dt, io, json, os, sys, time, urllib.request, urllib.error
+from concurrent.futures import ThreadPoolExecutor
 
 OUT = os.path.join('qld', 'data', 'macro')
 os.makedirs(OUT, exist_ok=True)
@@ -45,7 +46,26 @@ def write_merged(path, header, rows):
     os.replace(tmp, path)
     return len(old)
 
+# ---------- FRED API (needs a free key in the FRED_API_KEY secret) ----------
+KEY = os.environ.get('FRED_API_KEY', '').strip()
+api_ok = set()
+def fetch_api(s):
+    try:
+        u = f'https://api.stlouisfed.org/fred/series/observations?series_id={s}&file_type=json&api_key={KEY}'
+        with urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=60) as r:
+            obs = json.loads(r.read())['observations']
+        write_merged(os.path.join(OUT, f'{s}.csv'), 'observation_date,' + s, [[o['date'], o['value'] if o['value'] != '.' else ''] for o in obs])
+        api_ok.add(s)
+        return f'FRED-API {s}: ok {len(obs)} rows {obs[0]["date"]}..{obs[-1]["date"]}'
+    except Exception as e:
+        return f'FRED-API {s}: {type(e).__name__} {str(e)[:120]}'
+if KEY:
+    # each series has its own file; four at a time stays far below FRED's 120 requests a minute
+    with ThreadPoolExecutor(4) as pool: log.extend(pool.map(fetch_api, FRED))
+
+# ---------- public CSV: only what the API did not deliver (it often times out from GitHub runners) ----------
 for s in FRED:
+    if s in api_ok: continue
     if fails >= 3 and s != 'NASDAQ100':
         log.append(f'FRED {s}: skipped after 3 consecutive failures'); continue
     done = False
@@ -82,30 +102,6 @@ for fn, url in DIRECT.items():
             log.append(f'DIRECT {fn}: bad {code} {len(body)} bytes')
     except Exception as e:
         log.append(f'DIRECT {fn}: {type(e).__name__} {str(e)[:120]}')
-
-# ---------- FRED API (needs a free key in the FRED_API_KEY secret) ----------
-KEY = os.environ.get('FRED_API_KEY', '').strip()
-try:
-    probe = 'https://api.stlouisfed.org/fred/series?series_id=GNPCA&file_type=json&api_key=' + (KEY or 'x' * 32)
-    req = urllib.request.Request(probe, headers=UA)
-    try:
-        with urllib.request.urlopen(req, timeout=25) as r:
-            log.append(f'FRED API probe: reachable {r.status}')
-    except urllib.error.HTTPError as e:
-        log.append(f'FRED API probe: reachable (HTTP {e.code}, key {"set" if KEY else "missing"})')
-except Exception as e:
-    log.append(f'FRED API probe: {type(e).__name__} {str(e)[:120]}')
-if KEY:
-    import json as _json
-    for s in FRED:
-        try:
-            u = f'https://api.stlouisfed.org/fred/series/observations?series_id={s}&file_type=json&api_key={KEY}'
-            with urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=60) as r:
-                obs = _json.loads(r.read())['observations']
-            write_merged(os.path.join(OUT, f'{s}.csv'), 'observation_date,' + s, [[o['date'], o['value'] if o['value'] != '.' else ''] for o in obs])
-            log.append(f'FRED-API {s}: ok {len(obs)} rows {obs[0]["date"]}..{obs[-1]["date"]}')
-        except Exception as e:
-            log.append(f'FRED-API {s}: {type(e).__name__} {str(e)[:120]}')
 
 YAHOO = {'N225': '^N225', 'GDAXI': '^GDAXI', 'KS11': '^KS11', 'FTSE': '^FTSE', 'HSI': '^HSI', 'STOXX50E': '^STOXX50E', 'MOVE': '^MOVE', 'TNX': '^TNX', 'TLT': 'TLT', 'SOX': '^SOX', 'VIX3M': '^VIX3M', 'DXY': 'DX-Y.NYB', 'COPPER': 'HG=F', 'GOLD': 'GC=F', 'RUT': '^RUT', 'SPX': '^GSPC',
          # ETFs for the buy-and-hold comparison page (adjusted closes = total return before withholding)
