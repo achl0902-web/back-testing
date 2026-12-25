@@ -1,20 +1,20 @@
-2026-12-04T11:46Z
-CBOE_SKEW.csv (cdn.cboe.com SKEW_History.csv): 9283 rows 1990-01-02..2026-12-03
-AAII_BULL.csv (aaii.com sentiment.xls): 2052 rows 1987-07-24..2026-12-03
-AAII_BEAR.csv (aaii.com sentiment.xls): 2052 rows 1987-07-24..2026-12-03
-AAII_SPREAD.csv (aaii bull-bear): 2052 rows 1987-07-24..2026-12-03
-COT_LEGACY_ES.csv (cftc 6dca-aqww ['E-MINI S&P 500 - CHICAGO MERCANTILE EXCHANGE', 'E-MINI S&P 500 STOCK INDEX - CHICAGO MERCANTILE EXCHANGE', 'E-MINI S&P 500 STOCK INDEX - INTERNATIONAL MONETARY MARKET']): 1519 rows 1997-09-16..2026-11-24
-COT_TFF_ES.csv (cftc gpe5-46if): 1068 rows 2006-06-13..2026-11-24
-COT_LEGACY_NQ.csv (cftc 6dca-aqww ['NASDAQ-100 Consolidated - CHICAGO MERCANTILE EXCHANGE', 'NASDAQ-100 STOCK INDEX (MINI) - CHICAGO MERCANTILE EXCHANGE', 'NASDAQ-100 STOCK INDEX (MINI) - INTERNATIONAL MONETARY MARKET', 'NASDAQ-100 STOCK INDEX - CHICAGO MERCANTILE EXCHANGE', 'NASDAQ-100 STOCK INDEX - INTERNATIONAL MONETARY MARKET']): 1599 rows 1996-04-16..2026-11-24
-COT_TFF_NQ.csv (cftc gpe5-46if): 1068 rows 2006-06-13..2026-11-24
-WRMFNS.csv (FRED WRMFNS): 2440 rows 1980-02-04..2026-11-02
+2026-12-25T08:50Z
+CBOE_SKEW.csv (cdn.cboe.com SKEW_History.csv): 9298 rows 1990-01-02..2026-12-24
+AAII_BULL.csv (aaii.com sentiment.xls): 2040 rows 1987-07-24..2026-09-10
+AAII_BEAR.csv (aaii.com sentiment.xls): 2040 rows 1987-07-24..2026-09-10
+AAII_SPREAD.csv (aaii bull-bear): 2040 rows 1987-07-24..2026-09-10
+COT_LEGACY_ES.csv (cftc 6dca-aqww ['E-MINI S&P 500 - CHICAGO MERCANTILE EXCHANGE', 'E-MINI S&P 500 STOCK INDEX - CHICAGO MERCANTILE EXCHANGE', 'E-MINI S&P 500 STOCK INDEX - INTERNATIONAL MONETARY MARKET']): 1524 rows 1997-09-16..2026-12-21
+COT_TFF_ES.csv (cftc gpe5-46if): 1073 rows 2006-06-13..2026-12-21
+COT_LEGACY_NQ.csv (cftc 6dca-aqww ['NASDAQ-100 Consolidated - CHICAGO MERCANTILE EXCHANGE', 'NASDAQ-100 STOCK INDEX (MINI) - CHICAGO MERCANTILE EXCHANGE', 'NASDAQ-100 STOCK INDEX (MINI) - INTERNATIONAL MONETARY MARKET', 'NASDAQ-100 STOCK INDEX - CHICAGO MERCANTILE EXCHANGE', 'NASDAQ-100 STOCK INDEX - INTERNATIONAL MONETARY MARKET']): 1604 rows 1996-04-16..2026-12-21
+COT_TFF_NQ.csv (cftc gpe5-46if): 1073 rows 2006-06-13..2026-12-21
+WRMFNS.csv (FRED WRMFNS): 2444 rows 1980-02-04..2026-11-30
 DRTSCILM.csv (FRED DRTSCILM): 147 rows 1990-04-01..2026-10-01
-MARGIN_FINRA_M.csv (thetrading.tools margin-debt.csv cols ['date', 'debit_balances', 'debit_yoy', 'spy_yoy']): 358 rows 1997-01-01..2026-10-01
+MARGIN_FINRA_M.csv (thetrading.tools margin-debt.csv cols ['date', 'debit_balances', 'debit_yoy', 'spy_yoy']): 359 rows 1997-01-01..2026-11-01
 USMPD sheet README: (52, 3)
-USMPD sheet Statements: (280, 36)
-USMPD sheet Press Conferences: (96, 34)
-USMPD sheet Monetary Events: (280, 37)
-USMPD sheet Minutes: (207, 34)
-USMPD chosen column Statements:Date (280 dates)
-FOMC_DATES.csv (frbsf USMPD.xlsx first sheet, all date-like cells): 280 rows 1994-02-04..2026-10-28
-FF48_DAILY_VW.csv: 26338 rows 19260701..20260930, 48 industries (percent returns, value-weighted)
+USMPD sheet Statements: (281, 36)
+USMPD sheet Press Conferences: (97, 34)
+USMPD sheet Monetary Events: (281, 37)
+USMPD sheet Minutes: (208, 34)
+USMPD chosen column Statements:Date (281 dates)
+FOMC_DATES.csv (frbsf USMPD.xlsx first sheet, all date-like cells): 281 rows 1994-02-04..2026-12-09
+FF48_DAILY_VW.csv: 26360 rows 19260701..20261030, 48 industries (percent returns, value-weighted)
