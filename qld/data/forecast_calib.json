@@ -3689,10 +3689,10 @@
  },
  "timing": {
   "grid": 44.6,
-  "verify": 16.8,
-  "prepareM3": 6.2,
+  "verify": 16.5,
+  "prepareM3": 6,
   "verifyM3": 0.2,
   "live": 0.7,
-  "total": 77.4
+  "total": 77
  }
 }
