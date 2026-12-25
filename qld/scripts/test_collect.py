@@ -169,5 +169,31 @@ class CalendarTest(unittest.TestCase):
         # During US trading hours the expected session is still the previous close.
         self.assertEqual(expected_session(dt.datetime(2026, 12, 15, 17, 0, tzinfo=dt.timezone.utc)), D(2026, 12, 14))
 
+class KeepDroppedTest(unittest.TestCase):
+    def test_day_missing_from_new_response_keeps_saved_value_at_new_level(self):
+        import pandas as pd, tempfile
+        old = pd.DataFrame({'value': [100.0, 102.0, 104.0, 106.0]}, index=['2026-12-18', '2026-12-21', '2026-12-22', '2026-12-23'])
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, 'Y.csv'); old.to_csv(path, index_label='date')
+            # The new response halves the past (dividend/split re-adjustment) and drops 12-22.
+            new = pd.DataFrame({'value': [50.0, 51.0, 53.0, 54.0]}, index=['2026-12-18', '2026-12-21', '2026-12-23', '2026-12-24'])
+            out = collect.keep_dropped(new, path)
+            self.assertEqual(list(out.index), ['2026-12-18', '2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24'])
+            self.assertAlmostEqual(out.loc['2026-12-22', 'value'], 52.0)
+            self.assertIs(collect.keep_dropped(new, os.path.join(d, 'none.csv')), new)
+
+class VintageTest(unittest.TestCase):
+    def test_new_releases_are_added_and_first_values_kept(self):
+        import fetch_vintage as v
+        stored = {'2026-10-03': ('219', '2026-10-08')}
+        obs = [{'date': '2026-10-03', 'value': '221', 'realtime_start': '2026-10-15'},
+               {'date': '2026-10-10', 'value': '230', 'realtime_start': '2026-10-15'}]
+        self.assertEqual(v.merge_first(stored, obs), {'2026-10-03': ('219', '2026-10-08'), '2026-10-10': ('230', '2026-10-15')})
+
+    def test_yearly_windows_reach_today_and_never_the_future(self):
+        import fetch_vintage as v
+        self.assertEqual(v.year_windows({'2025-12-19': ('-0.5', '2025-12-24')}, D(2026, 12, 24)),
+                         [('2025-01-01', '2025-12-31'), ('2026-01-01', '2026-12-24')])
+
 if __name__ == '__main__':
     unittest.main()

@@ -1,6 +1,6 @@
 /* 두 페이지(index·hold)가 함께 쓰는 스타일. 색 토큰, 기본 배치, 표, 차트, 기록. 페이지 고유 스타일은 각 템플릿에. */
 :root {
-  /* 판단 일지·시세판과 같은 화면 모양(Look) 5종: 그래파이트(기본)·미드나이트·스톤·포슬린·에디토리얼.
+  /* 판단 일지·시세판과 같은 화면 모양(Look) 8종: 그래파이트(기본)·미드나이트·스톤·포슬린·에디토리얼·옵시디언·실버·스틸블루(folio).
      <html data-palette>는 stock-advisor-web assets/theme.js가 정함. 이전 id(black·espresso·storm·cobalt)는 그 파일이 새 모양으로 옮긴다. */
   color-scheme: dark;
   --bg: #000000; --surface: #161618; --sunken: #1f1f21; --fg: #f5f5f7; --muted: #acacb3; --faint: #8e8e94; --line: #2a2a2d; --control: #7c7c82; --active: #2a2a2d;
@@ -40,6 +40,25 @@
   --band-out: rgba(180, 56, 42, 0.08); --band-staged: rgba(126, 86, 10, 0.08); --sel-fill: rgba(26, 26, 24, 0.06);
   --shadow-tip: 0 4px 14px rgba(0, 0, 0, 0.12);
   --f-num: "Noto Serif KR", "Noto Serif CJK KR", "Nanum Myeongjo", "AppleMyungjo", serif;
+}
+:root[data-palette="obsidian"] {
+  --bg: #101011; --surface: #1b1b1d; --sunken: #28282a; --fg: #f5f4f0; --muted: #bcbcbe; --faint: #a5a5a9; --line: #343437; --control: #818186; --active: #343437;
+  --accent: #ebe7de; --accent-ink: #161615; --link: #dac7a2; --s-strat: #dac7a2; --s-x1: #8bbcff; --sel-fill: rgba(235, 231, 222, 0.10);
+  --warn: #ffcb43; --bad: #ff8d80; --band-out: rgba(255, 141, 128, 0.12);
+}
+:root[data-palette="silver"] {
+  color-scheme: light;
+  --bg: #f1f4f8; --surface: #ffffff; --sunken: #e7edf4; --fg: #17212e; --muted: #455365; --faint: #546377; --line: #d1dbe5; --control: #758597; --active: #dde5ed;
+  --accent: #334a60; --accent-ink: #ffffff; --link: #2155b3;
+  --s-strat: #334a60; --s-dca: #84909e; --s-paid: #b3bfcb; --s-x1: #235fc8; --s-x2: #a8620f;
+  --good: #1d7a45; --good-bg: #e0f1e7; --warn: #795100; --warn-bg: #f6eed8; --bad: #ae2134; --bad-bg: #f8e3e6;
+  --band-out: rgba(174, 33, 52, 0.08); --band-staged: rgba(121, 81, 0, 0.08); --sel-fill: rgba(51, 74, 96, 0.08);
+  --shadow-tip: 0 4px 14px rgba(23, 33, 46, 0.12);
+}
+:root[data-palette="folio"] {
+  --bg: #0d1016; --surface: #16191f; --sunken: #1d2026; --fg: #f6f8fd; --muted: #c3c5ca; --faint: #a9acb3; --line: #3c3e44; --control: #9da0a5; --active: #2c2f36;
+  --accent: #dce7ff; --accent-ink: #0d1016; --link: #b3ccff; --s-strat: #dce7ff; --s-x1: #8bb4ff; --sel-fill: rgba(220, 231, 255, 0.12);
+  --warn: #ffd27a; --bad: #ffaaa4; --band-out: rgba(255, 170, 164, 0.12);
 }
 * { box-sizing: border-box; }
 html, body { overflow-x: clip; }
