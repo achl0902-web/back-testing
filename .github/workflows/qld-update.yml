@@ -13,8 +13,10 @@ permissions:
   id-token: write
 
 concurrency:
-  group: qld-daily-update
+  # macro-fetch·history-fetch·qld-daily-update는 같은 자료 파일을 main에 저장하므로 한 번에 하나씩 차례로 돈다
+  group: qld-data
   cancel-in-progress: false
+  queue: max  # 기다리는 실행을 취소하지 않고 모두 줄 세운다
 
 jobs:
   check:
