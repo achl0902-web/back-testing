@@ -30,5 +30,5 @@ QLD 적립 규칙(현재 챔피언: 기술 4축 + 매크로 이탈 경보)을 �
 | `lib/catalog.js`, `lib/macro.js` | 지표 카탈로그(발표 시차·z점수), 매크로 원자료 |
 | `lib/core.js`, `lib/data.js` | 채점 핵심과 기준선 캐시, 데이터·검증 구간 |
 | `lib/test_tax.js`, `lib/enginecheck.js` | 엔진 매매·세금 회귀 검사 |
-| `lib/robust.js`, `lib/hist.js`, `lib/compare.js` 등 | T 스텝(챔피언 검증)용 도구 |
+| `lib/robust.js`, `lib/hist.js` 등 | T 스텝(챔피언 검증)용 도구 |
 | `data/` | 나스닥100(합성 QLD, 매크로 경보)과 S&P 2배 데이터 |

@@ -78,7 +78,7 @@ const DEFAULTS = {
   parkQQQ: 0, weeklyCheck: false, slowMA: 0, slowBand: 0, capQ: 0, parkMacro: 0,
   // volatility-sized exposure with TQQQ/QQQ/SGOV. Default: step table on 20-day vol (<25% 2.5x, <35% 2x, <45% 1x, else 0x);
   // 'kelly' sizing: kellyFrac * mu/sigma^2. Rebalance on check days when |target - holding| > band
-  maxLev: 2.5, kellyFrac: 1, band: 0.5, check: 'd', sizing: 'steps', hyst: 0.03, anchorVol: 0.2, anchorLev: 2, steps: [[0.25, 2.5], [0.35, 2], [0.45, 1], [Infinity, 0]], capRule: 'none', capLev: 1.5, exitFrac: 1, volHi2: null, volMeasure: 'rv20', maGate: 0, maMode: 'and', maBand: 0,
+  maxLev: 2.5, kellyFrac: 1, band: 0.5, check: 'd', sizing: 'steps', hyst: 0.03, anchorVol: 0.2, anchorLev: 2, steps: [[0.25, 2.5], [0.35, 2], [0.45, 1], [Infinity, 0]], capRule: 'none', capLev: 1.5, exitFrac: 1,
 };
 
 function axesAt(D, p, j) {
@@ -152,7 +152,7 @@ function runBT(D, i0, i1, p, wantLog) {
   const LX = KELLY ? D.lx3 : D.lx, LV = KELLY ? 3 : 2;
   const px = [LX, D.ix, D.lx3];
   let cash = 0, realized = 0, pending = 0, dueTax = 0, contributed = 0, taxesPaid = 0, fees = 0;
-  let tgtE = 2, nReb = 0, lastTgt = NaN, regime = 'in', vpk = 0, exits = 0, partial = false, lastEntry = -1e9, outSince = 0, fKeep = 1, halfPending = false, slow = false, qT = 1;
+  let tgtE = 2, nReb = 0, lastTgt = NaN, regime = 'in', vpk = 0, exits = 0, partial = false, lastEntry = -1e9, outSince = 0, fKeep = 1, slow = false, qT = 1;
   const log = [];
   const L = (i, type, msg) => { if (wantLog) log.push({ d: D.day[i], type, msg }); };
   const n1 = i1 - i0 + 1;
@@ -221,7 +221,6 @@ function runBT(D, i0, i1, p, wantLog) {
     // Even on the selected first day use the preceding close. No preceding bar means no signal.
     const j = Math.max(0, i - 1);
     const check = i > 0 && (!p.weeklyCheck || (i > i0 && D.week[i] !== D.week[i - 1]));
-    const VS = (D.vols && D.vols[p.volMeasure]) || D.rv;
     if (KELLY) {
       // on each check day (signal from the previous close), rebalance only when the holding is off target by more than the band
       const chk = i > 0 && (i === i0 || p.check === 'd' || (p.check === 'w' ? D.week[i] !== D.week[i - 1]
@@ -266,10 +265,6 @@ function runBT(D, i0, i1, p, wantLog) {
       else if (p.slowMA > 0) { const m = D.ma[p.slowMA][j]; if (!slow && D.px[j] < m * (1 - p.slowBand)) slow = true; else if (slow && D.px[j] > m * (1 + p.slowBand)) slow = false; }
       //   boostSig (S16): research hook (0/1 by signal day); while set and not slow, the in-market holding is synthetic 3x
       const inA = SLOW && slow ? 1 : BOOST && p.boostSig[j] ? 2 : 0;
-      if (regime === 'in' && halfPending && reentryOK(D, p, c, j) && !(p.reentryBlock && p.reentryBlock[j]) && !ib) {
-        const amt = buy(inA, cash, i); halfPending = false;
-        L(i, 'reentry', `켜진 축 ${c}개 · 20일선 위 · 단기 변동성 진정 → 나머지 QLD ${fmtK(amt * D.fx[i])}`);
-      }
       if (regime === 'in') {
         if ((c + xe >= p.votes + wv || mOn) && (i - lastEntry >= p.hold || c + xe >= p.strongVotes + wv)) {
           const keep = fCore + (1 - fCore) * (strong ? 0 : 1 - (p.fExit1 ?? 1));
@@ -277,7 +272,7 @@ function runBT(D, i0, i1, p, wantLog) {
           const p3 = BOOST && sharesOf(2) > 0 ? sell(2, sharesOf(2) * D.lx3[i], i) : 0;
           //   parkMacro (S16): share of exit proceeds parked in QQQ when the exit came from the macro alarm alone (votes below p.votes)
           const park = (p.parkMacro > 0 && mOn && c + xe < p.votes) ? p.parkMacro : p.parkQQQ;
-          regime = 'out'; exits++; outSince = i; fKeep = keep; halfPending = false; const r0 = realized; const pr = sell(0, sharesOf(0) * LX[i] * (1 - keep), i) + p3; buy(1, pr * park, i);
+          regime = 'out'; exits++; outSince = i; fKeep = keep; const r0 = realized; const pr = sell(0, sharesOf(0) * LX[i] * (1 - keep), i) + p3; buy(1, pr * park, i);
           const nm = ['변동성', '급락', '추세', '급팽창'].filter((_, k) => ax[k]); if (xv) nm.push(p.extraName || '추가 축');
           const why = (c >= p.votes + wv ? `기술 ${c}축(${nm.join('·')})` : '') + (mOn ? `${c >= p.votes ? ' + ' : ''}${xOn && !macroOnset(D, p, j) ? (p.extraName || '추가 경보') : `매크로 경보 ${Math.round(D.ms[j] * 100)}%`}` : '');
           L(i, 'exit', `${why} → QLD ${keep > 0 ? Math.round((1 - keep) * 100) + '%' : '전량'} 매도 ${fmtK(pr * D.fx[i])} (실현손익 ${fmtK(realized - r0)})`);
@@ -291,16 +286,12 @@ function runBT(D, i0, i1, p, wantLog) {
         let why = null;
         if (reentryOK(D, p, c, j) && !(p.reentryBlock && p.reentryBlock[j]) && !ib) why = `켜진 축 ${c}개 · 20일선 위 · 단기 변동성 진정${p.inflBlock ? ' · 인플레 과열 아님' : ''}`;
         else if (p.ddRe > 0 && above20) { if (!D._mx252) { D._mx252 = new Float64Array(D.n); for (let k = 0; k < D.n; k++) { let m = 0; for (let q = Math.max(0, k - 251); q <= k; q++) if (D.px[q] > m) m = D.px[q]; D._mx252[k] = m; } } if (D.px[j] <= D._mx252[j] * (1 - p.ddRe)) why = `고점 대비 ${Math.round(p.ddRe * 100)}% 이상 하락 후 20일선 회복 (역발상)`; }
-        let viaTimeout = false;
-        if (!why && p.maxOut > 0 && above20 && i - outSince >= p.maxOut) { why = `이탈 ${p.maxOut}거래일 경과 · 20일선 위`; viaTimeout = true; }
+        if (!why && p.maxOut > 0 && above20 && i - outSince >= p.maxOut) why = `이탈 ${p.maxOut}거래일 경과 · 20일선 위`;
         if (why) {
-          // timeout re-entry options: holdTimeout = hold days after a timeout re-entry (default p.hold);
-          // reFracTimeout = share of cash put back on a timeout re-entry, rest when the normal re-entry condition is met
-          const fr = viaTimeout ? (p.reFracTimeout ?? 1) : 1;
           const q = sharesOf(1) * D.ix[i]; if (q > 0 && inA !== 1) sell(1, q, i);
-          const amt = buy(inA, cash * fr, i); regime = 'in'; fKeep = 1; halfPending = fr < 1;
-          lastEntry = viaTimeout && p.holdTimeout != null ? i - (p.hold - p.holdTimeout) : i;
-          L(i, 'reentry', `${why} → ${fr < 1 ? Math.round(fr * 100) + '% ' : '전량 '}${['QLD', 'QQQ', '3배'][inA]} ${fmtK(amt * D.fx[i])}`);
+          const amt = buy(inA, cash, i); regime = 'in'; fKeep = 1;
+          lastEntry = i;
+          L(i, 'reentry', `${why} → 전량 ${['QLD', 'QQQ', '3배'][inA]} ${fmtK(amt * D.fx[i])}`);
         }
       }
       //   qldTarget (S18): research hook (0..1 by signal day); while in the market, hold this share of QLD (rest SGOV),
@@ -336,30 +327,23 @@ function runBT(D, i0, i1, p, wantLog) {
         const amt = buy(0, cash, i); regime = 'in';
         L(i, 'reentry', `${p.sigName || '신호'} 복귀 → 전량 QLD ${fmtK(amt * D.fx[i])}`);
       }
-    } else if (p.strategy && check && !isNaN(VS[j])) {
-      const v = VS[j];
-      const MA = p.maGate ? D.ma[p.maGate] : null;
-      const OR = MA && p.maMode === 'or';
-      const below = MA ? D.px[j] < MA[j] * (1 - p.maBand) : true, above = MA ? D.px[j] > MA[j] * (1 + p.maBand) : false;
+    } else if (p.strategy && check && !isNaN(D.rv[j])) {
+      const v = D.rv[j];
       if (regime === 'in') {
-        if (OR ? (v > p.volHi || below) : (v > p.volHi && below)) {
+        if (v > p.volHi) {
           regime = 'out'; exits++; vpk = p.vpkIncludeExit === false ? 0 : v;
           const ef = Math.min(1, Math.max(0, p.exitFrac)); partial = ef < 0.999;
           const r0 = realized; const pr = sell(0, sharesOf(0) * LX[i] * ef, i);
           buy(1, pr * p.parkQQQ, i);
-          L(i, 'exit', `변동성 ${(v * 100).toFixed(1)}% > ${(p.volHi * 100).toFixed(0)}%` + (MA ? (OR ? ` 또는 ${p.maGate}일선${p.maBand ? '-' + Math.round(p.maBand * 100) + '%' : ''} 아래` : ` & ${p.maGate}일선 아래`) : '') + ` → QLD ${partial ? Math.round(ef * 100) + '%' : '전량'} 매도 ${fmtK(pr * D.fx[i])} (실현손익 ${fmtK(realized - r0)})` + (p.parkQQQ > 0 ? `, ${Math.round(p.parkQQQ * 100)}% QQQ 대기` : ''));
+          L(i, 'exit', `변동성 ${(v * 100).toFixed(1)}% > ${(p.volHi * 100).toFixed(0)}% → QLD ${partial ? Math.round(ef * 100) + '%' : '전량'} 매도 ${fmtK(pr * D.fx[i])} (실현손익 ${fmtK(realized - r0)})` + (p.parkQQQ > 0 ? `, ${Math.round(p.parkQQQ * 100)}% QQQ 대기` : ''));
         }
       } else {
         if (regime === 'out') vpk = Math.max(vpk, v);
-        if (regime === 'out' && partial && p.volHi2 != null && v > p.volHi2) {
-          partial = false; const r0 = realized; const pr = sell(0, sharesOf(0) * LX[i], i); buy(1, pr * p.parkQQQ, i);
-          L(i, 'exit', `변동성 ${(v * 100).toFixed(1)}% > ${(p.volHi2 * 100).toFixed(0)}% → 남은 QLD 전량 매도 ${fmtK(pr * D.fx[i])} (실현손익 ${fmtK(realized - r0)})`);
-        }
-        if (OR ? (above && v < p.volLo) : (v < p.volLo || above)) {
+        if (v < p.volLo) {
           const r0 = realized; const q = sharesOf(1) * D.ix[i]; if (q > 0) sell(1, q, i);
           const amt = buy(0, cash, i); regime = 'in'; partial = false;
-          L(i, 'reentry', (OR ? `나스닥100 ${p.maGate}일선 위 & 변동성 ${(v * 100).toFixed(1)}% < ${(p.volLo * 100).toFixed(0)}%` : above && !(v < p.volLo) ? `나스닥100이 ${p.maGate}일선 위로 회복` : `변동성 ${(v * 100).toFixed(1)}% < ${(p.volLo * 100).toFixed(0)}%`) + ` → 전량 QLD 복귀 ${fmtK(amt * D.fx[i])}` + (q > 0 ? ` (QQQ 실현손익 ${fmtK(realized - r0)})` : ''));
-        } else if (!OR && regime === 'out' && p.reentryFrac > 0 && v < vpk * p.peakRatio) {
+          L(i, 'reentry', `변동성 ${(v * 100).toFixed(1)}% < ${(p.volLo * 100).toFixed(0)}% → 전량 QLD 복귀 ${fmtK(amt * D.fx[i])}` + (q > 0 ? ` (QQQ 실현손익 ${fmtK(realized - r0)})` : ''));
+        } else if (regime === 'out' && p.reentryFrac > 0 && v < vpk * p.peakRatio) {
           const q = sharesOf(1) * D.ix[i]; if (q > 0) sell(1, q * p.reentryFrac, i);
           const nonQ = cash; // cash now includes sold QQQ part
           const qPart = q > 0 ? q * p.reentryFrac * (1 - p.fee) : 0;

@@ -2,7 +2,6 @@
 const fs = require('fs');
 const path = require('path');
 const E = require('../../src/engine.js');
-const B = require('./buyrules.js');
 
 const R = path.join(__dirname, '..');
 const DATA = path.join(R, 'data');
@@ -68,4 +67,20 @@ function episodes() {
   return EPISODES.map(([n, a, b]) => ({ key: n, D: ND, i0: E.idxOfDay(ND, day(a), true), i1: E.idxOfDay(ND, day(b), false) }));
 }
 
-module.exports = { E, B, load, highLow, sets, episodes, day, iso, EPISODES };
+// [a, b] index pairs for `len`-year windows starting in the given months of years y0..y1; windows ending after day `last` are left out
+function eraWins(D, y0, y1, len, last, months = [1, 7]) {
+  const o = [];
+  for (const m of months) for (let y = y0; y <= y1; y++) {
+    const a = E.idxOfDay(D, day(`${y}-${String(m).padStart(2, '0')}-02`), true), endD = Date.UTC(y + len, m - 1, 1) / 864e5 - 1;
+    if (endD > last) continue; const b = E.idxOfDay(D, endD, false); if (b > a) o.push([a, b, m]);
+  }
+  return o;
+}
+// the five standard sets with every start month 1..12, kept only if the full window fits in the data
+function allStarts() {
+  const { ND, SP } = load();
+  const spec = [['N10', ND, 1999, 2016, 10], ['N10oos', ND, 1986, 1998, 10], ['S10', SP, 1986, 2016, 10], ['N5', ND, 1986, 2021, 5], ['S5', SP, 1986, 2021, 5]];
+  return spec.map(([key, D, y0, y1, len]) => ({ key, D, w: eraWins(D, y0, y1, len, D.day[D.n - 1], [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) }));
+}
+
+module.exports = { E, load, highLow, sets, eraWins, allStarts, episodes, day, iso, EPISODES };

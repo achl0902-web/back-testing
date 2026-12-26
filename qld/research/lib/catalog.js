@@ -4,7 +4,7 @@
 //
 // Add indicators here when a strategist proposes a new idea; give it fam, since (first usable year),
 // lag (calendar days from observation date to public availability) and a one-line economic reason.
-const M = require('./macro.js');
+const M = require('./macro.js'), zscore = M.z;
 
 const nanArr = n => new Float64Array(n).fill(NaN);
 function ret(a, k) { const o = nanArr(a.length); for (let i = k; i < a.length; i++) if (a[i] > 0 && a[i - k] > 0) o[i] = a[i] / a[i - k] - 1; return o; }
@@ -19,17 +19,6 @@ function rsi(a, k = 14) { const o = nanArr(a.length); let ag = 0, al = 0; for (l
 function rollStd(a, k) { const o = nanArr(a.length); for (let i = k - 1; i < a.length; i++) { let s = 0, s2 = 0, n = 0; for (let j = i - k + 1; j <= i; j++) if (!isNaN(a[j])) { s += a[j]; s2 += a[j] * a[j]; n++; } if (n >= k * 0.8) { const m = s / n; o[i] = Math.sqrt(Math.max(s2 / n - m * m, 0)); } } return o; }
 function rollCorr(a, b, k) { const o = nanArr(a.length); for (let i = k - 1; i < a.length; i++) { let sa = 0, sb = 0, saa = 0, sbb = 0, sab = 0, n = 0; for (let j = i - k + 1; j <= i; j++) { const x = a[j], y = b[j]; if (isNaN(x) || isNaN(y)) continue; sa += x; sb += y; saa += x * x; sbb += y * y; sab += x * y; n++; } if (n >= k * 0.8) { const cv = sab / n - sa / n * sb / n, va = saa / n - (sa / n) ** 2, vb = sbb / n - (sb / n) ** 2; o[i] = va > 0 && vb > 0 ? cv / Math.sqrt(va * vb) : NaN; } } return o; }
 const yoy = a => ret(a, 252);
-
-// trailing z-score, O(n) with valid-value counts
-function zscore(a, win = 756, min = 252) {
-  const n = a.length, o = nanArr(n); let s = 0, s2 = 0, c = 0;
-  for (let i = 0; i < n; i++) {
-    const v = a[i]; if (!isNaN(v)) { s += v; s2 += v * v; c++; }
-    if (i >= win) { const u = a[i - win]; if (!isNaN(u)) { s -= u; s2 -= u * u; c--; } }
-    if (c >= min && !isNaN(v)) { const m = s / c, sd = Math.sqrt(Math.max(s2 / c - m * m, 1e-18) * c / (c - 1)); o[i] = Math.max(-4, Math.min(4, (v - m) / sd)); }
-  }
-  return o;
-}
 
 // share of 8 sector/size series (XLK XLF XLY XLP SOX RUT SPX NDX) closing below their own 200-day mean (NaN until all have 200 valid days)
 function breadth(D) {

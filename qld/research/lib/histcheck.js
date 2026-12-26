@@ -7,16 +7,14 @@
 // Output per config: Δ score vs the champion on the 10-year and 5-year window groups, score = IRR median + 0.5 × worst IRR,
 // and the signal on-rate there (0% usually means the data the signal needs did not exist then: "확인 불가").
 const fs = require('fs'), path = require('path');
-const E = require('../../src/engine.js'), { highLow, day } = require('./data.js'), { med } = require('./core.js'), R = path.join(__dirname, '..');
+const E = require('../../src/engine.js'), { highLow, day, eraWins } = require('./data.js'), { med } = require('./core.js'), R = path.join(__dirname, '..');
 const W = 1e6;
 const ARGV = process.argv.slice(2), EI = ARGV.indexOf('--era'), ERA = EI >= 0 ? ARGV.splice(EI, 2)[1] : '1960';
 const SPEC = ERA === '1950' ? { file: 'hist_spx.json', last: '1959-12-31', g5: [1951, 1954], months: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], title: '1950~59 S&P 2배 봉인 구간 확인(A11, 한 번만)' }
   : ERA === '1928' ? { file: 'hist_spx1928.json', last: '1949-12-31', g10: [1929, 1940], g5: [1929, 1945], title: '1928~49 S&P 2배 재확인(T25부터 봉인 아님)' }
   : { file: 'hist_spx.json', last: '1985-12-31', g10: [1961, 1975], g5: [1961, 1980], title: '1960~85 S&P 2배 재확인' };
 const D = E.prepData(JSON.parse(fs.readFileSync(path.join(R, 'data', SPEC.file))), 2, 0.0089);
-function wins(y0, y1, len) { const o = [];
-  for (const m of SPEC.months || [1, 7]) for (let y = y0; y <= y1; y++) { const a = E.idxOfDay(D, day(`${y}-${String(m).padStart(2, '0')}-02`), true), endD = Date.UTC(y + len, m - 1, 1) / 864e5 - 1;
-    if (endD > day(SPEC.last)) continue; const b = E.idxOfDay(D, endD, false); if (b > a) o.push([a, b]); } return o; }
+const wins = (y0, y1, len) => eraWins(D, y0, y1, len, day(SPEC.last), SPEC.months);
 const G = SPEC.g10 ? { '10년': wins(SPEC.g10[0], SPEC.g10[1], 10), '5년': wins(SPEC.g5[0], SPEC.g5[1], 5) } : { '5년': wins(SPEC.g5[0], SPEC.g5[1], 5) };
 const group = (p, w) => { const irr = w.map(([a, b]) => E.runBT(D, a, b, Object.assign({ weeklyKRW: W }, p), false).irr); return { med: med(irr), min: Math.min(...irr) }; };
 const sc = g => 100 * (g.med + 0.5 * g.min);

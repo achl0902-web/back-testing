@@ -2,7 +2,6 @@
   "name": "최종 전략 v2 · v1 + 인플레 과열 복귀 금지",
   "adopted": "2026-10-24",
   "step": "S12 B 요소(S26 A에서 월초 규칙 제외, D04)",
-  "sim": "engine",
   "params": {
     "strategy": true,
     "rule": "final",

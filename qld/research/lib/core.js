@@ -4,7 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { E, B, load, highLow, sets, episodes, day } = require('./data.js');
+const { E, load, highLow, sets, episodes, day } = require('./data.js');
 const R = path.join(__dirname, '..');
 const CACHE = path.join(R, '.cache');
 
@@ -27,22 +27,13 @@ function signalsFor(cfg, D) {
 function runner(cfg, base = false) {
   const money = cfg.money || { weekly: 700000 };
   const cm = cfg.costMult || 1;
-  if ((cfg.sim || 'engine') === 'engine') {
-    return (D, i0, i1, wantLog = false) => {
-      const p = Object.assign({ weeklyKRW: money.weekly || 0, initialKRW: money.lump || 0 }, base ? {} : cfg.params || {});
-      p.fee = (p.fee ?? E.DEFAULTS.fee) * cm; p.fxSpread = (p.fxSpread ?? E.DEFAULTS.fxSpread) * cm;
-      if (base) p.strategy = false; else if (p.strategy === undefined) p.strategy = true;
-      if (!base) { const s = signalsFor(cfg, D); if (s) Object.assign(p, s); }
-      if (p.inflBlock && !D.ib) D.ib = require('./v2.js').inflBlock(D); // 최종 전략 v2 복귀 금지 배열
-      return E.runBT(D, i0, i1, p, wantLog);
-    };
-  }
-  return (D, i0, i1) => {
-    const key = 'bsig|' + D.name; if (!sigCache.has(key)) sigCache.set(key, B.signals(D, ...highLow(D)));
-    const daily = money.weekly ? money.weekly * 52 / 252 : 0;
-    const p = Object.assign({ daily, initial: money.lump || 0 }, base ? { mode: 'dca' } : cfg.params || {});
-    const r = B.run(D, sigCache.get(key), i0, i1, p);
-    return { irr: r.irr, finalAfter: r.fin, mddValue: r.mddV, worstVsPaid: r.worst, exits: 0, taxesPaid: 0 };
+  return (D, i0, i1, wantLog = false) => {
+    const p = Object.assign({ weeklyKRW: money.weekly || 0, initialKRW: money.lump || 0 }, base ? {} : cfg.params || {});
+    p.fee = (p.fee ?? E.DEFAULTS.fee) * cm; p.fxSpread = (p.fxSpread ?? E.DEFAULTS.fxSpread) * cm;
+    if (base) p.strategy = false; else if (p.strategy === undefined) p.strategy = true;
+    if (!base) { const s = signalsFor(cfg, D); if (s) Object.assign(p, s); }
+    if (p.inflBlock && !D.ib) D.ib = require('./v2.js').inflBlock(D); // 최종 전략 v2 복귀 금지 배열
+    return E.runBT(D, i0, i1, p, wantLog);
   };
 }
 
@@ -65,8 +56,8 @@ function evaluate(cfg, opts = {}) {
 function fileSig(f) { try { const s = fs.statSync(f); return s.size + ':' + s.mtimeMs; } catch { return 'none'; } }
 function cacheKey(kind, cfg) {
   const h = crypto.createHash('sha1');
-  h.update(kind + '|v2-mddTwr'); h.update(JSON.stringify({ money: cfg.money || { weekly: 700000 }, costMult: cfg.costMult || 1, startMonth: cfg.startMonth || 1, sim: cfg.sim || 'engine' }));
-  for (const f of ['data/ndx_ms.json', 'data/spx_ms.json', '../src/engine.js', 'lib/buyrules.js', 'lib/data.js']) h.update(fileSig(path.join(R, f)));
+  h.update(kind + '|v2-mddTwr'); h.update(JSON.stringify({ money: cfg.money || { weekly: 700000 }, costMult: cfg.costMult || 1, startMonth: cfg.startMonth || 1 }));
+  for (const f of ['data/ndx_ms.json', 'data/spx_ms.json', '../src/engine.js', 'lib/data.js']) h.update(fileSig(path.join(R, f)));
   if (kind === 'champ') h.update(JSON.stringify(champion()));
   return h.digest('hex').slice(0, 16);
 }
@@ -129,7 +120,7 @@ function printBrief(name, s) {
 }
 
 function logTrial(cfg, s, tag) {
-  const rec = { t: new Date().toISOString(), step: cfg.step || null, by: cfg.by || tag || null, name: cfg.name || null, sim: cfg.sim || 'engine',
+  const rec = { t: new Date().toISOString(), step: cfg.step || null, by: cfg.by || tag || null, name: cfg.name || null,
     params: cfg.params || {}, signals: cfg.signals || null, money: cfg.money || { weekly: 700000 }, costMult: cfg.costMult || 1, startMonth: cfg.startMonth || 1,
     score: +s.overall.score.toFixed(3), winVsDca: +s.overall.winRateVsDca.toFixed(3), winVsChamp: +s.overall.winRateVsChamp.toFixed(3),
     sets: Object.fromEntries(Object.entries(s.sets).map(([k, v]) => [k, [+v.irrMed.toFixed(4), +v.irrMin.toFixed(4)]])),
