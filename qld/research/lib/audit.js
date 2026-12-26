@@ -10,7 +10,7 @@
 // Weekly 700,000 KRW for scores (research standard, comparable with trials.jsonl); weekly 1,000,000 KRW for the tables.
 const fs = require('fs'), path = require('path');
 const C = require('./core.js'), { med } = C, V2 = require('./v2.js'), K = require('./catalog.js');
-const { E, load, sets, day, iso } = require('./data.js');
+const { E, load, sets, allStarts, day, iso } = require('./data.js');
 const R = path.join(__dirname, '..');
 const args = process.argv.slice(2), cmd = args[0], opt = (f, d) => { const k = args.indexOf(f); return k >= 0 ? args[k + 1] : d; };
 const pc = (x, d = 1) => (x * 100).toFixed(d);
@@ -92,20 +92,6 @@ if (cmd === 'inf') {
     for (const [a, b] of S.w) { const d = run(S.D, a, b, V2P, { weekly: 1e6 }).irr - run(S.D, a, b, V1P, { weekly: 1e6 }).irr; if (d > 1e-6) up++; else if (d < -1e-6) dn++; else eq++; lo = Math.min(lo, d); hi = Math.max(hi, d); }
     console.log(`  ${S.key.padEnd(6)} ${up} / ${eq} / ${dn} (구간 ${S.w.length}) · ${sgn(lo, 2)} ~ ${sgn(hi, 2)}`);
   }
-}
-
-// windows for every start month 1..12, kept only if the full window fits in the data (no truncated windows)
-function allStarts() {
-  const { ND, SP } = load();
-  const spec = [['N10', ND, 1999, 2016, 10], ['N10oos', ND, 1986, 1998, 10], ['S10', SP, 1986, 2016, 10], ['N5', ND, 1986, 2021, 5], ['S5', SP, 1986, 2021, 5]];
-  return spec.map(([key, D, y0, y1, len]) => {
-    const w = [];
-    for (let m = 1; m <= 12; m++) for (let y = y0; y <= y1; y++) {
-      const a = E.idxOfDay(D, day(`${y}-${String(m).padStart(2, '0')}-02`), true), endD = Date.UTC(y + len, m - 1, 1) / 864e5 - 1;
-      if (endD > D.day[D.n - 1]) continue; const b = E.idxOfDay(D, endD, false); if (b > a) w.push([a, b, m]);
-    }
-    return { key, D, w };
-  });
 }
 
 // ---------------------------------------------------------------------------------------------------------------

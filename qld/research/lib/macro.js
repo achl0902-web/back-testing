@@ -27,12 +27,13 @@ function series(D, name, lagDays) {
 }
 const change = (a, k) => a.map((v, i) => i >= k ? v - a[i - k] : NaN);
 const pctChange = (a, k) => a.map((v, i) => i >= k ? v / a[i - k] - 1 : NaN);
+// trailing z-score, O(n) with valid-value counts
 function z(a, win = 756, min = 252) {
-  const o = new Float64Array(a.length).fill(NaN);
-  for (let i = 0; i < a.length; i++) {
-    let s = 0, s2 = 0, n = 0;
-    for (let k = Math.max(0, i - win + 1); k <= i; k++) if (!isNaN(a[k])) { s += a[k]; s2 += a[k] * a[k]; n++; }
-    if (n >= min && !isNaN(a[i])) { const m = s / n, sd = Math.sqrt(Math.max(s2 / n - m * m, 1e-12) * n / (n - 1)); o[i] = Math.max(-4, Math.min(4, (a[i] - m) / sd)); }
+  const n = a.length, o = new Float64Array(n).fill(NaN); let s = 0, s2 = 0, c = 0;
+  for (let i = 0; i < n; i++) {
+    const v = a[i]; if (!isNaN(v)) { s += v; s2 += v * v; c++; }
+    if (i >= win) { const u = a[i - win]; if (!isNaN(u)) { s -= u; s2 -= u * u; c--; } }
+    if (c >= min && !isNaN(v)) { const m = s / c, sd = Math.sqrt(Math.max(s2 / c - m * m, 1e-18) * c / (c - 1)); o[i] = Math.max(-4, Math.min(4, (v - m) / sd)); }
   }
   return o;
 }
