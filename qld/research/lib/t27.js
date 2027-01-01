@@ -2,6 +2,7 @@
 // T27: 돈을 반으로 나눠 v2와 공개 200일선(G1)을 따로 굴리는 '반반'. 비율은 50:50 고정이고 다른 값은 시험하지 않는다.
 //   node lib/t27.js env      9개 환경 10년 구간 비교(1·7월, 시작 월 전부)
 //   node lib/t27.js sealed   봉인 구간 1950~59 S&P 2배 5년 구간(A11, 한 번만)
+//   node lib/t27.js cap      T28: 9개 환경에서 QLD 최대 비중(엔진 capQ, 매달 첫 거래일) 100·80·60·40%별 중앙/최악/낙폭
 const fs=require('fs'),path=require('path');
 const R=path.join(__dirname,'..');
 const {E,load,day,eraWins}=require(R+'/lib/data.js'),V2=require(R+'/lib/v2.js'),I=require(R+'/lib/intl.js');
@@ -41,5 +42,8 @@ function sealed(){const D=P('hist_spx1950.json');if(D.day[0]>day('1951-01-01'))t
  const act=r.G1.filter((x,k)=>Math.abs(x.irr-r.v2[k].irr)>1e-6).length,dm=m('C')-m('v2'),dw=mi('C')-mi('v2');
  console.log('200일선이 v2와 다르게 움직인 구간',act+'/'+w.length);
  console.log('A11: 중앙 차이',f(dm),'(기준 -1.0) 최악 차이',f(dw),'(기준 -2.0) →',act===0?'미검증':dm>=-.01&&dw>=-.02?'통과':'미달')}
-if(process.argv[2]==='env'){table([1,7],'1·7월 시작');table([1,2,3,4,5,6,7,8,9,10,11,12],'시작 월 전부')}
-else if(process.argv[2]==='sealed')sealed();else console.log('env 또는 sealed');
+function cap(){const caps=[1,.8,.6,.4],E9=envs([1,7]),off={strategy:true,rule:'final',votes:99,strongVotes:99,useMacro:false};
+ for(const[nm,g]of[['단순 적립',()=>off],['v2',D=>PAR.v2(D)]]){console.log('\n'+nm+' · QLD 최대 비중 '+caps.map(c=>c*100+'%').join(' | ')+' (IRR 중앙/최악, 낙폭 중앙)');
+  for(const[e,D,w]of E9)console.log(e.padEnd(12),caps.map(c=>{const r=w.map(([a,b])=>E.runBT(D,a,b,Object.assign({weeklyKRW:1e6,initialKRW:0},g(D),{capQ:c<1?c:0}),false));return f(med(r.map(x=>x.irr)))+'/'+f(Math.min(...r.map(x=>x.irr)))+' ('+(med(r.map(x=>x.mddTwr))*100).toFixed(0)+')'}).join(' | '))}}
+if(process.argv[2]==='cap')cap();else if(process.argv[2]==='env'){table([1,7],'1·7월 시작');table([1,2,3,4,5,6,7,8,9,10,11,12],'시작 월 전부')}
+else if(process.argv[2]==='sealed')sealed();else console.log('env, sealed 또는 cap');
