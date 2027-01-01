@@ -1,12 +1,9 @@
-// S37 B (복귀 금지): 최근 120거래일 안에 지수가 주봉 9EMA 위 x ADR 이상(포물선)이었고, 최근 60거래일 저점이 252일 고점보다 dd 이상 낮으면
-// (포물선이 무너진 뒤) 지수가 252일 고점을 되찾거나 포물선에서 120거래일이 지날 때까지 복귀 금지.
-const C = require('./champ_v2.js'), U = require('./S37_common.js');
+// S37 B (레버리지 선택 · 금리 변동성 감속, SCOUT 3회차 추천 5):
+// 보유 중 10년 금리 일간 변화의 20일 변동성 756일 z가 th를 넘으면(금리 난류: 주식·채권이 함께 흔들리는 국면) QLD 대신 QQQ(1배) 보유.
+// 이탈·복귀·INF는 챔피언 v2(엔진 final + inflBlock) 그대로. 엔진 훅 slowSig(S11)을 쓰는 추가형.
+const U = require('./S37_common.js');
 module.exports = (D, p) => {
-  const x = p.x ?? 4, dd = p.dd ?? 0.1, { ext, hi } = U.build(D), on = new Uint8Array(D.n); let last = -1e9;
-  for (let j = 0; j < D.n; j++) {
-    if (ext[j] >= x) last = j;
-    let lo = Infinity; for (let k = Math.max(0, j - 59); k <= j; k++) if (D.px[k] < lo) lo = D.px[k];
-    on[j] = j - last <= 120 && lo <= hi[j] * (1 - dd) && D.px[j] < hi[j] ? 1 : 0;
-  }
-  return C.run(D, { enterOk: j => !on[j] });
+  const th = p.th ?? 1.5, z = U.rateVolZ(D), s = new Uint8Array(D.n);
+  for (let j = 0; j < D.n; j++) s[j] = z[j] > th ? 1 : 0;
+  return { slowSig: s };
 };
