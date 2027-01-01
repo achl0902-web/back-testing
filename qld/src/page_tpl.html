@@ -137,7 +137,7 @@ details.adv > div { display: grid; gap: 10px; margin-top: 10px; }
   </section>
 
   <section class="panel" id="sVal">
-    <div class="chart-head"><h2>과거 연구 기록</h2><span class="hint">2026-10-23 당시 계산·데이터 · 아래 최신 계산과 다를 수 있음</span></div>
+    <div class="chart-head"><h2>과거 연구 기록</h2><span class="hint">2026-10-23 계산(안 쓴 시대는 2026-11-07·2027-01-01) · 아래 최신 계산과 다를 수 있음</span></div>
     <div class="tablewrap"><table id="valTable">
       <thead><tr><th scope="col">구간</th><th scope="col">단순 적립</th><th scope="col">최종 전략 v2</th><th scope="col">v1</th></tr></thead>
       <tbody>
@@ -147,13 +147,28 @@ details.adv > div { display: grid; gap: 10px; margin-top: 10px; }
         <tr><th scope="row">S&amp;P 2배 10년</th><td class="num">15.5% <small>최악 −14.8</small></td><td class="num win">14.7% <small>최악 0.2</small></td><td class="num">14.7% <small>최악 −0.7</small></td></tr>
         <tr><th scope="row">S&amp;P 2배 5년</th><td class="num win">16.4% <small>최악 −29.9</small></td><td class="num">15.5% <small>최악 −29.7</small></td><td class="num">15.5% <small>최악 −30.6</small></td></tr>
         <tr><th scope="row">1999년 3월~ 한 번에<br><small>세후 IRR, 시간가중 MDD</small></th><td class="num">21.6% <small>−99%</small></td><td class="num win">25.7% <small>−47%</small></td><td class="num">25.3% <small>−55%</small></td></tr>
-        <tr class="era"><th scope="row">새 시대 확인<br><small>S&amp;P 2배 10년, 1961~75 시작</small></th><td class="num">3.8% <small>최악 −15.5</small></td><td class="num win">8.1% <small>최악 −1.8</small></td><td class="num">4.3% <small>최악 −8.6</small></td></tr>
-        <tr><th scope="row">새 시대 확인<br><small>S&amp;P 2배 5년, 1961~80 시작</small></th><td class="num">6.2% <small>최악 −27.3</small></td><td class="num win">7.1% <small>최악 −18.2</small></td><td class="num">5.5% <small>최악 −19.7</small></td></tr>
+        <tr class="era"><th scope="row">다른 시대 (v2를 고를 때 씀)<br><small>S&amp;P 2배 10년, 1961~75 시작</small></th><td class="num">3.8% <small>최악 −15.5</small></td><td class="num win">8.1% <small>최악 −1.8</small></td><td class="num">4.3% <small>최악 −8.6</small></td></tr>
+        <tr><th scope="row">다른 시대 (v2를 고를 때 씀)<br><small>S&amp;P 2배 5년, 1961~80 시작</small></th><td class="num">6.2% <small>최악 −27.3</small></td><td class="num win">7.1% <small>최악 −18.2</small></td><td class="num">5.5% <small>최악 −19.7</small></td></tr>
+        <tr><th scope="row">안 쓴 시대<br><small>S&amp;P 2배 10년, 1929~40 시작</small></th><td class="num win">10.2% <small>최악 −5.1</small></td><td class="num">5.6% <small>최악 −12.8</small></td><td class="num">5.6% <small>최악 −12.8</small></td></tr>
+        <tr><th scope="row">안 쓴 시대<br><small>S&amp;P 2배 5년, 1951~54 시작</small></th><td class="num">25.2% <small>최악 14.8</small></td><td class="num win">30.5% <small>최악 23.1</small></td><td class="num win">30.5% <small>최악 23.1</small></td></tr>
       </tbody></table></div>
     <div class="hint val-notes">
-      <p>숫자는 연환산 수익률(IRR) 중앙값, 작은 글씨는 가장 나빴던 구간의 IRR입니다. 초록은 세 열 중 ‘중앙 + 0.5 × 최악’이 가장 높은 칸으로, 계산 전에 정한 판정 규칙입니다. v2는 v1과 중앙값이 같거나 높고(나스닥 10년 표본 밖 +3.0%p), 모든 세트에서 최악이 0.4~1.3%p 좋습니다. 평소에는 v1과 똑같이 움직이고, 인플레 급등기의 복귀만 막기 때문입니다. 새 시대 확인은 연구에 쓰지 않은 1960~85년 자료(1·7월 시작)로, 인플레이션 약세장(1969, 1973~74, 1979~80)에서 v2의 복귀 금지가 효과를 냈습니다.</p>
+      <p>숫자는 연환산 수익률(IRR) 중앙값, 작은 글씨는 가장 나빴던 구간의 IRR입니다. 초록은 세 열 중 ‘중앙 + 0.5 × 최악’이 가장 높은 칸으로, 계산 전에 정한 판정 규칙입니다. v2는 v1과 중앙값이 같거나 높고(나스닥 10년 표본 밖 +3.0%p), 1986년 이후 다섯 세트에서 최악이 0.4~1.7%p 좋습니다. 평소에는 v1과 똑같이 움직이고, 인플레 급등기의 복귀만 막기 때문입니다. 1960~85년 자료(1·7월 시작)에서는 인플레이션 약세장(1969, 1973~74, 1979~80)에 v2의 복귀 금지가 효과를 냈지만, v2를 고를 때 함께 본 자료라 독립된 확인은 아닙니다.</p>
+      <p><b>v2가 단순 적립을 이길 가능성.</b> 과거를 다시 섞은 가상의 10년에서 이긴 비율은 나스닥 53~70%, S&amp;P 2배 27~36%입니다(2026-11~2027-01 점검). 해외 5개 지수의 2배에서는 최악이 나은 곳이 3곳(닛케이·DAX·FTSE), 나쁜 곳이 2곳(항셍·코스피)이었습니다. 수익을 높이는 규칙보다 큰 폭락에 대한 보험으로 보세요.</p>
       <p><b>한계.</b> 첫 하락(고점 대비 −8~−17%)은 막지 못하고, 2020·2025년처럼 빠르게 회복하는 장에서는 단순 적립보다 못합니다. v2가 v1과 달라지는 사건은 몇 번뿐입니다(1986년 이후 2000, 2008년 등).</p>
     </div>
+    <details class="val-more">
+      <summary>QLD 최대 비중을 낮추면 (단순 적립, 10년)</summary>
+      <div class="tablewrap"><table id="capTable">
+        <thead><tr><th scope="col">환경</th><th scope="col">100%</th><th scope="col">80%</th><th scope="col">60%</th><th scope="col">40%</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">나스닥<br><small>1986년~</small></th><td class="num">22.7%<br><small>최악 −19.3<br>낙폭 −70</small></td><td class="num">19.0%<br><small>최악 −13.3<br>낙폭 −55</small></td><td class="num">15.1%<br><small>최악 −8.0<br>낙폭 −41</small></td><td class="num">10.5%<br><small>최악 −3.3<br>낙폭 −28</small></td></tr>
+          <tr><th scope="row">S&amp;P 2배<br><small>1986년~</small></th><td class="num">16.0%<br><small>최악 −14.8<br>낙폭 −70</small></td><td class="num">13.4%<br><small>최악 −9.7<br>낙폭 −57</small></td><td class="num">11.1%<br><small>최악 −5.4<br>낙폭 −41</small></td><td class="num">8.0%<br><small>최악 −1.6<br>낙폭 −29</small></td></tr>
+          <tr><th scope="row">S&amp;P 2배<br><small>1929~49년</small></th><td class="num">9.2%<br><small>최악 −5.1<br>낙폭 −81</small></td><td class="num">8.1%<br><small>최악 −3.1<br>낙폭 −71</small></td><td class="num">6.8%<br><small>최악 −1.2<br>낙폭 −60</small></td><td class="num">4.9%<br><small>최악 −0.1<br>낙폭 −45</small></td></tr>
+          <tr><th scope="row">닛케이 2배<br><small>1984년~</small></th><td class="num">−5.7%<br><small>최악 −35.2<br>낙폭 −88</small></td><td class="num">−3.6%<br><small>최악 −25.1<br>낙폭 −77</small></td><td class="num">−0.7%<br><small>최악 −15.7<br>낙폭 −65</small></td><td class="num">1.8%<br><small>최악 −7.1<br>낙폭 −45</small></td></tr>
+        </tbody></table></div>
+      <p class="hint" style="margin-top:8px">세후 IRR 중앙값, 가장 나빴던 구간의 IRR, 시간가중 낙폭의 중앙값입니다. 시험한 9개 환경 모두에서 비중을 낮출수록 최악과 낙폭이 줄었습니다. 대가는 나스닥·S&amp;P처럼 오른 시장의 수익입니다. 아래 ‘QLD 최대 비중’으로 원하는 기간을 직접 비교할 수 있습니다.</p>
+    </details>
     <details class="val-more">
       <summary>사례 구간과 해석</summary>
       <ul>
@@ -208,6 +223,9 @@ details.adv > div { display: grid; gap: 10px; margin-top: 10px; }
             <option value="kelly">노출 조절: 변동성 계단표 (참고)</option>
             <option value="off">규칙 없음 (단순 적립과 같음)</option>
           </select></div>
+        <div class="field"><label for="capQ">QLD 최대 비중 <b id="lblCapQ"></b></label>
+          <input type="range" id="capQ" min="30" max="100" step="10" value="100">
+          <p class="hint">고른 전략에만 적용합니다. 매달 첫 거래일에 QLD가 이 비중을 넘으면 넘는 만큼 팔아 SGOV로 둡니다. 적립금은 그대로 QLD를 삽니다.</p></div>
         <label class="toggle" for="harvest">연말 비과세 한도 하베스팅 <input type="checkbox" id="harvest" checked></label>
         <details class="adv" id="techBox">
           <summary>문턱 바꿔 보기</summary>
@@ -351,8 +369,8 @@ __UI_JS__
   [rS, rE].forEach(r => { r.min = 0; r.max = months.length - 1; r.step = 1; });
 
   // ---------- settings ----------
-  const DEF_UI = { start: '1999-03', initial: 0, weekly: 100, rule: 'final', votes: 2, dnHi: 30, upHi: 35, crash: 8, rsiW: 45, expand: 1.6, hold: 40, macroTh: 50, harvest: true, fee: 0.1, fxs: 0.1, taxRate: 22, deduct: 250 };
-  const RANGES = ['initial', 'weekly', 'votes', 'dnHi', 'upHi', 'crash', 'rsiW', 'expand', 'hold', 'macroTh', 'fee', 'fxs', 'taxRate', 'deduct'];
+  const DEF_UI = { start: '1999-03', initial: 0, weekly: 100, rule: 'final', votes: 2, dnHi: 30, upHi: 35, crash: 8, rsiW: 45, expand: 1.6, hold: 40, macroTh: 50, capQ: 100, harvest: true, fee: 0.1, fxs: 0.1, taxRate: 22, deduct: 250 };
+  const RANGES = ['initial', 'weekly', 'votes', 'dnHi', 'upHi', 'crash', 'rsiW', 'expand', 'hold', 'macroTh', 'capQ', 'fee', 'fxs', 'taxRate', 'deduct'];
   function setDefaults() {
     rS.value = monthIdx(months, DEF_UI.start); rE.value = months.length - 1;
     for (const k of RANGES) $(k).value = DEF_UI[k];
@@ -381,12 +399,19 @@ __UI_JS__
     const t = techParams(); if (rule === 'tech') t.useMacro = false; if (rule === 'final') Object.assign(t, V2X);
     return Object.assign({}, DEFAULTS, base, t, { strategy: true });
   }
-  function params() { const rule = $('rule').value; return Object.assign(paramsFor(rule, baseParams()), { _rule: rule }); }
+  // QLD 최대 비중: 엔진의 capQ. 단순 적립에는 이탈하지 않는 전략으로 바꿔 건다(상한이 없으면 단순 적립과 결과가 같다)
+  function capFor(rule) {
+    const capQ = +$('capQ').value / 100; if (capQ >= 1 || rule === 'kelly') return {};
+    return rule === 'off' ? { strategy: true, rule: 'final', votes: 99, strongVotes: 99, useMacro: false, capQ } : { capQ };
+  }
+  function params() { const rule = $('rule').value; return Object.assign(paramsFor(rule, baseParams()), capFor(rule), { _rule: rule }); }
+  const stratName = p => NAMES[p._rule] + (p.capQ > 0 ? ` · 최대 ${Math.round(p.capQ * 100)}%` : '');
   function labels(p) {
     $('lblWeekly').textContent = p.weeklyKRW > 0 ? (p.weeklyKRW / 10000) + '만원 (연 ' + Math.round(p.weeklyKRW * 52 / 10000).toLocaleString('ko-KR') + '만원)' : '적립 안 함 (거치식)';
     $('lblInitial').textContent = p.initialKRW > 0 ? krw(p.initialKRW) : '없음';
     document.querySelectorAll('.bname').forEach(el => { el.textContent = baseName(p); });
-    document.querySelectorAll('.sname').forEach(el => { el.textContent = NAMES[p._rule]; }); $('sName').textContent = NAMES[p._rule];
+    document.querySelectorAll('.sname').forEach(el => { el.textContent = stratName(p); }); $('sName').textContent = stratName(p);
+    $('lblCapQ').textContent = p._rule === 'kelly' ? '노출 조절에는 적용 안 함' : p.capQ > 0 ? $('capQ').value + '%' : '제한 없음'; $('capQ').disabled = p._rule === 'kelly';
     document.querySelectorAll('#initChips .chip').forEach(c => c.setAttribute('aria-pressed', String(+c.dataset.v * 10000 === p.initialKRW)));
     $('lblVotes').textContent = $('votes').value + '개 이상'; $('lblDnHi').textContent = $('dnHi').value + '% 초과'; $('lblUpHi').textContent = $('upHi').value + '% 초과';
     $('lblCrash').textContent = '−' + (+$('crash').value).toFixed(1) + '% 이하'; $('lblRsiW').textContent = $('rsiW').value; $('lblExpand').textContent = (+$('expand').value).toFixed(1) + '배 초과';
@@ -586,11 +611,12 @@ __UI_JS__
     for (const k of ks) if (JSON.stringify(a[k]) !== JSON.stringify(b[k])) return false; return true; };
   let cmpKey = '';
   function renderCompare(i0, i1, cur) {
-    const base = baseParams(), key = JSON.stringify([i0, i1, base, techParams(), $('historyMode').value]);
+    const base = baseParams(), key = JSON.stringify([i0, i1, base, techParams(), $('historyMode').value, cur.p._rule, cur.p.capQ]);
     if (key === cmpKey) return; cmpKey = key;
     const run = q => sameParams(q, cur.p) ? Object.assign({}, cur.S) : runBT(HD, i0, i1, q, false);
     const rows = [['final', '최종 전략 v2'], ['v1', '최종 전략 v1'], ['tech', '기술 4축만'], ['kelly', '노출 조절 (참고)']].map(([k, n]) => { const r = run(k === 'final' ? Object.assign({}, DEFAULTS, base, V2X, { strategy: true }) : k === 'v1' ? Object.assign({}, DEFAULTS, base, { strategy: true }) : paramsFor(k, base)); r.trades = k === 'kelly' ? r.nReb : r.exits; return [n, r]; });
     const B = Object.assign({}, cur.B); B.trades = 0; rows.push([baseName(base), B]);
+    if (cur.p.capQ > 0) for (const k of new Set([cur.p._rule, 'off'])) { const q = Object.assign(paramsFor(k, base), capFor(k)), r = run(q); r.trades = r.exits; rows.push([(k === 'off' ? baseName(base) : NAMES[k]) + ` · 최대 ${Math.round(q.capQ * 100)}%`, r]); }
     const best = Math.max(...rows.map(r => r[1].irr));
     $('cmp').querySelector('tbody').innerHTML = rows.map(([n, r]) => `<tr><th scope="row">${n}</th><td class="num${r.irr === best ? ' pos' : ''}">${pct(r.irr)}</td><td class="num">${krw(r.finalAfter)}</td><td class="num">${pct(r.mddTwr, 0)}</td><td class="num">${pct(r.worstVsPaid, 0)}</td><td class="num">${r.trades}회</td></tr>`).join('');
   }
@@ -630,7 +656,7 @@ __UI_JS__
     const Rf = runBT(HD, i0, i1, paramsFor(refRule(p._rule), baseParams()), false);
     last = { S, B, i0, i1, p };
     const yrs = (HD.day[i1] - HD.day[i0]) / 365.25, KEL = p._rule === 'kelly';
-    $('mini').innerHTML = `<span><b>${NAMES[p._rule]}</b> <span class="num">연 ${pct(S.irr)} · MDD ${pct(S.mddTwr, 0)} · ${krw(S.finalAfter)}</span></span>`
+    $('mini').innerHTML = `<span><b>${stratName(p)}</b> <span class="num">연 ${pct(S.irr)} · MDD ${pct(S.mddTwr, 0)} · ${krw(S.finalAfter)}</span></span>`
       + `<span><b>${baseName(p)}</b> <span class="num">연 ${pct(B.irr)} · MDD ${pct(B.mddTwr, 0)} · ${krw(B.finalAfter)}</span></span>`;
     $('periodNote').textContent = `${ymd(HD.day[i0])} ~ ${ymd(HD.day[i1])}, ${yrs.toFixed(1)}년, 납입 ${krw(S.contributed)}`;
     $('kpi').querySelector('tbody').innerHTML = [
@@ -644,7 +670,7 @@ __UI_JS__
       KEL ? row('비중 조정 횟수', S.nReb, Rf.exits, 0, v => v + '회', dInt, null) : row('이탈 횟수', S.exits, Rf.exits, B.exits, v => v + '회', dInt, null),
     ].join('');
     const idx = []; for (let i = i0; i <= i1; i++) if (i === i1 || HD.week[i + 1] !== HD.week[i]) idx.push(i);
-    const x = idx.map(i => HD.day[i]), pickA = arr => idx.map(i => arr[i - i0]), nm = NAMES[p._rule];
+    const x = idx.map(i => HD.day[i]), pickA = arr => idx.map(i => arr[i - i0]), nm = stratName(p);
     valCfg = { x, log: logScale, yfmt: axisKrw, tfmt: krw,
       series: [{ name: '납입 원금', color: '--s-paid', v: pickA(S.contr), dash: [5, 4], w: 1.5 }, { name: baseName(p), color: '--s-dca', v: pickA(B.vals) }, { name: NAMES[refRule(p._rule)], color: '--s-x2', v: pickA(Rf.vals), w: 1.25 }, { name: nm, color: '--s-strat', v: pickA(S.vals) }] };
     chV.set(valCfg);
