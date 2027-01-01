@@ -10,10 +10,12 @@ const fs = require('fs'), path = require('path');
 const E = require('../../src/engine.js'), { highLow, day, eraWins } = require('./data.js'), { med } = require('./core.js'), R = path.join(__dirname, '..');
 const W = 1e6;
 const ARGV = process.argv.slice(2), EI = ARGV.indexOf('--era'), ERA = EI >= 0 ? ARGV.splice(EI, 2)[1] : '1960';
-const SPEC = ERA === '1950' ? { file: 'hist_spx.json', last: '1959-12-31', g5: [1951, 1954], months: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], title: '1950~59 S&P 2배 봉인 구간 확인(A11, 한 번만)' }
+const SPEC = ERA === '1950' ? { file: 'hist_spx1950.json', last: '1959-12-31', g5: [1951, 1954], months: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], title: '1950~59 S&P 2배 봉인 구간 확인(A11, 한 번만)' }
   : ERA === '1928' ? { file: 'hist_spx1928.json', last: '1949-12-31', g10: [1929, 1940], g5: [1929, 1945], title: '1928~49 S&P 2배 재확인(T25부터 봉인 아님)' }
   : { file: 'hist_spx.json', last: '1985-12-31', g10: [1961, 1975], g5: [1961, 1980], title: '1960~85 S&P 2배 재확인' };
 const D = E.prepData(JSON.parse(fs.readFileSync(path.join(R, 'data', SPEC.file))), 2, 0.0089);
+// T27: idxOfDay clamps a start before the data to day 0, which silently turned every 1951~54 window into a 1955 one
+if (D.day[0] > day(`${(SPEC.g10 || SPEC.g5)[0]}-01-01`)) throw new Error(`자료가 ${SPEC.title} 첫 구간보다 늦게 시작한다: ${SPEC.file}`);
 const wins = (y0, y1, len) => eraWins(D, y0, y1, len, day(SPEC.last), SPEC.months);
 const G = SPEC.g10 ? { '10년': wins(SPEC.g10[0], SPEC.g10[1], 10), '5년': wins(SPEC.g5[0], SPEC.g5[1], 5) } : { '5년': wins(SPEC.g5[0], SPEC.g5[1], 5) };
 const group = (p, w) => { const irr = w.map(([a, b]) => E.runBT(D, a, b, Object.assign({ weeklyKRW: W }, p), false).irr); return { med: med(irr), min: Math.min(...irr) }; };

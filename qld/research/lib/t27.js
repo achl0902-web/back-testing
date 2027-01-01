@@ -33,7 +33,7 @@ function table(months,tag){console.log('\n['+tag+'] 중앙/최악 (낙폭중앙)
  const B=['v2','G1','DCA2'],K=med_.v2.length,rg=(o,n)=>Array.from({length:K},(_,k)=>Math.max(...B.map(b=>o[b][k]))-o[n][k]);
  const av=a=>a.reduce((x,y)=>x+y,0)/a.length;const S={};for(const n of N){S[n]={wmax:Math.max(...rg(wor,n)),wavg:av(rg(wor,n)),mavg:av(rg(med_,n)),mmax:Math.max(...rg(med_,n))};console.log(n.padEnd(5),'최악후회 평균/최대',f(S[n].wavg),f(S[n].wmax),' 중앙후회 평균/최대',f(S[n].mavg),f(S[n].mmax),' 환경별 최악의 최저',f(Math.min(...wor[n])),' DCA2 대비 최악 개선 환경수',wor[n].filter((x,k)=>x>wor.DCA2[k]).length)}
  const c1=B.every(b=>S.C.wmax<S[b].wmax),c2=S.C.mavg<=S.v2.mavg+.01,c3=w29[0]>=w29[1];console.log('판정 1:',c1,' 2:',c2,' 3:',c3)}
-function sealed(){const D=H,w=eraWins(D,1951,1954,5,day('1959-12-31'),[1,2,3,4,5,6,7,8,9,10,11,12]);const r={};
+function sealed(){const D=P('hist_spx1950.json');if(D.day[0]>day('1951-01-01'))throw new Error('자료 시작일');const w=eraWins(D,1951,1954,5,day('1959-12-31'),[1,2,3,4,5,6,7,8,9,10,11,12]);const r={};
  for(const n of N)r[n]=w.map(([a,b])=>n==='C'?blend(D,a,b,'v2','G1'):one(D,a,b,n));
  const m=n=>med(r[n].map(x=>x.irr)),mi=n=>Math.min(...r[n].map(x=>x.irr));
  console.log('1950~59 S&P 2배, 5년 구간 '+w.length+'개, 시작 '+new Date(D.day[w[0][0]]*864e5).toISOString().slice(0,10)+'~');

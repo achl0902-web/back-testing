@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """T08: build pre-1986 research datasets (data/hist_spx.json, data/hist_ixic0.json, data/hist_ixicd.json) from data/hist/.
+T27: data/hist_spx1950.json, the sealed 1950~59 era (PROTOCOL A11); 1945~49 is indicator warm-up only, as 1955~60 is for hist_spx.json.
 
 Total return = daily close change + Shiller monthly D/P / 252 (S&P). T-bill = TB3MS (monthly). FX fixed (1000).
 Macro alarm share: scripts/macro.py on a directory of reconstructed series (only indicators that existed then).
@@ -31,8 +32,8 @@ sh = pd.read_csv(os.path.join(H, 'shiller_monthly.csv'), parse_dates=['Date']).s
 dp = (sh['Dividend'] / sh['SP500']).dropna()            # annual dividend yield by month
 tbm = (tb3 / 100)
 
-def build(close, div, out, start):
-    c = close[(close.index >= start) & (close.index <= END)]
+def build(close, div, out, start, end=END):
+    c = close[(close.index >= start) & (close.index <= end)]
     idx = c.index
     mkey = idx.to_period('M').to_timestamp()
     y = dp.reindex(mkey).ffill().values if div == 'spx' else np.zeros(len(idx))
@@ -48,4 +49,6 @@ gspc, ixic = ser(os.path.join(H, 'GSPC.csv')), ser(os.path.join(H, 'IXIC.csv'))
 build(gspc, 'spx', 'hist_spx.json', pd.Timestamp('1955-01-03'))
 build(ixic, 'none', 'hist_ixic0.json', pd.Timestamp('1971-02-05'))
 build(ixic, 'spx', 'hist_ixicd.json', pd.Timestamp('1971-02-05'))
+g27 = ser(os.path.join(H, 'GSPC_1927.csv'))
+build(pd.concat([g27[g27.index < gspc.index[0]], gspc]), 'spx', 'hist_spx1950.json', pd.Timestamp('1945-01-02'), pd.Timestamp('1959-12-31'))
 shutil.rmtree(mdir)
